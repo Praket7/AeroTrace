@@ -40,7 +40,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "courtyard",
@@ -63,7 +64,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "service_lane",
@@ -86,7 +88,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "building",
@@ -109,7 +112,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "roof",
@@ -132,7 +136,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "door",
@@ -155,7 +160,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "door_handle",
@@ -178,7 +184,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "roof_unit_n4",
@@ -201,7 +208,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "roof_unit_4",
@@ -224,7 +232,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "wall_n20",
@@ -247,7 +256,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "wall_20",
@@ -270,7 +280,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "wall_south",
@@ -293,7 +304,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "wall_north",
@@ -316,7 +328,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "pad",
@@ -339,7 +352,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "pad_north",
@@ -362,7 +376,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "pad_south",
@@ -385,7 +400,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "pad_east",
@@ -408,7 +424,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "pad_west",
@@ -431,7 +448,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "pad_orientation",
@@ -454,7 +472,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "cabinet_0",
@@ -477,7 +496,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "cabinet_1",
@@ -500,7 +520,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "cabinet_2",
@@ -523,7 +544,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "cabinet_3",
@@ -546,7 +568,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "joint_n12",
@@ -569,7 +592,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "joint_n8",
@@ -592,7 +616,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "joint_n4",
@@ -615,7 +640,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "joint_0",
@@ -638,7 +664,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "joint_4",
@@ -661,7 +688,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "joint_8",
@@ -684,7 +712,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "joint_12",
@@ -707,7 +736,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "facade_left",
@@ -730,7 +760,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "facade_right",
@@ -753,7 +784,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "door_lintel",
@@ -776,7 +808,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "door_jamb_left",
@@ -799,7 +832,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "door_jamb_right",
@@ -822,7 +856,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "door_threshold",
@@ -845,7 +880,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "roof_lip_front",
@@ -868,7 +904,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "roof_lip_left",
@@ -891,7 +928,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "roof_lip_right",
@@ -914,7 +952,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "roof_lip_back",
@@ -937,7 +976,8 @@
       "collision": true,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": "original-box"
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     },
     {
       "id": "conduit_left",
@@ -960,7 +1000,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_left_elbow",
@@ -983,7 +1024,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_left_end",
@@ -1006,7 +1048,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_left_clamp_0_8",
@@ -1029,7 +1072,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_left_clamp_2_6",
@@ -1052,7 +1096,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_right",
@@ -1075,7 +1120,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_right_elbow",
@@ -1098,7 +1144,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_right_end",
@@ -1121,7 +1168,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_right_clamp_0_8",
@@ -1144,7 +1192,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "conduit_right_clamp_2_6",
@@ -1167,7 +1216,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_border",
@@ -1190,7 +1240,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_00",
@@ -1213,7 +1264,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_01",
@@ -1236,7 +1288,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_02",
@@ -1259,7 +1312,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_03",
@@ -1282,7 +1336,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_04",
@@ -1305,7 +1360,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_05",
@@ -1328,7 +1384,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_06",
@@ -1351,7 +1408,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_07",
@@ -1374,7 +1432,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_08",
@@ -1397,7 +1456,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_09",
@@ -1420,7 +1480,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_10",
@@ -1443,7 +1504,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_11",
@@ -1466,7 +1528,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_12",
@@ -1489,7 +1552,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_13",
@@ -1512,7 +1576,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_14",
@@ -1535,7 +1600,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_15",
@@ -1558,7 +1624,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_16",
@@ -1581,7 +1648,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_17",
@@ -1604,7 +1672,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_18",
@@ -1627,7 +1696,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_19",
@@ -1650,7 +1720,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_20",
@@ -1673,7 +1744,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_21",
@@ -1696,7 +1768,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_22",
@@ -1719,7 +1792,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_23",
@@ -1742,7 +1816,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_24",
@@ -1765,7 +1840,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_25",
@@ -1788,7 +1864,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_26",
@@ -1811,7 +1888,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_27",
@@ -1834,7 +1912,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_28",
@@ -1857,7 +1936,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_29",
@@ -1880,7 +1960,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_30",
@@ -1903,7 +1984,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_31",
@@ -1926,7 +2008,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_32",
@@ -1949,7 +2032,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_33",
@@ -1972,7 +2056,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_34",
@@ -1995,7 +2080,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "asphalt_fleck_35",
@@ -2018,7 +2104,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_00",
@@ -2041,7 +2128,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_01",
@@ -2064,7 +2152,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_02",
@@ -2087,7 +2176,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_03",
@@ -2110,7 +2200,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_04",
@@ -2133,7 +2224,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_05",
@@ -2156,7 +2248,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_06",
@@ -2179,7 +2272,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_07",
@@ -2202,7 +2296,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_08",
@@ -2225,7 +2320,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_09",
@@ -2248,7 +2344,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_10",
@@ -2271,7 +2368,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_11",
@@ -2294,7 +2392,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_12",
@@ -2317,7 +2416,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_13",
@@ -2340,7 +2440,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_14",
@@ -2363,7 +2464,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_15",
@@ -2386,7 +2488,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_16",
@@ -2409,7 +2512,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_17",
@@ -2432,7 +2536,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_18",
@@ -2455,7 +2560,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_19",
@@ -2478,7 +2584,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_20",
@@ -2501,7 +2608,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_21",
@@ -2524,7 +2632,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_22",
@@ -2547,7 +2656,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_23",
@@ -2570,7 +2680,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_24",
@@ -2593,7 +2704,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_25",
@@ -2616,7 +2728,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_26",
@@ -2639,7 +2752,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_27",
@@ -2662,7 +2776,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_28",
@@ -2685,7 +2800,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_29",
@@ -2708,7 +2824,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_30",
@@ -2731,7 +2848,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_31",
@@ -2754,7 +2872,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_32",
@@ -2777,7 +2896,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_33",
@@ -2800,7 +2920,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_34",
@@ -2823,7 +2944,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_35",
@@ -2846,7 +2968,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_36",
@@ -2869,7 +2992,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_37",
@@ -2892,7 +3016,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_38",
@@ -2915,7 +3040,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_39",
@@ -2938,7 +3064,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_40",
@@ -2961,7 +3088,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_41",
@@ -2984,7 +3112,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_42",
@@ -3007,7 +3136,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_43",
@@ -3030,7 +3160,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_44",
@@ -3053,7 +3184,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_45",
@@ -3076,7 +3208,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_46",
@@ -3099,7 +3232,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_47",
@@ -3122,7 +3256,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_48",
@@ -3145,7 +3280,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_49",
@@ -3168,7 +3304,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_50",
@@ -3191,7 +3328,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_51",
@@ -3214,7 +3352,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_52",
@@ -3237,7 +3376,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_53",
@@ -3260,7 +3400,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_54",
@@ -3283,7 +3424,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_55",
@@ -3306,7 +3448,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_56",
@@ -3329,7 +3472,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_57",
@@ -3352,7 +3496,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_58",
@@ -3375,7 +3520,8 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
     },
     {
       "id": "gravel_stone_59",
@@ -3398,7 +3544,56 @@
       "collision": false,
       "asset": "original-box",
       "visual_ref": "original-box",
-      "collision_ref": null
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "bollard_0",
+      "asset": "original-box",
+      "center_m": [
+        -6,
+        5,
+        0.5
+      ],
+      "size_m": [
+        0.2,
+        0.2,
+        1.0
+      ],
+      "color": [
+        0.8,
+        0.62,
+        0.1,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
+    },
+    {
+      "id": "bollard_1",
+      "asset": "original-box",
+      "center_m": [
+        11,
+        7,
+        0.5
+      ],
+      "size_m": [
+        0.2,
+        0.2,
+        1.0
+      ],
+      "color": [
+        0.8,
+        0.62,
+        0.1,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
     }
   ],
   "views": [
@@ -3519,5 +3714,18 @@
       ],
       "detail_scale_m": 0.12
     }
-  ]
+  ],
+  "clearance_fixture": {
+    "min_m": [
+      5,
+      -2,
+      2
+    ],
+    "max_m": [
+      9,
+      1,
+      5
+    ],
+    "description": "Authoring-only axis-aligned near-pad volume; not a vehicle or approved flight envelope."
+  }
 }

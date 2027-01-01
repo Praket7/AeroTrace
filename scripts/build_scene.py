@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import html
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -43,10 +44,27 @@ def validate(data):
                 raise ValueError('invalid ' + key)
         if any(x <= 0 for x in obj['size_m']) or any(x < 0 or x > 1 for x in obj['color']) or type(obj['collision']) is not bool:
             raise ValueError('invalid box attributes')
+        if obj.get('collision_role') != ('obstacle' if obj['collision'] else 'decorative_only'):
+            raise ValueError('collision role disagrees with collision flag: ' + obj['id'])
         if any(center - size / 2 < lo - 1e-12 or center + size / 2 > hi + 1e-12
                for center, size, lo, hi in zip(obj['center_m'], obj['size_m'], bounds['min'], bounds['max'])):
             raise ValueError('object outside world bounds: ' + obj['id'])
     objects = {obj['id']: obj for obj in data['objects']}
+    required = {'wall_n20', 'wall_20', 'wall_south', 'wall_north',
+                'cabinet_0', 'cabinet_1', 'cabinet_2', 'cabinet_3',
+                'bollard_0', 'bollard_1'}
+    if any(name not in objects or objects[name]['collision_role'] != 'obstacle' for name in required):
+        raise ValueError('missing boundary or prop obstacle')
+    fixture = data.get('clearance_fixture', {})
+    lo, hi = fixture.get('min_m'), fixture.get('max_m')
+    if (not vector(lo, 3) or not vector(hi, 3)
+            or any(a >= b or a < wlo or b > whi for a, b, wlo, whi in
+                   zip(lo, hi, bounds['min'], bounds['max']))):
+        raise ValueError('invalid clearance fixture')
+    for obj in data['objects']:
+        if all(c + s / 2 >= a and c - s / 2 <= b for c, s, a, b in
+               zip(obj['center_m'], obj['size_m'], lo, hi)):
+            raise ValueError('clearance fixture intersects ' + obj['id'])
     regions = data.get('ground_regions', [])
     if {r.get('material') for r in regions} != {'concrete', 'asphalt', 'gravel'} or len(regions) != 3:
         raise ValueError('three distinct ground materials required')
@@ -99,11 +117,29 @@ def generate(data):
     ET.indent(sdf, space='  ')
     return ET.tostring(sdf, encoding='unicode', xml_declaration=True) + '\n'
 
+def debug_report(data):
+    """A readable diagnostic inventory, not a renderer or a collision test."""
+    validate(data)
+    rows = ''.join('<tr><td>' + html.escape(o['id']) + '</td><td>' +
+                   html.escape(o['collision_role']) + '</td></tr>\n'
+                   for o in data['objects'])
+    return ('<!doctype html><meta charset="utf-8"><title>Scene collision roles</title>'
+            '<h1>Scene collision roles (diagnostic)</h1>'
+            '<p>decorative_only objects have no collision geometry. This is not a rendered scene.</p>'
+            '<table><thead><tr><th>Object ID</th><th>Collision role</th></tr></thead><tbody>' +
+            rows + '</tbody></table>\n')
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--debug-report', type=Path, help='write a visible HTML inventory of collision roles')
     args = parser.parse_args()
-    result = generate(json.loads(MANIFEST.read_text()))
+    data = json.loads(MANIFEST.read_text())
+    result = generate(data)
+    if args.debug_report:
+        args.debug_report.write_text(debug_report(data))
+        print('wrote diagnostic report', args.debug_report)
+        return
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text() != result:
             raise SystemExit('generated world is stale')

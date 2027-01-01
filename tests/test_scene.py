@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_scene import MANIFEST, OUTPUT, generate, validate
+from scripts.build_scene import MANIFEST, OUTPUT, debug_report, generate, validate
 
 class SceneTests(unittest.TestCase):
     def setUp(self):
@@ -97,6 +97,26 @@ class SceneTests(unittest.TestCase):
             collision = model.find('./link/collision/geometry/box/size')
             self.assertEqual(collision is not None, obj['collision'])
             if collision is not None: self.assertEqual(visual, collision.text)
+
+    def test_boundary_props_roles_and_clearance(self):
+        for name in ('wall_n20', 'wall_20', 'wall_south', 'wall_north',
+                     'cabinet_0', 'cabinet_1', 'cabinet_2', 'cabinet_3',
+                     'bollard_0', 'bollard_1'):
+            self.assertEqual(self.objects[name]['collision_role'], 'obstacle')
+            self.assertTrue(self.objects[name]['collision'])
+        report = debug_report(self.data)
+        self.assertIn('decorative_only objects have no collision geometry', report)
+        self.assertIn('<td>pad</td><td>decorative_only</td>', report)
+        for name in ('bollard_0', 'pad'):
+            data = copy.deepcopy(self.data)
+            obj = next(o for o in data['objects'] if o['id'] == name)
+            obj['center_m'] = [7, 0, 3]
+            with self.assertRaisesRegex(ValueError, 'clearance fixture intersects'):
+                validate(data)
+        data = copy.deepcopy(self.data)
+        next(o for o in data['objects'] if o['id'] == 'bollard_0')['collision_role'] = 'decorative_only'
+        with self.assertRaisesRegex(ValueError, 'collision role'):
+            validate(data)
 
     def test_view_directions_and_downward_pad(self):
         validate(self.data)

@@ -37,3 +37,5 @@ compatibility checks. Fixture mode is synthetic and never counts as live proof.
 MIT. Third-party assets retain their respective licenses. Record provenance before adding any assets.
 
 Ground construction is an unrendered partial fixture with bounded concrete, asphalt and gravel regions; metric-scale texture maps and renderer review remain outstanding. See [courtyard notes](docs/courtyard.md#ground-regions-at-004-increment).
+
+The courtyard manifest assigns collision roles to every object. Run `python3 scripts/build_scene.py --debug-report /tmp/aerotrace-roles.html` for a diagnostic inventory; see [courtyard notes](docs/courtyard.md) for the limited geometric clearance fixture and remaining renderer and vehicle checks.
