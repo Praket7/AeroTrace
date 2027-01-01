@@ -195,6 +195,34 @@ Added a held-out baseline mission manifest evaluator for success/failure counts,
 
 Assessment as of 2027-01-01 13:00 UTC, against [PRD sections 12, 35 and 37](PRD.md#12-verification-and-acceptance). **The first release is not ready.** The checked-in examples and tests primarily exercise synthetic data, not a recorded or physically validated flight. A passing component test is supporting evidence, not acceptance of its end-to-end gate. No launch, mission, screenshot review or deployment was performed for this assessment. Earlier evidence is linked below with its own date and scope.
 
+## End-to-end evidence audit (AT-195, partial; 2027-01-01)
+
+Audited against PRD sections 27, 34 and 35. The P0 rows below distinguish
+implemented surfaces and component checks from acceptance evidence. All ten
+release gates remain open: no supported native launch, captured policy stream,
+recorded controller mission, integrated synchronized replay, matched perturbation
+outcomes, or rights-cleared published demo is evidenced here. Passing unit,
+synthetic fixture, parser, and browser-source checks establish only the behavior
+named by each check; they do not establish those end-to-end outcomes. P0-01 and
+P0-02 have attempted native evidence, but the recorded host/toolchain failures
+prevented a successful launch and sensor capture. P0-10's public build remains
+blocked at the provenance gate.
+
+| ID | Implementation surfaces present in this checkout | Evidence boundary |
+|---|---|---|
+| P0-01 | `scripts/preflight.py`, `scripts/build_native_manifest.py`, native setup docs | Preflight and manifest components are testable; AT-130 is a failed native setup attempt, not a launch. |
+| P0-02 | `scripts/build_scene.py`, `scripts/validate_scene.py`, `scene/worlds/courtyard.sdf`, `web/reference-courtyard.mjs` | Scene generation, validation and browser material checks exist; no accepted native sensor capture or appearance review. |
+| P0-03 | `aerotrace/connection_lifecycle.py`, `aerotrace/frame_identity.py`, `aerotrace/policy_camera.py`, observer web modules | Lifecycle, identity and fixture display checks exist; live observer-to-policy delivery is not demonstrated. |
+| P0-04 | `aerotrace/marker_detector.py`, `aerotrace/visual_correction.py`, `aerotrace/sitl_visual_controller.py`, `scripts/run_native_mission.py` | Detector/controller proposal components have synthetic tests; no connected setpoint stream or recorded mission. |
+| P0-05 | `aerotrace/frame_store.py`, `aerotrace/recording_lifecycle.py`, `aerotrace/run_manifest.py`, `scripts/record_native_streams.py` | Storage, lifecycle and manifest components have synthetic checks; no end-to-end native run resolves required artifacts and clock domains. |
+| P0-06 | `aerotrace/replay_index.py`, `aerotrace/replay_state.py`, `aerotrace/bundle_replay.py`, observer replay modules | Synthetic seek/state checks exist; recorded camera, trajectory and telemetry are not integrated on a shared cursor. |
+| P0-07 | `aerotrace/delay_queue.py`, `aerotrace/experiment_manifest.py`, `aerotrace/mission_comparison.py`, `scripts/experiment_report.py` | Delay/orchestration/statistics components are checked on constructed inputs; no adapter executed matched baseline and delayed missions. |
+| P0-08 | `aerotrace/bundle.py`, `aerotrace/bundle_replay.py`, `scripts/replay_bundle.py`, `scripts/experiment_review_bundle.py` | Synthetic bundle validation and fresh-process replay exist; no exported real run has been independently replayed. |
+| P0-09 | `aerotrace/projection.py`, `aerotrace/clock_mapping.py`, `aerotrace/trajectory_metrics.py`, `aerotrace/bundle.py` | Core math and corrupt-input checks exist; run-specific source coverage and uncertainty are unavailable. |
+| P0-10 | `web/demo.mjs`, `scripts/build-public.mjs`, public asset provenance manifests | Demo loader and provenance checks exist; no rights-cleared recording, successful public artifact, or publication. |
+
+Focused recheck for this audit: `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_preflight tests.test_scene tests.test_connection_lifecycle tests.test_marker_detector tests.test_recording_lifecycle tests.test_replay_state tests.test_delay_queue tests.test_bundle tests.test_projection` passed 72 tests; `node --test tests/web/demo.test.mjs` passed 3 tests. These are component checks only; the prior native and build failures above were not repeated because their required host and cleared provenance inputs are unavailable.
+
 ## P0 acceptance trace
 
 All ten items remain open; the evidence column identifies useful partial work and the missing acceptance evidence.
