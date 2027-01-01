@@ -25,8 +25,10 @@ The rights status is **unverified**, so use an authorized local copy and keep
 the bytes out of Git. The decoder source and ULog layout are documented by
 [PX4 pyulog at the pinned commit](https://github.com/PX4/pyulog/tree/07efc5ba91eea280fa48b6f8a061c9512c7b5c2b)
 and the [PX4 ULog format specification](https://docs.px4.io/main/en/dev_log/ulog_file_format).
-The topic units, NED frame and validity fields follow the
-[PX4 VehicleLocalPosition message definition](https://docs.px4.io/main/en/msg_docs/VehicleLocalPosition).
+The local-position fields follow the [PX4 VehicleLocalPosition message
+definition](https://docs.px4.io/main/en/msg_docs/VehicleLocalPosition). The
+attitude quaternion order and FRD-to-NED rotation follow the [PX4
+VehicleAttitude definition](https://docs.px4.io/main/en/msg_docs/VehicleAttitude).
 
 ## Evidence captured 2027-01-01
 
@@ -40,9 +42,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_ulog_oracle
 
 `AEROTRACE_REFERENCE_DIR` was set to the operations reference-data directory.
 The test ran (not skipped) with `pyulog 1.2.3`, verified the pinned 4,053,364
-bytes and SHA-256, and matched all timestamps and all 678 samples in one
-instance. The compact report below records the checked endpoints and midpoint;
-all other timestamps were compared as well.
+bytes and SHA-256, and matched all 678 local-position timestamps/samples and
+all 6,461 attitude timestamps/samples in one instance each. At the first,
+middle and last attitude samples it also compared the normalized Hamilton
+`(w,x,y,z)` quaternion against direct decoding. The compact report records
+those selected attitude values and the prior local-position checks.
 
 | Instance | Index | `timestamp_us` | `z` (m, NED) | `vz` (m/s, NED) |
 |---:|---:|---:|---:|---:|
@@ -56,9 +60,10 @@ asset `px4-pyulog-sample`; source URL and pinned hash above; topic
 `vehicle_local_position`; one instance; 678 samples; interpretation: PX4
 estimator outputs, not independent ground truth.
 
-The compared PX4 position and velocity values are estimator outputs. This
+The compared PX4 position, velocity and attitude values are estimator outputs. This
 oracle establishes agreement between two decoders of the same recorded file;
 it does not provide independent ground truth, establish sensor accuracy,
 verify flight conditions, prove log completeness, or establish redistribution
-rights. It also does not test timestamp synchronization to simulation or UTC,
-reset handling, replay integration, or physical acceptance gates.
+rights. It does not test timestamp synchronization to simulation or UTC,
+attitude reset handling on this sample (the attitude reset fields are absent),
+replay integration, or physical acceptance gates.

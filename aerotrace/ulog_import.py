@@ -6,6 +6,41 @@ import struct
 RESET_DELTAS = ('delta_xy', 'delta_z', 'delta_vxy', 'delta_vz', 'delta_heading')
 RESET_COUNTERS = ('xy_reset_counter', 'z_reset_counter', 'vxy_reset_counter',
                   'vz_reset_counter', 'heading_reset_counter')
+ATTITUDE_COMPONENTS = tuple('q[%d]' % i for i in range(4))
+ATTITUDE_RESET_COMPONENTS = tuple('delta_q_reset[%d]' % i for i in range(4))
+
+
+def _attitude_values(data, index):
+    """Return a normalized Hamilton q(w,x,y,z), or an explicit invalid record."""
+    if all(field in data for field in ATTITUDE_COMPONENTS):
+        raw = [float(data[field][index]) for field in ATTITUDE_COMPONENTS]
+    elif 'q' in data:
+        raw = [float(value) for value in data['q'][index]]
+    else:
+        raw = []
+    if len(raw) != 4 or not all(math.isfinite(value) for value in raw):
+        quaternion, reason = None, 'missing_or_nonfinite_quaternion'
+    else:
+        norm = math.sqrt(sum(value * value for value in raw))
+        if not math.isfinite(norm) or norm <= 1e-12:
+            quaternion, reason = None, 'zero_or_invalid_quaternion_norm'
+        else:
+            quaternion, reason = [value / norm for value in raw], None
+    result = {'quaternion_ned_from_frd_wxyz': quaternion, 'valid': quaternion is not None}
+    if reason:
+        result['unavailable'] = reason
+    if 'timestamp_sample' in data:
+        result['timestamp_sample_us'] = int(data['timestamp_sample'][index])
+    reset = {}
+    if all(field in data for field in ATTITUDE_RESET_COMPONENTS):
+        reset['delta_q_reset_wxyz'] = [float(data[field][index]) for field in ATTITUDE_RESET_COMPONENTS]
+    elif 'delta_q_reset' in data:
+        reset['delta_q_reset_wxyz'] = [float(value) for value in data['delta_q_reset'][index]]
+    if 'quat_reset_counter' in data:
+        reset['quat_reset_counter'] = int(data['quat_reset_counter'][index])
+    if reset:
+        result['reset'] = reset
+    return result
 
 
 def _reset_values(data, index):
@@ -61,20 +96,23 @@ def import_ulog(path):
         # pyulog tolerates truncated final packets, so reject those explicitly.
         with open(path, 'rb') as stream:
             _validate_ulog_packet_stream(stream)
-        log = ULog(str(path), message_name_filter_list=['vehicle_local_position'])
+        log = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude'])
         if log.file_corruption:
             raise ULogImportError('decoder reported file corruption')
         datasets = [d for d in log.data_list if d.name == 'vehicle_local_position']
+        attitude_datasets = [d for d in log.data_list if d.name == 'vehicle_attitude']
         dropouts = _dropout_inventory(log.dropouts)
         result = {'source': 'recorded_ulog', 'clock': 'px4_boot_us_unaligned',
                   'frame': 'px4_local_ned', 'units': {'timestamp': 'us', 'position': 'm', 'velocity': 'm/s'},
-                  'instances': [], 'warnings': [],
+                  'instances': [], 'attitude_instances': [], 'warnings': [],
                   'dropouts': dropouts,
                   'missing_data': {'recorded_dropout_count': len(dropouts),
                                    'recorded_dropout_duration_ms': sum(d['duration_ms'] for d in dropouts),
                                    'unavailable_component_counts': {}}}
         if not datasets:
             result['warnings'].append('vehicle_local_position topic missing or empty')
+        if not attitude_datasets:
+            result['warnings'].append('vehicle_attitude topic missing or empty')
         for dataset in datasets:
             data = dataset.data
             required = ('timestamp', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'xy_valid', 'z_valid', 'v_xy_valid', 'v_z_valid')
@@ -117,6 +155,30 @@ def import_ulog(path):
                     unavailable_counts[field] = unavailable_counts.get(field, 0) + 1
             instance['unavailable_component_counts'] = unavailable_counts
             result['missing_data']['unavailable_component_counts'][str(instance['instance'])] = unavailable_counts
+        for dataset in attitude_datasets:
+            data = dataset.data
+            has_array = 'q' in data
+            required = ('timestamp',) + ATTITUDE_COMPONENTS
+            missing = [key for key in required if key not in data and not (key in ATTITUDE_COMPONENTS and has_array)]
+            reset_fields = ATTITUDE_RESET_COMPONENTS + ('quat_reset_counter',)
+            instance = {'instance': int(dataset.multi_id), 'missing_fields': missing,
+                        'reset_fields': [key for key in reset_fields + ('delta_q_reset',) if key in data], 'samples': []}
+            result['attitude_instances'].append(instance)
+            if 'timestamp' not in data:
+                result['warnings'].append('vehicle_attitude instance %s missing timestamp; samples unavailable' % dataset.multi_id)
+                continue
+            count = len(data['timestamp'])
+            checked_fields = required + ('timestamp_sample',) + reset_fields
+            if any(len(data[key]) != count for key in checked_fields if key in data):
+                raise ULogImportError('inconsistent attitude field lengths')
+            if has_array and len(data['q']) != count:
+                raise ULogImportError('inconsistent attitude field lengths')
+            if 'delta_q_reset' in data and len(data['delta_q_reset']) != count:
+                raise ULogImportError('inconsistent attitude field lengths')
+            for i in range(count):
+                sample = {'timestamp_us': int(data['timestamp'][i])}
+                sample.update(_attitude_values(data, i))
+                instance['samples'].append(sample)
         return result
     except ULogImportError:
         raise

@@ -6,6 +6,7 @@ The log is intentionally not stored in this repository.
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import unittest
 from pathlib import Path
@@ -31,18 +32,18 @@ class PinnedLogOracleTests(unittest.TestCase):
         self.assertEqual(len(raw), MANIFEST['bytes'])
         self.assertEqual(digest, MANIFEST['sha256'])
 
-        direct = ULog(str(path), message_name_filter_list=['vehicle_local_position'])
+        direct = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude'])
         self.assertFalse(direct.file_corruption)
         source_sets = [d for d in direct.data_list if d.name == 'vehicle_local_position']
         imported = import_ulog(path)
         expected_dropouts = [
             {'timestamp_us': int(item.timestamp), 'duration_ms': int(item.duration)}
-            for item in decoded.dropouts
+            for item in direct.dropouts
         ]
         self.assertEqual(imported['dropouts'], expected_dropouts)
-        self.assertEqual(imported['missing_data']['recorded_dropout_count'], len(decoded.dropouts))
+        self.assertEqual(imported['missing_data']['recorded_dropout_count'], len(direct.dropouts))
         self.assertEqual(imported['missing_data']['recorded_dropout_duration_ms'],
-                         sum(int(item.duration) for item in decoded.dropouts))
+                         sum(int(item.duration) for item in direct.dropouts))
         self.assertEqual(len(imported['instances']), len(source_sets))
 
         selected = []
@@ -93,6 +94,38 @@ class PinnedLogOracleTests(unittest.TestCase):
                 })
 
         self.assertEqual(total, 678)
+        attitude_sets = [d for d in direct.data_list if d.name == 'vehicle_attitude']
+        self.assertEqual(len(imported['attitude_instances']), len(attitude_sets))
+        attitude_reset_fields = sorted({key for src in attitude_sets for key in src.data
+                                        if key == 'quat_reset_counter' or key.startswith('delta_q_reset[')})
+        self.assertEqual(sorted({key for dst in imported['attitude_instances'] for key in dst['reset_fields']}),
+                         attitude_reset_fields)
+        attitude_selected = []
+        for src, dst in zip(attitude_sets, imported['attitude_instances']):
+            self.assertEqual(int(dst['instance']), int(src.multi_id))
+            data = src.data
+            count = len(data['timestamp'])
+            samples = dst['samples']
+            self.assertEqual(len(samples), count)
+            self.assertEqual([s['timestamp_us'] for s in samples], [int(t) for t in data['timestamp']])
+            indices = sorted(set((0, count // 2, count - 1))) if count else []
+            for index in indices:
+                raw_q = [float(data['q[%d]' % i][index]) for i in range(4)]
+                norm = math.sqrt(sum(value * value for value in raw_q))
+                expected = [value / norm for value in raw_q] if norm > 1e-12 else None
+                actual = samples[index]['quaternion_ned_from_frd_wxyz']
+                self.assertEqual(actual is not None, expected is not None)
+                if expected:
+                    for actual_value, expected_value in zip(actual, expected):
+                        self.assertAlmostEqual(actual_value, expected_value, places=6)
+                if all('delta_q_reset[%d]' % i in data for i in range(4)):
+                    expected_delta = [float(data['delta_q_reset[%d]' % i][index]) for i in range(4)]
+                    self.assertEqual(samples[index]['reset']['delta_q_reset_wxyz'], expected_delta)
+                if 'quat_reset_counter' in data:
+                    self.assertEqual(samples[index]['reset']['quat_reset_counter'], int(data['quat_reset_counter'][index]))
+                attitude_selected.append({'instance': int(src.multi_id), 'sample_index': index,
+                                          'timestamp_us': int(data['timestamp'][index]),
+                                          'quaternion_ned_from_frd_wxyz': actual})
         report = {
             'asset_id': MANIFEST['id'],
             'source_url': MANIFEST['url'],
@@ -102,6 +135,10 @@ class PinnedLogOracleTests(unittest.TestCase):
             'topic': 'vehicle_local_position',
             'instances': len(source_sets),
             'samples': total,
+            'attitude_instances': len(attitude_sets),
+            'attitude_samples': sum(len(d.data['timestamp']) for d in attitude_sets),
+            'attitude_reset_fields_present': attitude_reset_fields,
+            'attitude_selected_checks': attitude_selected,
             'reset_fields_present': sorted({
                 key for src in source_sets for key in src.data
                 if key in ('delta_xy', 'delta_z', 'delta_vxy', 'delta_vz', 'delta_heading',

@@ -9,7 +9,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from aerotrace.ulog_import import (RESET_COUNTERS, RESET_DELTAS, ULogImportError,
-                                   _dropout_inventory, _reset_values,
+                                   _attitude_values, _dropout_inventory, _reset_values,
                                    _validate_ulog_packet_stream, import_ulog)
 
 
@@ -43,6 +43,49 @@ class ResetMappingTests(unittest.TestCase):
     def test_nonfinite_delta_is_json_null(self):
         deltas, _ = _reset_values({'delta_xy': [math.nan]}, 0)
         self.assertIsNone(deltas['delta_xy'])
+
+
+class AttitudeMappingTests(unittest.TestCase):
+    def test_normalizes_hamilton_wxyz_and_preserves_sample_clock_and_reset(self):
+        data = {'q[0]': [2.0], 'q[1]': [0.0], 'q[2]': [0.0], 'q[3]': [2.0],
+                'timestamp_sample': [123], 'delta_q_reset[0]': [1.0],
+                'delta_q_reset[1]': [0.0], 'delta_q_reset[2]': [0.0],
+                'delta_q_reset[3]': [0.0], 'quat_reset_counter': [3]}
+        value = _attitude_values(data, 0)
+        for actual, expected in zip(value['quaternion_ned_from_frd_wxyz'], [math.sqrt(.5), 0, 0, math.sqrt(.5)]):
+            self.assertAlmostEqual(actual, expected, places=15)
+        self.assertTrue(value['valid'])
+        self.assertEqual(value['timestamp_sample_us'], 123)
+        self.assertEqual(value['reset']['quat_reset_counter'], 3)
+        self.assertEqual(value['reset']['delta_q_reset_wxyz'], [1, 0, 0, 0])
+
+    def test_missing_nonfinite_and_zero_quaternions_are_invalid(self):
+        missing = _attitude_values({'q[0]': [1], 'q[1]': [0]}, 0)
+        self.assertIsNone(missing['quaternion_ned_from_frd_wxyz'])
+        self.assertFalse(missing['valid'])
+        for raw, reason in (([0, 0, 0, 0], 'zero_or_invalid_quaternion_norm'),
+                            ([1, 0, math.nan, 0], 'missing_or_nonfinite_quaternion')):
+            data = {'q[%d]' % i: [v] for i, v in enumerate(raw)}
+            value = _attitude_values(data, 0)
+            self.assertIsNone(value['quaternion_ned_from_frd_wxyz'])
+            self.assertEqual(value['unavailable'], reason)
+
+    def test_attitude_import_reports_missing_topic_fields_and_resets(self):
+        data = {'timestamp': [10, 20], 'q[0]': [1, 1], 'q[1]': [0, 0],
+                'q[2]': [0, 0], 'quat_reset_counter': [0, 1]}
+        fake_log = SimpleNamespace(file_corruption=False,
+            data_list=[SimpleNamespace(name='vehicle_attitude', multi_id=0, data=data)],
+            dropouts=[])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'valid-header.ulg'
+            path.write_bytes(b'ULog\x01\x12\x35\x01' + bytes(8))
+            with patch.dict('sys.modules', {'pyulog': SimpleNamespace(ULog=lambda *a, **k: fake_log)}):
+                result = import_ulog(path)
+        instance = result['attitude_instances'][0]
+        self.assertIn('q[3]', instance['missing_fields'])
+        self.assertEqual(instance['reset_fields'], ['quat_reset_counter'])
+        self.assertEqual(instance['samples'][1]['reset']['quat_reset_counter'], 1)
+        self.assertIsNone(instance['samples'][0]['quaternion_ned_from_frd_wxyz'])
 
 
 class DropoutInventoryTests(unittest.TestCase):
