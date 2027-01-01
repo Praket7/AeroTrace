@@ -79,5 +79,78 @@ class SetpointLifecycleTests(unittest.TestCase):
             lifecycle.tick(float('nan'))
 
 
+class MissionLauncherTests(unittest.TestCase):
+    class FakeTransport:
+        def __init__(self, replies=()):
+            self.replies = list(replies)
+            self.sent = []
+            self.closed = False
+            self.timeout = None
+
+        def send(self, data):
+            self.sent.append(data)
+
+        def recv(self, _size):
+            if not self.replies:
+                import socket
+                raise socket.timeout()
+            return self.replies.pop(0)
+
+        def settimeout(self, value):
+            self.timeout = value
+
+        def getsockname(self):
+            return ('127.0.0.1', 14540)
+
+        def getpeername(self):
+            return ('127.0.0.1', 14580)
+
+        def close(self):
+            self.closed = True
+
+    @staticmethod
+    def ack(command, result):
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        return mavlink.MAVLink_command_ack_message(command, result).pack(encoder)
+
+    def test_matching_accepted_ack_and_mission_transition(self):
+        from aerotrace.mission_state import MissionEvent, MissionState
+        from aerotrace.sitl_control import MissionLauncher
+        transport = self.FakeTransport((
+            self.ack(400, 0),  # unrelated command ACK is ignored
+            self.ack(176, 0),  # MAV_CMD_DO_SET_MODE
+        ))
+        with MissionLauncher(transport) as launcher:
+            self.assertEqual(launcher.enter_offboard(), 'offboard_requested')
+            self.assertEqual(len(transport.sent), 1)
+            self.assertEqual(launcher.transition(MissionEvent.TARGET_ACQUIRED), MissionState.APPROACH)
+        self.assertTrue(transport.closed)
+
+    def test_rejection_timeout_and_close_are_bounded(self):
+        from aerotrace.sitl_control import MissionLauncher
+        transport = self.FakeTransport((self.ack(176, 2),))
+        launcher = MissionLauncher(transport)
+        with self.assertRaisesRegex(RuntimeError, 'rejected'):
+            launcher.enter_offboard()
+        launcher.close()
+        launcher.close()
+        self.assertTrue(transport.closed)
+
+    def test_injected_non_loopback_transport_is_rejected(self):
+        from aerotrace.sitl_control import MissionLauncher
+        transport = self.FakeTransport()
+        transport.getpeername = lambda: ('192.0.2.10', 14580)
+        with self.assertRaisesRegex(ValueError, 'loopback endpoints'):
+            MissionLauncher(transport)
+        self.assertEqual(transport.sent, [])
+        transport = self.FakeTransport()
+        with MissionLauncher(transport, ack_timeout=.01) as launcher:
+            with self.assertRaises(TimeoutError):
+                launcher.enter_offboard()
+        self.assertLessEqual(transport.timeout, .01)
+        self.assertTrue(transport.closed)
+
+
 if __name__ == '__main__':
     unittest.main()

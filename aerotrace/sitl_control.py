@@ -4,6 +4,7 @@ This transport does not encode MAVLink or establish that its peer is PX4 SITL.
 """
 
 import socket
+import time
 
 LOCAL_ENDPOINT = ('127.0.0.1', 14540)
 SITL_ENDPOINT = ('127.0.0.1', 14580)
@@ -27,6 +28,90 @@ def open_control_transport(endpoint=SITL_ENDPOINT):
         sock.close()
         raise
     return sock
+
+
+class MissionLauncher:
+    """Bounded PX4 Offboard mode request over the fixed local UDP transport.
+
+    This starts the control phase only; it does not arm, take off, or generate
+    setpoints. A caller must stream valid setpoints before and during use.
+    """
+
+    def __init__(self, transport=None, *, ack_timeout=2.0, clock=time.monotonic):
+        if type(ack_timeout) not in (int, float) or not 0 < ack_timeout <= 10:
+            raise ValueError('ack_timeout must be in (0, 10] seconds')
+        if transport is None:
+            transport = open_control_transport()
+        else:
+            try:
+                local = transport.getsockname()
+                peer = transport.getpeername()
+            except (AttributeError, OSError) as exc:
+                raise ValueError('injected transport must be a connected loopback UDP socket') from exc
+            if (local[0] != '127.0.0.1' or local[1] != LOCAL_ENDPOINT[1]
+                    or peer[0] != '127.0.0.1' or peer[1] != SITL_ENDPOINT[1]):
+                raise ValueError('transport must use the configured loopback endpoints')
+        self._transport = transport
+        self._clock = clock
+        self.ack_timeout = float(ack_timeout)
+        self._closed = False
+        self._machine = None
+
+    def enter_offboard(self):
+        """Request PX4 Offboard and return only after its matching accepted ACK."""
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        from pymavlink.dialects.v20 import common as mavlink
+
+        parser = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        parser.robust_parsing = True
+        command = mavlink.MAV_CMD_DO_SET_MODE
+        # PX4 custom mode: main mode OFFBOARD (6), with custom mode enabled.
+        msg = mavlink.MAVLink_command_long_message(
+            1, 1, command, 0, mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            6, 0, 0, 0, 0, 0)
+        self._transport.send(msg.pack(parser))
+        deadline = self._clock() + self.ack_timeout
+        while True:
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                raise TimeoutError('timed out waiting for PX4 set-mode acknowledgment')
+            self._transport.settimeout(remaining)
+            try:
+                chunk = self._transport.recv(4096)
+            except socket.timeout as exc:
+                raise TimeoutError('timed out waiting for PX4 set-mode acknowledgment') from exc
+            for byte in chunk:
+                packet = parser.parse_char(bytes((byte,)))
+                if packet is None or packet.get_type() != 'COMMAND_ACK':
+                    continue
+                if packet.command != command:
+                    continue
+                if packet.result != mavlink.MAV_RESULT_ACCEPTED:
+                    raise RuntimeError(f'PX4 rejected set-mode command: result {packet.result}')
+                return 'offboard_requested'
+
+    def transition(self, event):
+        """Apply a mission event to the existing state machine."""
+        from aerotrace.mission_state import MissionStateMachine
+        if self._machine is None:
+            self._machine = MissionStateMachine()
+        return self._machine.transition(event)
+
+    @property
+    def state(self):
+        return None if self._machine is None else self._machine.state
+
+    def close(self):
+        if not self._closed:
+            self._closed = True
+            self._transport.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
 
 
 class SetpointLifecycle:
