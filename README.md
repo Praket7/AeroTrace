@@ -66,7 +66,7 @@ The five [reference view specifications](scene/manifests/reference-views.json) r
 
 A classical [pad marker detector](docs/marker-detector.md) operates on supplied camera frames and has synthetic positive, partial and absent-image tests; rendered sensor and mission validation remain open.
 
-Synthetic [pad projection calibration](docs/projection-calibration.md) projects authored corners with explicit camera intrinsics and extrinsics; it has not been compared with rendered sensor images.
+Synthetic [pad projection calibration](docs/projection-calibration.md) projects authored corners with explicit camera intrinsics and extrinsics; synthetic residual and orientation checks are available, but it has not been compared with rendered sensor images.
 
 A [bounded visual correction proposal](docs/visual-correction.md) converts synthetic detector results to body-horizontal simulated velocity setpoints and returns zero on detection loss. It is not connected to PX4; detector calibration and closed-loop validation remain open.
 
