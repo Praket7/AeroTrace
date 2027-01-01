@@ -266,6 +266,14 @@ class CommandChannelTests(unittest.TestCase):
         with self.assertRaises(ULogImportError):
             _command_inventory([dataset])
 
+    def test_rates_setpoint_thrust_metadata_matches_pinned_px4_definition(self):
+        from aerotrace.ulog_import import _command_field_unit
+        unit = 'normalized_-1_to_1_body_ned_frd_axes_negative_z_up'
+        self.assertEqual(_command_field_unit('vehicle_rates_setpoint', 'thrust_body[0]'), unit)
+        self.assertEqual(_command_field_unit('vehicle_rates_setpoint', 'thrust_body[2]'), unit)
+        self.assertEqual(_command_field_unit('vehicle_rates_setpoint', 'roll'), 'rad/s_body_frd')
+        self.assertIsNone(_command_field_unit('vehicle_rates_setpoint', 'thrust'))
+
 
 class ULogPacketValidationTests(unittest.TestCase):
     def test_rejects_bad_header_and_truncated_packets_without_pyulog(self):

@@ -43,7 +43,7 @@ def _command_field_unit(topic, field):
         if field in ('roll', 'pitch', 'yaw'):
             return 'rad/s_body_frd'
         if field.startswith('thrust_body['):
-            return 'normalized_-1_to_1_body_frd'
+            return 'normalized_-1_to_1_body_ned_frd_axes_negative_z_up'
     elif topic == 'actuator_outputs':
         if field.startswith('output['):
             return 'vehicle_configured_natural_output_units'

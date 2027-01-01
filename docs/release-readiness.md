@@ -289,3 +289,32 @@ continuous echo and JSON output support, but topic discovery previously
 returned no topics, so no live camera frame or transport rate was observed.
 Source clock meaning, real frame-ID metadata, policy delivery and physical
 camera behavior remain unverified; P0-01 and P0-03 remain open.
+
+## Loopback MAVLink telemetry receiver (AT-126, 2027-01-01)
+
+`MavlinkTelemetryReceiver` binds only IPv4 loopback, requires an explicit
+MAVLink v2 dialect, accepts bounded UDP datagrams and maps packet-header
+identity plus `LOCAL_POSITION_NED` into the existing unaligned-clock telemetry
+contract. It records inferred sequence gaps, duplicates, out-of-order packets,
+malformed datagrams, and source-filter misses separately. The opt-in
+`scripts/probe_mavlink_telemetry.py` listens for an already configured SITL
+stream; it does not configure message rates. MAVLink `LOCAL_POSITION_NED` units
+and NED axes are documented by the [official common message definition](https://mavlink.io/en/messages/common.html#LOCAL_POSITION_NED).
+
+The PX4 setpoint metadata follow-up is pinned to the [PX4 v1.16
+`VehicleRatesSetpoint`](https://docs.px4.io/v1.16/en/msg_docs/VehicleRatesSetpoint):
+rate fields are body FRD, while `thrust_body` is a normalized `[-1,1]` vector
+in body NED axes and multicopter upward demand is usually negative Z. The
+importer unit tag now captures these frame/sign details; targeted tests check
+the affected fields and ensure the legacy scalar `thrust` remains unsupported.
+
+At 2027-01-01 15:50 UTC, `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v
+tests.test_telemetry tests.test_ulog_import` passed all 31 tests. Generated
+MAVLink v2 packets exercised valid parsing, header
+identity, malformed input, source filtering, sequence wrap/gaps, duplicate and
+out-of-order handling. The opt-in SITL probe was not run because no configured
+PX4 endpoint/topic stream was available. No live endpoint, SITL identity,
+message rate, clock alignment, Gazebo-origin transform, physical behavior or
+loss rate is established. Sequence gaps are inferred from visible per-source
+packet sequence values and may include packets unrelated to the selected
+telemetry mapping.

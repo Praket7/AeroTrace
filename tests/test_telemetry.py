@@ -1,9 +1,11 @@
 import json
 import math
+import socket
 from pathlib import Path
 import unittest
 
 from aerotrace.telemetry import map_local_position
+from aerotrace.telemetry import MavlinkTelemetryReceiver
 
 
 class TelemetryTests(unittest.TestCase):
@@ -40,6 +42,64 @@ class TelemetryTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 self.assertEqual(map_local_position(self.message, **{**self.metadata, **changes}).status,
                                  'unavailable')
+
+
+class MavlinkReceiverTests(unittest.TestCase):
+    def setUp(self):
+        try:
+            from pymavlink.dialects.v20 import common
+        except ImportError:
+            self.skipTest('pymavlink unavailable')
+        self.common = common
+        self.receiver = MavlinkTelemetryReceiver(0, dialect='common', source_system=42,
+                                                 source_component=17)
+        self.sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    def tearDown(self):
+        self.sender.close()
+        self.receiver.close()
+
+    def send_local(self, seq, *, x=1.0, system=42, component=17):
+        encoder = self.common.MAVLink(None, srcSystem=system, srcComponent=component)
+        encoder.seq = seq
+        packet = encoder.local_position_ned_encode(1200, x, 2.0, -3.0, .1, .2, -.3).pack(encoder)
+        self.sender.sendto(packet, self.receiver.address)
+
+    def test_packet_parse_and_mapping(self):
+        self.send_local(8)
+        result = self.receiver.recv(timeout=1)
+        self.assertEqual(result.status, 'available')
+        self.assertEqual(result.sample.position_m, (1.0, 2.0, -3.0))
+        self.assertEqual((result.sample.source_system, result.sample.source_component), (42, 17))
+        self.assertEqual(result.sample.provenance, 'mavlink_transport')
+        self.assertTrue(result.sample.arrival_utc.endswith('Z'))
+        self.assertEqual(self.receiver.stats.mapped_messages, 1)
+
+    def test_sequence_gap_duplicate_out_of_order_and_wrap(self):
+        self.send_local(254)
+        self.assertIsNotNone(self.receiver.recv(timeout=1))
+        self.send_local(1)
+        self.assertIsNotNone(self.receiver.recv(timeout=1))
+        self.assertEqual(self.receiver.stats.sequence_gaps, 2)
+        self.send_local(1)
+        self.assertIsNone(self.receiver.recv(timeout=.05))
+        self.assertEqual(self.receiver.stats.sequence_duplicates, 1)
+        self.send_local(0)
+        self.assertIsNone(self.receiver.recv(timeout=.05))
+        self.assertEqual(self.receiver.stats.sequence_out_of_order, 1)
+
+    def test_malformed_and_foreign_packets(self):
+        self.sender.sendto(b'not mavlink', self.receiver.address)
+        self.sender.sendto(bytes(281), self.receiver.address)
+        self.send_local(4, system=43)
+        self.assertIsNone(self.receiver.recv(timeout=.1))
+        self.assertGreaterEqual(self.receiver.stats.malformed_packets, 1)
+        self.assertEqual(self.receiver.stats.foreign_sources, 1)
+
+    def test_loopback_and_explicit_dialect_are_enforced(self):
+        for kwargs in ({'bind_host': '0.0.0.0'}, {'dialect': 'no_such_dialect'}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                MavlinkTelemetryReceiver(0, **kwargs)
 
 
 if __name__ == '__main__':

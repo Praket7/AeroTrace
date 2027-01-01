@@ -1,7 +1,10 @@
 """Map decoded MAVLink LOCAL_POSITION_NED samples without aligning clocks."""
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
+import importlib
 import math
+import socket
+import time
 
 
 @dataclass(frozen=True)
@@ -22,6 +25,128 @@ class TelemetryResult:
     status: str
     sample: LocalPosition | None = None
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ReceiverStats:
+    datagrams: int
+    valid_packets: int
+    mapped_messages: int
+    malformed_packets: int
+    sequence_gaps: int
+    sequence_duplicates: int
+    sequence_out_of_order: int
+    foreign_sources: int
+
+
+class MavlinkTelemetryReceiver:
+    """Loopback-only MAVLink v2 UDP receiver for explicit dialects."""
+
+    MAX_DATAGRAM_BYTES = 280
+
+    def __init__(self, port=14555, *, dialect='common', bind_host='127.0.0.1',
+                 source_system=None, source_component=None):
+        if bind_host != '127.0.0.1':
+            raise ValueError('receiver binds only to IPv4 loopback 127.0.0.1')
+        if type(port) is not int or not 0 <= port <= 65535:
+            raise ValueError('port must be an integer from 0 through 65535')
+        if not isinstance(dialect, str) or not dialect.isidentifier():
+            raise ValueError('dialect must be an explicit pymavlink dialect name')
+        for value, name in ((source_system, 'source_system'), (source_component, 'source_component')):
+            if value is not None and (type(value) is not int or not 1 <= value <= 255):
+                raise ValueError(name + ' must be an integer from 1 through 255')
+        try:
+            module = importlib.import_module('pymavlink.dialects.v20.' + dialect)
+            mavlink_type = module.MAVLink
+        except (ImportError, AttributeError) as exc:
+            raise ValueError('unavailable MAVLink v2 dialect: ' + dialect) from exc
+        self.dialect = dialect
+        self.source_system = source_system
+        self.source_component = source_component
+        self._parser = mavlink_type(None)
+        self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._socket.bind(('127.0.0.1', port))
+        self._socket.settimeout(0.25)
+        self._last_sequence = {}
+        self._counts = dict(datagrams=0, valid_packets=0, mapped_messages=0,
+                            malformed_packets=0, sequence_gaps=0, sequence_duplicates=0,
+                            sequence_out_of_order=0, foreign_sources=0)
+
+    @property
+    def address(self):
+        return self._socket.getsockname()
+
+    @property
+    def stats(self):
+        return ReceiverStats(**self._counts)
+
+    def close(self):
+        self._socket.close()
+
+    def recv(self, timeout=None):
+        """Return next mapped LOCAL_POSITION_NED, or None on timeout/non-target packets."""
+        if timeout is not None and (type(timeout) not in (int, float) or timeout < 0):
+            raise ValueError('timeout must be a nonnegative number or None')
+        deadline = None if timeout is None else time.monotonic() + timeout
+        while True:
+            wait = 0.25 if deadline is None else max(0.0, min(0.25, deadline - time.monotonic()))
+            if deadline is not None and wait <= 0:
+                return None
+            self._socket.settimeout(wait)
+            try:
+                packet, address = self._socket.recvfrom(self.MAX_DATAGRAM_BYTES + 1)
+            except socket.timeout:
+                if deadline is not None and time.monotonic() >= deadline:
+                    return None
+                continue
+            self._counts['datagrams'] += 1
+            if (address[0] != '127.0.0.1' or len(packet) > self.MAX_DATAGRAM_BYTES or
+                    not packet or packet[0] != 0xfd):
+                self._counts['malformed_packets'] += 1
+                continue
+            messages = []
+            try:
+                for byte in packet:
+                    message = self._parser.parse_char(bytes((byte,)))
+                    if message is not None:
+                        messages.append(message)
+            except Exception:
+                self._counts['malformed_packets'] += 1
+                continue
+            if not messages:
+                self._counts['malformed_packets'] += 1
+                continue
+            for message in messages:
+                self._counts['valid_packets'] += 1
+                header = message.get_header()
+                system, component, seq = header.srcSystem, header.srcComponent, header.seq
+                if ((self.source_system is not None and system != self.source_system) or
+                        (self.source_component is not None and component != self.source_component)):
+                    self._counts['foreign_sources'] += 1
+                    continue
+                stream = (system, component)
+                previous = self._last_sequence.get(stream)
+                if previous is not None:
+                    delta = (seq - previous) & 0xff
+                    if delta == 0:
+                        self._counts['sequence_duplicates'] += 1
+                        continue
+                    if delta < 128:
+                        self._counts['sequence_gaps'] += delta - 1
+                    else:
+                        self._counts['sequence_out_of_order'] += 1
+                        continue
+                self._last_sequence[stream] = seq
+                if message.get_type() != 'LOCAL_POSITION_NED':
+                    continue
+                mapped = map_local_position(message.to_dict(), source_system=system,
+                                            source_component=component,
+                                            arrival_utc=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                                            provenance='mavlink_transport')
+                if mapped.status == 'available':
+                    self._counts['mapped_messages'] += 1
+                    return mapped
+                self._counts['malformed_packets'] += 1
 
 
 def map_local_position(message, *, source_system, source_component, arrival_utc, provenance):
