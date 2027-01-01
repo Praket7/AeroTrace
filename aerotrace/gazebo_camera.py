@@ -13,6 +13,10 @@ from aerotrace.schema import ValidationError
 
 _FORMATS = {'L_INT8': ('mono8', 1), 'RGB_INT8': ('rgb8', 3), 'BGR_INT8': ('bgr8', 3)}
 _MAX_BYTES = 64 * 1024 * 1024
+# Base64 is the largest field in a valid image. Leave bounded room for protobuf
+# JSON metadata and whitespace without allowing an unbounded TextIO.readline().
+_MAX_JSON_CHARS = 4 * ((_MAX_BYTES + 2) // 3) + 1024 * 1024
+_READ_CHUNK_CHARS = 64 * 1024
 
 @dataclass(frozen=True)
 class CameraFrame:
@@ -114,6 +118,32 @@ def read_once(topic, timeout_s=5):
         return CameraResult('unavailable', reason='malformed or unsupported Gazebo image')
 
 
+def _read_json_line(stream, max_chars):
+    """Read one newline-delimited JSON message with bounded retained text."""
+    chunks = []
+    total = 0
+    oversized = False
+    while True:
+        remaining = max_chars + 1 - total if not oversized else max_chars
+        chunk = stream.readline(max(1, min(_READ_CHUNK_CHARS, remaining)))
+        if not chunk:
+            return (''.join(chunks), oversized) if chunks or oversized else (None, False)
+        if oversized:
+            if chunk.endswith('\n'):
+                return '', True
+            continue
+        total += len(chunk)
+        if total > max_chars:
+            chunks.clear()
+            oversized = True
+            if chunk.endswith('\n'):
+                return '', True
+        else:
+            chunks.append(chunk)
+            if chunk.endswith('\n'):
+                return ''.join(chunks), False
+
+
 @dataclass(frozen=True)
 class CameraStreamStats:
     received: int
@@ -122,6 +152,7 @@ class CameraStreamStats:
     malformed: int
     status: str
     reason: str | None
+    last_malformed_reason: str | None = None
 
 
 class CameraStream:
@@ -146,6 +177,7 @@ class CameraStream:
         self._reader = None
         self._stop = threading.Event()
         self._received = self._enqueued = self._dropped = self._malformed = 0
+        self._last_malformed_reason = None
         self._status, self._reason = 'stopped', None
 
     def start(self):
@@ -195,16 +227,21 @@ class CameraStream:
 
     def _read_loop(self):
         try:
-            for line in self._process.stdout:
+            while not self._stop.is_set():
+                line, oversized = _read_json_line(self._process.stdout, _MAX_JSON_CHARS)
+                if line is None:
+                    break
                 if self._stop.is_set():
                     break
+                if oversized:
+                    self._record_malformed('serialized image message exceeds size limit')
+                    continue
                 try:
                     message = json.loads(line)
                     arrival = datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
                     frame = parse_image(message, topic=self.topic, arrival_utc=arrival, provenance='gazebo_transport')
-                except (json.JSONDecodeError, ValidationError, ValueError):
-                    with self._lock:
-                        self._malformed += 1
+                except (json.JSONDecodeError, ValidationError, ValueError, RecursionError, TypeError) as exc:
+                    self._record_malformed(str(exc) or type(exc).__name__)
                     continue
                 with self._lock:
                     self._received += 1
@@ -221,6 +258,11 @@ class CameraStream:
             if not self._stop.is_set():
                 self._set_state('disconnected', f'Gazebo image stream failed: {type(exc).__name__}')
 
+    def _record_malformed(self, reason):
+        with self._lock:
+            self._malformed += 1
+            self._last_malformed_reason = reason
+
     def receive(self, timeout=None):
         """Return next queued frame or None when timeout expires / stream is empty."""
         try:
@@ -231,7 +273,8 @@ class CameraStream:
     def stats(self):
         with self._lock:
             return CameraStreamStats(self._received, self._enqueued, self._dropped,
-                                     self._malformed, self._status, self._reason)
+                                     self._malformed, self._status, self._reason,
+                                     self._last_malformed_reason)
 
     def close(self):
         """Stop the CLI child and mark the receiver stopped."""

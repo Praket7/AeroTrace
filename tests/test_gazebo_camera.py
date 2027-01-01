@@ -1,12 +1,13 @@
 import copy
 import json
-import subprocess
 import io
+import subprocess
 import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from aerotrace import gazebo_camera
 from aerotrace.gazebo_camera import CameraStream, parse_image, read_once
 from aerotrace.schema import ValidationError
 
@@ -72,6 +73,60 @@ class CameraAdapterTest(unittest.TestCase):
         self.assertEqual((frame.encoding, frame.data, frame.source_time_ns),
                          ('rgb8', bytes([1, 2, 3, 4, 5, 6]), 7_268_000_000))
         self.assertEqual(frame.coordinate_frame_id, 'x500_mono_cam_0::camera_link::imager')
+
+    def test_stream_reads_sanitized_native_json_shape(self):
+        info = subprocess.CompletedProcess([], 0,
+            'Publishers [Address, Message Type]:\n  tcp://localhost:1, gz.msgs.Image\n', '')
+        native = OBSERVED['sanitized_camera_message']
+        class Process:
+            def __init__(self, *args, **kwargs): pass
+            stdout = io.StringIO(json.dumps(native) + '\n')
+            def poll(self): return 0
+            def terminate(self): pass
+            def wait(self, timeout=None): return 0
+            def kill(self): pass
+        stream = CameraStream(OBSERVED['observed_camera_metadata']['topic'], popen=Process,
+                              run=lambda *a, **k: info).start()
+        deadline = time.monotonic() + 1
+        while stream.stats().received < 1 and time.monotonic() < deadline:
+            time.sleep(.001)
+        frame = stream.receive(timeout=.1)
+        self.assertEqual((frame.width_px, frame.height_px, frame.encoding, frame.source_time_ns),
+                         (2, 1, 'rgb8', 7_268_000_000))
+        self.assertEqual(frame.coordinate_frame_id, 'x500_mono_cam_0::camera_link::imager')
+        self.assertEqual(frame.provenance, 'gazebo_transport')
+        stream.close()
+
+    def test_stream_bounds_serialized_line_and_resynchronizes(self):
+        info = subprocess.CompletedProcess([], 0,
+            'Publishers [Address, Message Type]:\n  tcp://localhost:1, gz.msgs.Image\n', '')
+        native = json.dumps(OBSERVED['sanitized_camera_message'])
+        text = 'x' * 600 + '\n' + native + '\n'
+        class TrackingReader(io.StringIO):
+            max_read_size = 0
+            def readline(self, size=-1):
+                self.max_read_size = max(self.max_read_size, size)
+                return super().readline(size)
+        reader = TrackingReader(text)
+        class Process:
+            def __init__(self, *args, **kwargs): pass
+            stdout = reader
+            def poll(self): return 0
+            def terminate(self): pass
+            def wait(self, timeout=None): return 0
+            def kill(self): pass
+        with patch.object(gazebo_camera, '_MAX_JSON_CHARS', 256):
+            stream = CameraStream(OBSERVED['observed_camera_metadata']['topic'], popen=Process,
+                                  run=lambda *a, **k: info).start()
+            deadline = time.monotonic() + 1
+            while stream.stats().received < 1 and time.monotonic() < deadline:
+                time.sleep(.001)
+            stats = stream.stats()
+            self.assertEqual((stats.received, stats.malformed), (1, 1))
+            self.assertIn('size limit', stats.last_malformed_reason)
+            self.assertLessEqual(reader.max_read_size, 256 + 1)
+            self.assertIsNotNone(stream.receive(timeout=.1))
+            stream.close()
 
     def test_preserves_header_frame_id(self):
         message = copy.deepcopy(FIXTURE['message'])
