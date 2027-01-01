@@ -19,3 +19,18 @@ Optional `provenance` metadata records a nonempty `sources` list of `{id, versio
 Run-manifest schema v2 is compatible with v1 fields and preserves their content. `migrate_manifest` validates v1 and returns a copy with only `schema_version` changed to 2; applying it to v2 produces no further changes. This deliberately does not infer policy inputs or other metadata that an older recording did not capture. Unknown future versions are rejected. `python3 scripts/migrate_run_manifest.py MANIFEST.json` prints a dry-run report and does not write; add `--output NEW.json` to write the migrated copy to a new, non-existing path. Migration preserves the source file and does not rewrite bundle inventory hashes, so repackaging a bundle requires regenerating its inventory.
 
 Evidence, 2027-01-01 07:30 UTC: focused adapter and run-manifest unittest suites passed 5 and 6 tests respectively. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests` passed 126 tests; live-probe failure messages are expected negative-test diagnostics. These are synthetic tests, not simulation or physical validation. Runner integration and an isolated policy process remain future work.
+
+## Native observation to mission
+
+`scripts/build_native_manifest.py` makes a manifest for an owned native PX4/Gazebo workflow. It computes the scene file SHA-256 and calibration file SHA-256, carries the raw-observation digest embedded by `prepare_native_calibration.py`, and calls `validate_manifest` before the write. The calibration must be a measured schema v1 snapshot with at least two clock pairs and a lowercase digest for the private native observation JSON. Raw observation data stays at the caller's private path; only its digest enters the manifest. The calibration reference is a basename, so the manifest does not embed machine-specific paths. Hashes detect byte changes against a trusted manifest; they do not prove measurement authenticity.
+
+Example command chain (set the shell variables to local measured values first; keep evidence, calibration, run output and logs private):
+
+```sh
+python3 scripts/capture_native_observation.py --px4-dir "$PX4_DIR" --duration 10 --output "$PRIVATE_DIR/native-observation.json"
+python3 scripts/prepare_native_calibration.py "$PRIVATE_DIR/native-observation.json" --output "$PRIVATE_DIR/calibration.json" --body-origin 'measured body FRD origin' --ned-origin 'measured local NED origin'
+python3 scripts/build_native_manifest.py --scene "$SCENE_FILE" --calibration "$PRIVATE_DIR/calibration.json" --policy "$PRIVATE_DIR/policy-metadata.json" --px4-version "$PX4_VERSION" --gazebo-version "$GAZEBO_VERSION" --code-revision "$GIT_REVISION" --scene-revision "$SCENE_REVISION" --rendering-settings "$RENDER_SETTINGS" --seed "$SEED" --run-id "$RUN_ID" --output "$PRIVATE_DIR/run-manifest.json"
+python3 scripts/run_native_mission.py --px4-dir "$PX4_DIR" --calibration "$PRIVATE_DIR/calibration.json" --manifest "$PRIVATE_DIR/run-manifest.json" --output-root "$PRIVATE_DIR/runs" --camera-topic "$CAMERA_TOPIC" --dialect common --simulation-only --mission-phase hold
+```
+
+The version, revision, settings and seed arguments are explicit inputs, not discovered claims. The builder rejects obvious synthetic/fixture/placeholder labels and missing native calibration provenance, but cannot establish that caller-supplied versions or revisions are true. `--simulation-only` authorizes a simulated maneuver in SITL and is not physical validation. Capturing observations and preparing calibration do not themselves demonstrate a successful mission; report success only from the resulting run evidence.
