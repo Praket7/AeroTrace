@@ -95,3 +95,39 @@ after `npm ci --ignore-scripts --no-audit --no-fund`, full discovery with
 tests -q` passed (457 tests, 6 skipped). `git diff --check` passed. The
 automated tests do not establish host PX4/Gazebo mission behavior; actual host
 mission acceptance remains pending.
+
+## Estimator stream readiness repair
+
+Before arming, the local control client requests `LOCAL_POSITION_NED` (message
+32) and `ESTIMATOR_STATUS` (message 230) at 20 Hz with
+`MAV_CMD_SET_MESSAGE_INTERVAL`, then requires matching PX4 system 1/component 1
+command acknowledgments. These requests use the configured local control
+socket (`127.0.0.1:14540` to PX4 `127.0.0.1:14580`), not the separate GCS
+telemetry listener on 14550. A bounded decoded-packet queue keeps heartbeats,
+unrelated command acknowledgments and other messages for later consumers while
+each request waits for its own matching ACK.
+
+The gate requires a fresh finite local-NED position and velocity sample plus
+good attitude, horizontal and vertical velocity, absolute vertical position,
+and either relative or absolute horizontal position estimator flags. It does
+not require above-ground-level health. The return record includes the actual
+position and velocity, PX4 boot timestamp, source identity, observed and
+required flag masks, and latest observed status text. A missing stream, denied
+interval request, or unhealthy flags fail closed; no force-arm command is used.
+The flag meanings and interval parameters follow the [MAVLink common message
+and command definitions](https://mavlink.io/en/messages/common.html) and the
+PX4 v1.16 [EstimatorStatus definition](https://docs.px4.io/v1.16/en/msg_docs/EstimatorStatus).
+Automated constructed-packet tests verify stream requests, source identity,
+unrelated-message retention, healthy flags, AGL-only rejection, request denial,
+and timeout. This does not establish availability or prearm behavior on a
+running PX4/Gazebo host.
+
+On 2027-01-01, `PYTHONDONTWRITEBYTECODE=1
+PYTHONPATH=.:tests python3 -m unittest discover -s tests -p 'test_*.py' -q`
+passed 464 tests with 6 skipped. `npm run build`, both `build_scene.py --check`
+variants, and `node --test tests/web/*.test.mjs` passed. An initial browser
+suite run overlapped the public build and saw a transient missing file; the
+standalone rerun passed all 21 tests. Live preflight did not qualify this host:
+Darwin 27.3.1 is outside the documented macOS 15 profile, Ninja and a supplied
+PX4 checkout are absent, and live topic names were not supplied. No host
+simulation result is claimed.

@@ -150,14 +150,32 @@ class MissionLauncherTests(unittest.TestCase):
         from pymavlink.dialects.v20 import common as mavlink
         flags = (mavlink.ESTIMATOR_ATTITUDE | mavlink.ESTIMATOR_VELOCITY_HORIZ |
                  mavlink.ESTIMATOR_VELOCITY_VERT | mavlink.ESTIMATOR_POS_HORIZ_REL |
-                 mavlink.ESTIMATOR_POS_VERT_AGL)
+                 mavlink.ESTIMATOR_POS_VERT_ABS)
         encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
         status = mavlink.MAVLink_estimator_status_message(100, flags, 0, 0, 0, 0, 0, 0, 0, 0)
-        transport = self.FakeTransport((status.pack(encoder),))
+        position = mavlink.MAVLink_local_position_ned_message(120, 1, 2, -3, .1, .2, .3)
+        interval_ack = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_ACCEPTED)
+        unrelated = mavlink.MAVLink_heartbeat_message(
+            mavlink.MAV_TYPE_GCS, mavlink.MAV_AUTOPILOT_INVALID, 0, 0, mavlink.MAV_STATE_ACTIVE, 3)
+        transport = self.FakeTransport((unrelated.pack(encoder), self.ack(176, 0), interval_ack,
+                                        interval_ack, position.pack(encoder), status.pack(encoder)))
         launcher = MissionLauncher(transport)
         launcher.start_gcs_heartbeat()
-        self.assertEqual(launcher.wait_prearm_readiness((1.0, 2.0, -3.0), timeout=1)['estimator_flags'], flags)
+        readiness = launcher.wait_prearm_readiness((1.0, 2.0, -3.0), timeout=1)
+        self.assertEqual(readiness['estimator_flags'], flags)
+        self.assertEqual(readiness['position_m'], [1.0, 2.0, -3.0])
+        for actual, expected in zip(readiness['velocity_m_s'], [.1, .2, .3]):
+            self.assertAlmostEqual(actual, expected, places=6)
+        self.assertEqual(readiness['source_system'], 1)
+        self.assertEqual(readiness['time_boot_ms'], 120)
+        self.assertEqual([packet.get_type() for packet in launcher._rx_packets],
+                         ['HEARTBEAT', 'COMMAND_ACK'])
         launcher.close()
+        commands = [packet for raw in transport.sent
+                    for packet in (mavlink.MAVLink(None).parse_buffer(raw) or [])
+                    if packet.get_type() == 'COMMAND_LONG']
+        self.assertEqual([command.param1 for command in commands], [32, 230])
+        self.assertEqual([command.param2 for command in commands], [50_000, 50_000])
         parser = mavlink.MAVLink(None)
         heartbeat = parser.parse_buffer(transport.sent[0])[0]
         self.assertEqual((heartbeat.get_header().srcSystem, heartbeat.get_header().srcComponent), (255, 190))
@@ -165,13 +183,38 @@ class MissionLauncherTests(unittest.TestCase):
 
     def test_prearm_readiness_timeout_and_invalid_position_do_not_arm(self):
         from aerotrace.sitl_control import MissionLauncher
-        transport = self.FakeTransport()
+        from pymavlink.dialects.v20 import common as mavlink
+        ack = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_ACCEPTED)
+        transport = self.FakeTransport((ack, ack))
         with MissionLauncher(transport, ack_timeout=.01) as launcher:
             with self.assertRaisesRegex(ValueError, 'finite LOCAL_POSITION_NED'):
                 launcher.wait_prearm_readiness((float('nan'), 0, 0), timeout=.01)
+            self.assertEqual(transport.sent, [])
             with self.assertRaisesRegex(TimeoutError, 'estimator flags missing'):
                 launcher.wait_prearm_readiness((0, 0, 0), timeout=.01)
-            self.assertEqual(transport.sent, [])
+            self.assertEqual(len(transport.sent), 2)
+
+    def test_prearm_rejects_bad_flags_and_interval_request_failure(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        ack = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_ACCEPTED)
+        bad_flags = (mavlink.ESTIMATOR_ATTITUDE | mavlink.ESTIMATOR_VELOCITY_HORIZ |
+                     mavlink.ESTIMATOR_VELOCITY_VERT | mavlink.ESTIMATOR_POS_VERT_AGL)
+        position = mavlink.MAVLink_local_position_ned_message(100, 0, 0, 0, 0, 0, 0)
+        status = mavlink.MAVLink_estimator_status_message(100, bad_flags, 0, 0, 0, 0, 0, 0, 0, 0)
+        transport = self.FakeTransport((ack, ack, position.pack(encoder), status.pack(encoder)))
+        with MissionLauncher(transport) as launcher:
+            with self.assertRaisesRegex(TimeoutError, 'horizontal position flag missing=True'):
+                launcher.wait_prearm_readiness((0, 0, 0), timeout=.01)
+            self.assertEqual(len(transport.sent), 2)
+
+        denied = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_DENIED)
+        transport = self.FakeTransport((denied,))
+        with MissionLauncher(transport) as launcher:
+            with self.assertRaisesRegex(RuntimeError, 'rejected message interval request'):
+                launcher.wait_prearm_readiness((0, 0, 0), timeout=.1)
+            self.assertEqual(len(transport.sent), 1)
 
     def test_heartbeat_timeout_occurs_before_any_setpoint_send(self):
         from aerotrace.sitl_control import MissionLauncher
