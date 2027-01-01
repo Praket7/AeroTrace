@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Validate the original-geometry manifest and generate a deterministic SDF world."""
+import argparse
+import json
+import math
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / 'scene/manifests/courtyard.json'
+OUTPUT = ROOT / 'scene/worlds/courtyard.sdf'
+
+def validate(data):
+    if data['units'] != 'm' or data['frame'] != 'right-handed: +X east, +Y north, +Z up':
+        raise ValueError('unsupported units or frame')
+    assets = {a['id']: a for a in data['assets']}
+    if len(assets) != len(data['assets']) or not assets:
+        raise ValueError('duplicate or missing asset')
+    for asset in assets.values():
+        if asset['license'] != 'MIT' or asset['redistribution'] != 'permitted' or not asset['author'] or not asset['source']:
+            raise ValueError('unapproved or incomplete provenance')
+    ids = set()
+    for obj in data['objects']:
+        if obj['id'] in ids or obj['asset'] not in assets:
+            raise ValueError('duplicate object or unknown asset')
+        ids.add(obj['id'])
+        for key, length in [('center_m', 3), ('size_m', 3), ('color', 4)]:
+            values = obj[key]
+            if len(values) != length or any(not isinstance(x, (int, float)) or not math.isfinite(x) for x in values):
+                raise ValueError('invalid ' + key)
+        if any(x <= 0 for x in obj['size_m']) or any(x < 0 or x > 1 for x in obj['color']) or type(obj['collision']) is not bool:
+            raise ValueError('invalid box attributes')
+    if len({v['id'] for v in data['views']}) != 5:
+        raise ValueError('five unique views required')
+    for view in data['views']:
+        for key in ('eye_m', 'target_m'):
+            if len(view[key]) != 3 or any(not math.isfinite(x) for x in view[key]):
+                raise ValueError('invalid view')
+        if view['eye_m'] == view['target_m']:
+            raise ValueError('zero view direction')
+
+def generate(data):
+    validate(data)
+    sdf = ET.Element('sdf', version='1.8')
+    world = ET.SubElement(sdf, 'world', name=data['scene_id'])
+    scene = ET.SubElement(world, 'scene')
+    ET.SubElement(scene, 'ambient').text = '0.45 0.45 0.45 1'
+    ET.SubElement(scene, 'background').text = '0.65 0.72 0.78 1'
+    light = ET.SubElement(world, 'light', name='sun', type='directional')
+    ET.SubElement(light, 'pose').text = '0 0 20 0 0 0'
+    ET.SubElement(light, 'diffuse').text = '0.8 0.8 0.8 1'
+    ET.SubElement(light, 'direction').text = '-0.5 0.3 -1'
+    ET.SubElement(light, 'cast_shadows').text = 'true'
+    for obj in data['objects']:
+        model = ET.SubElement(world, 'model', name=obj['id'])
+        ET.SubElement(model, 'static').text = 'true'
+        ET.SubElement(model, 'pose').text = ' '.join(map(str, obj['center_m'])) + ' 0 0 0'
+        link = ET.SubElement(model, 'link', name='body')
+        for kind in (['visual', 'collision'] if obj['collision'] else ['visual']):
+            part = ET.SubElement(link, kind, name=kind)
+            geo = ET.SubElement(part, 'geometry')
+            ET.SubElement(ET.SubElement(geo, 'box'), 'size').text = ' '.join(map(str, obj['size_m']))
+            if kind == 'visual':
+                material = ET.SubElement(part, 'material')
+                ET.SubElement(material, 'diffuse').text = ' '.join(map(str, obj['color']))
+    ET.indent(sdf, space='  ')
+    return ET.tostring(sdf, encoding='unicode', xml_declaration=True) + '\n'
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    result = generate(json.loads(MANIFEST.read_text()))
+    if args.check:
+        if not OUTPUT.exists() or OUTPUT.read_text() != result:
+            raise SystemExit('generated world is stale')
+        print('scene manifest valid; generated world matches')
+    else:
+        OUTPUT.write_text(result)
+        print('wrote', OUTPUT.relative_to(ROOT))
+
+if __name__ == '__main__':
+    main()
