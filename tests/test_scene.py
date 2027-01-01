@@ -19,6 +19,25 @@ class SceneTests(unittest.TestCase):
             else: data['objects'][0]['asset'] = 'missing'
             with self.assertRaises(ValueError): validate(data)
 
+    def test_contract_rejects_duplicate_ids_invalid_bounds_and_references(self):
+        cases = []
+        data = copy.deepcopy(self.data); data['objects'][1]['id'] = data['objects'][0]['id']; cases.append(data)
+        for low, high in (([0, 0, 0], [0, 1, 1]), ([1, 0, 0], [0, 1, 1]), ([0, 0, 0], [float('nan'), 1, 1]), ([0, 0, 0], [1, 1, 1])):
+            data = copy.deepcopy(self.data); data['bounds_m'] = {'min': low, 'max': high}; cases.append(data)
+        data = copy.deepcopy(self.data); data['objects'][0]['visual_ref'] = 'missing'; cases.append(data)
+        data = copy.deepcopy(self.data); data['objects'][0]['collision_ref'] = None; cases.append(data)
+        data = copy.deepcopy(self.data); del data['objects'][1]['collision_ref']; cases.append(data)
+        data = copy.deepcopy(self.data); data['origin_m'] = [1, 0, 0]; cases.append(data)
+        for data in cases:
+            with self.subTest(data=data):
+                with self.assertRaises(ValueError): validate(data)
+
+    def test_origin_bounds_and_stable_model_ids(self):
+        self.assertEqual(self.data['origin_m'], [0, 0, 0])
+        self.assertEqual(self.data['bounds_m'], {'min': [-40, -30, -.2], 'max': [40, 30, 6]})
+        self.assertEqual([o['id'] for o in self.data['objects']],
+                         json.loads((MANIFEST.parent / 'courtyard-object-ids.json').read_text()))
+
     def test_scale_and_pad_orientation(self):
         self.assertEqual(self.objects['ground']['size_m'], [80, 60, .2])
         self.assertEqual(self.objects['building']['size_m'], [12, 8, 4])

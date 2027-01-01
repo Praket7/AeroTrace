@@ -13,6 +13,17 @@ OUTPUT = ROOT / 'scene/worlds/courtyard.sdf'
 def validate(data):
     if data['units'] != 'm' or data['frame'] != 'right-handed: +X east, +Y north, +Z up':
         raise ValueError('unsupported units or frame')
+    def vector(value, length):
+        return (isinstance(value, list) and len(value) == length and
+                all(type(x) in (int, float) and math.isfinite(x) for x in value))
+
+    if not vector(data.get('origin_m'), 3) or data['origin_m'] != [0, 0, 0]:
+        raise ValueError('origin must be [0, 0, 0] in the declared frame')
+    bounds = data.get('bounds_m')
+    if (not isinstance(bounds, dict) or not vector(bounds.get('min'), 3)
+            or not vector(bounds.get('max'), 3)
+            or any(lo >= hi for lo, hi in zip(bounds['min'], bounds['max']))):
+        raise ValueError('invalid world bounds')
     assets = {a['id']: a for a in data['assets']}
     if len(assets) != len(data['assets']) or not assets:
         raise ValueError('duplicate or missing asset')
@@ -21,15 +32,20 @@ def validate(data):
             raise ValueError('unapproved or incomplete provenance')
     ids = set()
     for obj in data['objects']:
-        if obj['id'] in ids or obj['asset'] not in assets:
+        if not isinstance(obj['id'], str) or not obj['id'] or obj['id'] in ids or obj['asset'] not in assets:
             raise ValueError('duplicate object or unknown asset')
         ids.add(obj['id'])
+        if 'collision_ref' not in obj or obj.get('visual_ref') != obj['asset'] or obj.get('collision_ref') != (obj['asset'] if obj.get('collision') is True else None):
+            raise ValueError('invalid visual or collision reference')
         for key, length in [('center_m', 3), ('size_m', 3), ('color', 4)]:
             values = obj[key]
-            if len(values) != length or any(not isinstance(x, (int, float)) or not math.isfinite(x) for x in values):
+            if len(values) != length or any(type(x) not in (int, float) or not math.isfinite(x) for x in values):
                 raise ValueError('invalid ' + key)
         if any(x <= 0 for x in obj['size_m']) or any(x < 0 or x > 1 for x in obj['color']) or type(obj['collision']) is not bool:
             raise ValueError('invalid box attributes')
+        if any(center - size / 2 < lo - 1e-12 or center + size / 2 > hi + 1e-12
+               for center, size, lo, hi in zip(obj['center_m'], obj['size_m'], bounds['min'], bounds['max'])):
+            raise ValueError('object outside world bounds: ' + obj['id'])
     if len({v['id'] for v in data['views']}) != 5:
         raise ValueError('five unique views required')
     for view in data['views']:

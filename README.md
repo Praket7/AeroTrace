@@ -4,7 +4,7 @@ A visual drone simulation and flight-policy debugging workstation. The goal is t
 
 ## Status
 
-Version 1 recording contracts and synthetic coordinate-transform checks are available; see [schemas and evidence](docs/schemas.md). They do not establish live integration. An original-geometry industrial courtyard blockout and reproducible SDF generator are available; see [scene provenance and evidence](docs/courtyard.md). Visual and flight acceptance remain open.
+Version 1 recording contracts and synthetic coordinate-transform checks are available; see [schemas and evidence](docs/schemas.md). They do not establish live integration. An original-geometry industrial courtyard blockout, canonical scene contract and reproducible SDF generator are available; see [scene provenance and evidence](docs/courtyard.md). Visual and flight acceptance remain open.
 
 P0-01 has a pinned compatibility profile and executable prerequisite/topic
 checks, but the live integration gate remains open. The profile targets PX4
