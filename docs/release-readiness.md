@@ -343,3 +343,26 @@ telemetry mapping.
 ## SITL clock bridge increment (2027-01-01)
 
 At 2027-01-01 15:54 UTC, `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_sitl_clock_bridge tests.test_clock_mapping` passed 13 tests. The new bridge seam accepts explicit source/simulation pairs and uncertainty, retains reset segmentation, and feeds only a strictly increasing run to the existing estimator. Runtime evidence is unavailable: no PX4 Makefile was present at the expected operations checkout path and `gz topic -l` returned no topics. These constructed tests do not establish a native mapping or satisfy P0-05/P0-06. See [clock mapping](clock-mapping.md) for source-interface references and the exact dependency gap.
+
+## Recorder event sink increment (AT-141, 2027-01-01)
+
+`aerotrace.live_recorder.LiveRecorder` accepts camera frames from
+`CameraStream.receive()`, mapped samples from `MavlinkTelemetryReceiver.recv()`,
+and policy request/response events through explicit recorder methods. It stores
+camera bytes by SHA-256 and appends timestamp/provenance-bearing JSONL event
+records. A bounded FIFO queue rejects new records on overflow and exposes the
+drop count; callers must retain/report that counter. File data is synced before
+the event sink acknowledges work. Python documents bounded `Queue(maxsize)`
+semantics and `os.fsync` behavior in its [queue](https://docs.python.org/3/library/queue.html)
+and [os](https://docs.python.org/3/library/os.html#os.fsync) references.
+
+At 2027-01-01 16:00 UTC, `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3
+-m unittest -v test_recording_lifecycle` passed 5 tests, including a child
+process interruption after syncing an event, preserved camera bytes and hash,
+telemetry/policy event order, normal close, and explicit recovery status.
+Inputs were constructed fixtures; no Gazebo or PX4 endpoint was connected, and
+the policy adapter is not yet invoked by a mission runner. The sink does not
+map source clocks, synchronize camera with telemetry, or prove frame delivery
+to a policy. Queue overflow can discard new events and is surfaced as a count.
+This is recorder API and crash-recovery evidence, not live SITL acceptance for
+P0-05.
