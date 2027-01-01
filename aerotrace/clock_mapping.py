@@ -36,6 +36,78 @@ class ClockMappingEstimate:
     reason: str | None = None
 
 
+@dataclass(frozen=True)
+class ClockSegment:
+    """One contiguous, strictly increasing run in the supplied anchor order."""
+    segment_index: int
+    start_anchor_index: int
+    end_anchor_index: int
+    anchors: tuple[ClockAnchor, ...]
+
+
+@dataclass(frozen=True)
+class UnmappedInterval:
+    """Adjacent input anchors across which interpolation is deliberately refused."""
+    left_anchor_index: int
+    right_anchor_index: int
+    left_source_time_ns: int
+    right_source_time_ns: int
+    left_target_time_ns: int
+    right_target_time_ns: int
+    reason: str
+
+
+@dataclass(frozen=True)
+class Segmentation:
+    status: str
+    segments: tuple[ClockSegment, ...] = ()
+    unmapped_intervals: tuple[UnmappedInterval, ...] = ()
+    unmapped_anchor_indices: tuple[int, ...] = ()
+    reason: str | None = None
+
+
+def split_mapping_segments(anchors):
+    """Split explicit pairs at non-increasing source or target timestamps.
+
+    Input order is preserved. The adjacency that fails strict monotonicity is
+    represented as an unmapped interval; its endpoints are not sorted or
+    silently repaired. Each run still needs two anchors before it can interpolate.
+    """
+    if not isinstance(anchors, (list, tuple)) or any(
+            not isinstance(a, ClockAnchor) or any(type(v) is not int or v < 0 for v in
+            (a.source_time_ns, a.sim_time_ns, a.uncertainty_ns)) for a in anchors):
+        return Segmentation('unsupported', reason='invalid anchor sequence')
+    if not anchors:
+        return Segmentation('unsupported', reason='empty anchor sequence')
+
+    runs = []
+    breaks = []
+    start = 0
+    for i, (left, right) in enumerate(zip(anchors, anchors[1:])):
+        reasons = []
+        if right.source_time_ns == left.source_time_ns:
+            reasons.append('duplicate_source_timestamp')
+        elif right.source_time_ns < left.source_time_ns:
+            reasons.append('backward_source_timestamp')
+        if right.sim_time_ns == left.sim_time_ns:
+            reasons.append('duplicate_target_timestamp')
+        elif right.sim_time_ns < left.sim_time_ns:
+            reasons.append('backward_target_timestamp')
+        if reasons:
+            runs.append((start, i))
+            breaks.append(UnmappedInterval(
+                i, i + 1, left.source_time_ns, right.source_time_ns,
+                left.sim_time_ns, right.sim_time_ns, ','.join(reasons)))
+            start = i + 1
+    runs.append((start, len(anchors) - 1))
+
+    valid_runs = [run for run in runs if run[1] > run[0]]
+    segments = tuple(ClockSegment(index, first, last, tuple(anchors[first:last + 1]))
+                     for index, (first, last) in enumerate(valid_runs))
+    unmapped = tuple(first for first, last in runs if first == last)
+    return Segmentation('segmented', segments, tuple(breaks), unmapped)
+
+
 def estimate_mapping(source_clock, target_clock, anchors, *, residual_threshold_ns):
     """Fit an affine map using explicit pairs; never use arrival timestamps.
 

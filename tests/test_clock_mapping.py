@@ -1,8 +1,48 @@
 import unittest
-from aerotrace.clock_mapping import ClockAnchor, align, estimate_mapping
+from aerotrace.clock_mapping import ClockAnchor, align, estimate_mapping, split_mapping_segments
 
 
 class ClockMappingTests(unittest.TestCase):
+    def test_reboot_reset_splits_into_independent_valid_runs(self):
+        anchors = [ClockAnchor(10, 100, 1), ClockAnchor(20, 110, 1),
+                   ClockAnchor(0, 120, 1), ClockAnchor(10, 130, 1)]
+        result = split_mapping_segments(anchors)
+        self.assertEqual(result.status, 'segmented')
+        self.assertEqual([(s.start_anchor_index, s.end_anchor_index) for s in result.segments],
+                         [(0, 1), (2, 3)])
+        self.assertEqual([s.anchors for s in result.segments],
+                         [(anchors[0], anchors[1]), (anchors[2], anchors[3])])
+        self.assertEqual([(u.left_anchor_index, u.right_anchor_index, u.reason)
+                          for u in result.unmapped_intervals], [(1, 2, 'backward_source_timestamp')])
+
+    def test_duplicate_and_out_of_order_adjacencies_are_unmapped(self):
+        duplicate = split_mapping_segments([
+            ClockAnchor(0, 10, 0), ClockAnchor(10, 20, 0),
+            ClockAnchor(10, 30, 0), ClockAnchor(20, 40, 0)])
+        self.assertEqual([u.reason for u in duplicate.unmapped_intervals],
+                         ['duplicate_source_timestamp'])
+        self.assertEqual([(s.start_anchor_index, s.end_anchor_index) for s in duplicate.segments],
+                         [(0, 1), (2, 3)])
+
+        out_of_order = split_mapping_segments([
+            ClockAnchor(0, 10, 0), ClockAnchor(20, 30, 0),
+            ClockAnchor(10, 40, 0), ClockAnchor(30, 50, 0)])
+        self.assertEqual([u.reason for u in out_of_order.unmapped_intervals],
+                         ['backward_source_timestamp'])
+        self.assertEqual([(s.start_anchor_index, s.end_anchor_index) for s in out_of_order.segments],
+                         [(0, 1), (2, 3)])
+
+    def test_target_duplicate_and_backward_steps_are_also_unmapped(self):
+        result = split_mapping_segments([
+            ClockAnchor(0, 10, 0), ClockAnchor(10, 20, 0),
+            ClockAnchor(20, 20, 0), ClockAnchor(30, 15, 0),
+            ClockAnchor(40, 25, 0)])
+        self.assertEqual([u.reason for u in result.unmapped_intervals], [
+            'duplicate_target_timestamp', 'backward_target_timestamp'])
+        self.assertEqual([(s.start_anchor_index, s.end_anchor_index) for s in result.segments],
+                         [(0, 1), (3, 4)])
+        self.assertEqual(result.unmapped_anchor_indices, (2,))
+
     def test_affine_estimate_offset_and_drift_from_explicit_pairs(self):
         anchors = [ClockAnchor(x, 8_000 + round(x * 1.002), 4)
                    for x in (1_000_000, 2_000_000, 3_000_000, 4_000_000)]
