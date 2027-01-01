@@ -27,9 +27,13 @@ PYTHONPATH=. python3 scripts/capture_native_observation.py \
 ```
 
 The command starts one uniquely partitioned `gz_x500_mono_cam` SITL process,
-stops its process group on exit, refuses to overwrite evidence, and sends no
-flight commands. The capture has not been run in this work block; native host
-capture remains unverified. See [native calibration preparation](docs/native-preparation.md).
+waits up to 30 seconds for camera, `gz.msgs.Clock`, and source 1/1 PX4 attitude
+and position data, then records for the requested duration. It stops its
+process group on exit, refuses to overwrite evidence, and sends no flight
+commands. Camera timestamps and the Gazebo clock are recorded as shared clock
+provenance, not independent calibration pairs. The capture has not been run in
+this work block; native host capture remains unverified. See [native
+calibration preparation](docs/native-preparation.md).
 
 A local [PX4/Gazebo process supervisor](docs/compatibility.md#launch-and-smoke-evidence) now wraps the pinned camera SITL command with startup-window monitoring, combined logs, process-group cleanup, and optional loopback UDP conflict probes. Its behavior is tested with fake child processes; native launch remains unverified.
 

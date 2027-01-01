@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from aerotrace.native_observation import NativeObservationRecorder, clock_ns
+from aerotrace.native_observation import JsonTopicReader, NativeObservationRecorder, clock_ns
 from aerotrace.native_preparation import fit_clock
 
 
@@ -44,8 +44,9 @@ class NativeObservationTests(unittest.TestCase):
                             {'message_type': 'LOCAL_POSITION_NED', 'position_m': [1, 2, 3]}]), Path(d) / 'private.json',
                 monotonic=lambda: next(ticks), utc=lambda: '2027-01-01T00:00:00Z')
             result = recorder.run(0.5)
-            self.assertEqual(len(result['clock_pairs']), 5)
-            self.assertEqual(result['clock_pairs'][0]['source_ns'], 1)
+            self.assertEqual(result['clock_pairs'], [])
+            self.assertEqual(result['clock_bounds']['sample_count'], 7)
+            self.assertIn('no independent', result['pairing_note'])
             self.assertEqual(result['clock_domain'], 'gazebo_sim_time_ns')
             self.assertTrue(owner.closed)
             self.assertTrue((Path(d) / 'private.json').is_file())
@@ -56,8 +57,9 @@ class NativeObservationTests(unittest.TestCase):
             recorder = NativeObservationRecorder(owner, FakeCamera([self.frame(i) for i in range(1, 7)]),
                 FakeStream([{'sim': {'sec': 0, 'nsec': i}} for i in range(1, 8)]),
                 FakeStream([{'message_type': 'LOCAL_POSITION_NED'}]), Path(d) / 'raw.json',
-                monotonic=iter([0, 0, .1, .2, .3, .4, .5, .6]).__next__)
-            with self.assertRaisesRegex(ValueError, 'ATTITUDE_QUATERNION'):
+                monotonic=iter([0] + [i / 100 for i in range(1, 100)]).__next__,
+                sleep=lambda _: None, readiness_timeout_s=.5)
+            with self.assertRaisesRegex(TimeoutError, 'ATTITUDE_QUATERNION'):
                 recorder.run(.5)
             self.assertTrue(owner.closed)
             self.assertFalse((Path(d) / 'raw.json').exists())
@@ -69,6 +71,44 @@ class NativeObservationTests(unittest.TestCase):
         fit = fit_clock(samples)
         self.assertAlmostEqual(fit['slope'], 1.0001)
         self.assertEqual(fit['offset_ns'], 0)
+
+    def test_delayed_camera_clock_and_telemetry_start_duration_after_ready(self):
+        class Delayed(FakeStream):
+            def __init__(self, sequence): self.sequence = iter(sequence); self.started = False
+            def receive_available(self): return next(self.sequence)
+        camera = FakeCamera([None, self.frame(1), self.frame(2), self.frame(3), self.frame(4), self.frame(5), self.frame(6)])
+        clock = Delayed([[], [{'sim': {'sec': 0, 'nsec': 1}}], [{'sim': {'sec': 0, 'nsec': 2}}],
+                         [{'sim': {'sec': 0, 'nsec': 3}}], [{'sim': {'sec': 0, 'nsec': 4}}],
+                         [{'sim': {'sec': 0, 'nsec': 5}}], [{'sim': {'sec': 0, 'nsec': 6}}]])
+        telemetry = Delayed([[], [], [{'message_type': 'ATTITUDE_QUATERNION', 'quaternion_wxyz': [1, 0, 0, 0]},
+                                      {'message_type': 'LOCAL_POSITION_NED', 'position_m': [1, 2, 3]}]] + [[]] * 8)
+        ticks = iter([0, 0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.0, 1.1, 1.2, 1.3])
+        with tempfile.TemporaryDirectory() as d:
+            rec = NativeObservationRecorder(FakeOwner(), camera, clock, telemetry, Path(d) / 'e.json',
+                monotonic=lambda: next(ticks), sleep=lambda _: None, readiness_timeout_s=2)
+            self.assertEqual(rec.run(.5)['samples']['camera'][0]['source_time_ns'], 1)
+
+    def test_topic_reader_retries_delayed_advertisement_and_checks_type(self):
+        topic_info = 'Publishers [Address, Message Type]:\n  tcp://localhost, gz.msgs.Clock\nSubscribers [Address, Message Type]:\n'
+        replies = iter([SimpleNamespace(returncode=1, stdout='', stderr='not ready'),
+                        SimpleNamespace(returncode=0, stdout=topic_info, stderr='')])
+        launched = []
+        class Tick:
+            value = 0
+            def __call__(self): self.value += .01; return self.value
+        reader = JsonTopicReader('/world/default/clock', 'gz.msgs.Clock',
+            run=lambda *a, **k: next(replies), popen=lambda *a, **k: launched.append(a) or SimpleNamespace(stdout=[], poll=lambda: None),
+            monotonic=Tick(), sleep=lambda _: None)
+        reader.start(timeout=1)
+        self.assertEqual(len(launched), 1)
+        class FastTick:
+            value = 0
+            def __call__(self): self.value += .3; return self.value
+        wrong = JsonTopicReader('/world/default/clock', 'gz.msgs.Clock',
+            run=lambda *a, **k: SimpleNamespace(returncode=0, stdout=topic_info.replace('gz.msgs.Clock', 'gz.msgs.StringMsg'), stderr=''),
+            monotonic=FastTick(), sleep=lambda _: None)
+        with self.assertRaisesRegex(TimeoutError, 'gz.msgs.Clock'):
+            wrong.start(timeout=1)
 
 
 if __name__ == '__main__':
