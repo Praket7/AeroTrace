@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Trusted local policy lifecycle (AT-131, 2027-01-01)
+
+`PolicyProcess` adds single-flight background scheduling around the existing trusted local subprocess loader. It snapshots requests, exposes request IDs, discards superseded completions, and reports worker failures and timeout exceptions. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_policy_process` passed 2 tests covering valid output, a worker exception, wall timeout and stale-result discard. Tests use synthetic local policy source; no model or simulator was run. This is not a security sandbox: no memory limit or descendant-process termination is provided, and it is not connected to flight control. See [policy process lifecycle](policy-process.md).
+
 Assessment as of 2027-01-01 13:00 UTC, against [PRD sections 12, 35 and 37](PRD.md#12-verification-and-acceptance). **The first release is not ready.** The checked-in examples and tests primarily exercise synthetic data, not a recorded or physically validated flight. A passing component test is supporting evidence, not acceptance of its end-to-end gate. No launch, mission, screenshot review or deployment was performed for this assessment. Earlier evidence is linked below with its own date and scope.
 
 ## P0 acceptance trace

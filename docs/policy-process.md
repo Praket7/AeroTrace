@@ -1,0 +1,7 @@
+# Policy process lifecycle
+
+`aerotrace.policy_process.PolicyProcess` schedules a single `policy_loader.run_plugin` call on a dedicated coordinator thread; the policy itself runs in the loader's fresh Python subprocess. `submit` snapshots the request and returns a monotonically increasing request ID. `poll` returns a validated response or exception only after completion. `supersede` marks the active request stale; completion is consumed and discarded. A second request is rejected until that subprocess finishes, preventing unbounded queued work. The loader's wall timeout bounds normal completion, while its CPU and output-file limits are per worker process.
+
+This is a lifecycle adapter for trusted local code, not a security sandbox or flight-control integration. It does not terminate arbitrary descendants or impose a memory bound. On `close(wait=False)`, a currently running worker can continue until the loader timeout. See [Python subprocess timeout](https://docs.python.org/3/library/subprocess.html#subprocess.run) and [resource limits](https://docs.python.org/3/library/resource.html) for the underlying platform behavior.
+
+Evidence, 2027-01-01: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_policy_process` covers valid output, worker exception, wall timeout and stale-result discard using local synthetic policy fixtures. No model, simulator, or physical vehicle was involved.
