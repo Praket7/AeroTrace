@@ -63,6 +63,36 @@ def _stamp(value):
         _integer(value['sim_time_ns'])
         _integer(value['alignment_uncertainty_ns'])
 
+def validate_camera_configuration(value):
+    """Validate a fixed, undistorted pinhole camera configuration."""
+    _object(value, ('width_px', 'height_px', 'intrinsics', 'extrinsics',
+                    'rate_hz', 'encoding', 'timestamp_convention'))
+    for key in ('width_px', 'height_px'):
+        _integer(value[key], 1)
+        if value[key] > 2**32 - 1: raise ValidationError('image dimension exceeds uint32')
+    intrinsics = value['intrinsics']
+    _object(intrinsics, ('model', 'fx_px', 'fy_px', 'cx_px', 'cy_px', 'distortion'))
+    if intrinsics['model'] != 'pinhole' or intrinsics['distortion'] != 'none':
+        raise ValidationError('only undistorted pinhole cameras are supported')
+    for key in ('fx_px', 'fy_px', 'cx_px', 'cy_px'): _number(intrinsics[key])
+    if intrinsics['fx_px'] <= 0 or intrinsics['fy_px'] <= 0:
+        raise ValidationError('focal lengths must be positive')
+    extrinsics = value['extrinsics']
+    _object(extrinsics, ('body_frame', 'camera_optical_frame', 'position_m', 'orientation_xyzw'))
+    for key in ('body_frame', 'camera_optical_frame'): _text(extrinsics[key])
+    if extrinsics['body_frame'] == extrinsics['camera_optical_frame']:
+        raise ValidationError('body and optical frames must be distinct')
+    _vector(extrinsics['position_m'], 3); _vector(extrinsics['orientation_xyzw'], 4)
+    if not math.isclose(sum(x*x for x in extrinsics['orientation_xyzw']), 1.0, rel_tol=0, abs_tol=1e-6):
+        raise ValidationError('quaternion must be unit length')
+    _number(value['rate_hz'])
+    if value['rate_hz'] <= 0: raise ValidationError('rate must be positive')
+    if value['encoding'] not in ('rgb8', 'bgr8', 'mono8'):
+        raise ValidationError('unsupported image encoding')
+    if value['timestamp_convention'] not in ('acquisition_start', 'acquisition_midpoint', 'acquisition_end', 'acquisition_unspecified'):
+        raise ValidationError('invalid timestamp convention')
+    return value
+
 def validate(record):
     """Validate one JSON-compatible record, raising ValidationError on failure."""
     if not isinstance(record, dict):
@@ -82,8 +112,9 @@ def validate(record):
         if not re.fullmatch(r'[0-9a-f]{64}', record['world_sha256']): raise ValidationError('invalid world SHA-256')
         _utc(record['started_utc'])
         _text(record['simulation_clock'])
-        for key in ('vehicle_parameters', 'camera_configuration', 'random_seeds', 'machine'):
+        for key in ('vehicle_parameters', 'random_seeds', 'machine'):
             if not isinstance(record[key], dict): raise ValidationError(f'{key} must be an object')
+        validate_camera_configuration(record['camera_configuration'])
         if not isinstance(record['perturbation_schedule'], list): raise ValidationError('perturbation_schedule must be an array')
         for seed in record['random_seeds'].values(): _integer(seed)
     elif kind == 'scene':

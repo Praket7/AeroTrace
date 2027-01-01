@@ -1,8 +1,11 @@
 import copy
 import math
+import json
+from pathlib import Path
 import unittest
 from aerotrace.schema import ValidationError, validate, enu_to_ned, ned_to_enu, enu_flu_to_ned_frd
 
+CAMERA = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/camera-synthetic.json').read_text())
 STAMP = dict(sim_time_ns=100, source_clock='gazebo', source_time_ns=100, arrival_utc='2026-12-31T12:00:00Z', alignment_uncertainty_ns=0)
 def record(kind, **kwargs):
     return dict(type=kind, schema_version=1, **kwargs)
@@ -10,7 +13,7 @@ def record(kind, **kwargs):
 class SchemaTests(unittest.TestCase):
     def setUp(self):
         self.records = [
-            record('run', run_id='r', scene_id='s', code_revision='abc', px4_version='1', gazebo_version='1', world_sha256='a'*64, policy_id='p', started_utc='2026-12-31T12:00:00Z', simulation_clock='gazebo', vehicle_parameters={}, camera_configuration={}, perturbation_schedule=[], random_seeds={'scene': 42}, machine={}),
+            record('run', run_id='r', scene_id='s', code_revision='abc', px4_version='1', gazebo_version='1', world_sha256='a'*64, policy_id='p', started_utc='2026-12-31T12:00:00Z', simulation_clock='gazebo', vehicle_parameters={}, camera_configuration=copy.deepcopy(CAMERA), perturbation_schedule=[], random_seeds={'scene': 42}, machine={}),
             record('scene', scene_id='s', world_frame='enu', length_unit='m', world_sha256='a'*64),
             record('frame', run_id='r', frame_id='f', camera_frame='camera', capture=copy.deepcopy(STAMP), delivery=copy.deepcopy(STAMP), artifact='frames/f.png', role='delivered'),
             record('pose', run_id='r', stamp=STAMP, reference_frame='enu', body_frame='flu', position_m=[1,2,3], orientation_xyzw=[0,0,0,1]),
@@ -31,6 +34,29 @@ class SchemaTests(unittest.TestCase):
         bad = copy.deepcopy(self.records[3]); bad['stamp']['arrival_utc'] = '2026-02-30T12:00:00Z'; cases.append(bad)
         for bad in cases:
             with self.subTest(bad=bad), self.assertRaises(ValidationError): validate(bad)
+    def test_camera_contract_rejects_invalid_values(self):
+        mutations = [
+            (('width_px',), 0), (('height_px',), True), (('width_px',), 2**32),
+            (('intrinsics', 'fx_px'), 0), (('intrinsics', 'fy_px'), -1),
+            (('intrinsics', 'cx_px'), float('nan')), (('intrinsics', 'cy_px'), float('inf')),
+            (('intrinsics', 'distortion'), 'plumb_bob'), (('intrinsics', 'model'), 'other'),
+            (('extrinsics', 'position_m'), [0, 0, float('-inf')]),
+            (('extrinsics', 'orientation_xyzw'), [0, 0, 0, 0]),
+            (('extrinsics', 'body_frame'), ''), (('extrinsics', 'camera_optical_frame'), 'body_flu'),
+            (('rate_hz',), 0), (('rate_hz',), float('nan')), (('rate_hz',), 10**400),
+            (('encoding',), 'unknown'), (('timestamp_convention',), 'arrival'),
+        ]
+        for path, value in mutations:
+            item = copy.deepcopy(self.records[0]); target = item['camera_configuration']
+            for part in path[:-1]: target = target[part]
+            target[path[-1]] = value
+            with self.subTest(path=path, value=value), self.assertRaises(ValidationError): validate(item)
+        for field in ('intrinsics', 'extrinsics', 'rate_hz', 'encoding'):
+            item = copy.deepcopy(self.records[0]); del item['camera_configuration'][field]
+            with self.subTest(missing=field), self.assertRaises(ValidationError): validate(item)
+        item = copy.deepcopy(self.records[0]); item['camera_configuration']['intrinsics']['extra'] = 1
+        with self.assertRaises(ValidationError): validate(item)
+
     def test_unaligned_stamp(self):
         item = copy.deepcopy(self.records[3]); item['stamp']['sim_time_ns'] = None; item['stamp']['alignment_uncertainty_ns'] = None
         validate(item)
