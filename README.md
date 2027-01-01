@@ -93,3 +93,5 @@ The partial [daylight preset](docs/daylight-preset.md) records a shared sun dire
 A separately generated [low-sun preview](docs/low-sun.md) changes the Gazebo sun direction only. Matched sensor captures and mission comparison remain outstanding.
 
 [Sensor timing](docs/sensor-timing.md) measures fixture capture intervals and delivery ages with declared clock bounds; no live sensor timing has been validated.
+
+The [asset budget report](docs/asset-budget.md) inventories prototype browser geometry, material swatches and a synthetic fixture; the public default replay download remains unmeasured.
