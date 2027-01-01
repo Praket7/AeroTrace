@@ -48,6 +48,108 @@
       "tone_mapping": "none"
     }
   },
+  "validation_camera": {
+    "id": "courtyard_validation_camera",
+    "pose_m_rpy": [
+      0,
+      -24,
+      7,
+      0,
+      0.28,
+      1.5707963267948966
+    ],
+    "topic": "/courtyard/validation_camera/image",
+    "update_rate_hz": 5,
+    "width_px": 640,
+    "height_px": 480,
+    "horizontal_fov_rad": 1.0471975511965976,
+    "near_clip_m": 0.1,
+    "far_clip_m": 100,
+    "frame_axes": {
+      "forward": "+X",
+      "left": "+Y",
+      "up": "+Z"
+    },
+    "projection": "pinhole, zero distortion",
+    "intrinsics_px": {
+      "fx": 554.2562584220409,
+      "fy": 554.2562584220409,
+      "cx": 320.0,
+      "cy": 240.0
+    }
+  },
+  "landmarks": [
+    {
+      "id": "pad_southwest_top",
+      "object": "pad",
+      "local_m": [
+        -1.25,
+        -1.25,
+        0.006
+      ],
+      "world_m": [
+        6.75,
+        -1.25,
+        0.02
+      ]
+    },
+    {
+      "id": "pad_mark_north_end",
+      "object": "pad_orientation",
+      "local_m": [
+        0,
+        0.25,
+        0.0025
+      ],
+      "world_m": [
+        8,
+        0.95,
+        0.0255
+      ]
+    },
+    {
+      "id": "building_northeast_top",
+      "object": "building",
+      "local_m": [
+        6,
+        3.85,
+        2
+      ],
+      "world_m": [
+        6,
+        14,
+        4
+      ]
+    },
+    {
+      "id": "door_center",
+      "object": "door",
+      "local_m": [
+        0,
+        0,
+        0
+      ],
+      "world_m": [
+        0,
+        6.245,
+        1.1
+      ]
+    },
+    {
+      "id": "bollard_top",
+      "object": "bollard_0",
+      "local_m": [
+        0,
+        0,
+        0.5
+      ],
+      "world_m": [
+        -6,
+        5,
+        1
+      ]
+    }
+  ],
   "objects": [
     {
       "id": "ground",

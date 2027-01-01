@@ -16,6 +16,29 @@ The canonical manifest generates a Gazebo Harmonic world at SDF 1.8, with the co
 
 Launch with `gz sim scene/worlds/courtyard.sdf`; on a headless server use `gz sim -s scene/worlds/courtyard.sdf`. Once running, check topic presence with `gz topic -l` and inspect an image with `gz topic -e -t /courtyard/validation_camera/image`. The native topic itself is not a policy stream.
 
+The browser scene export includes the same validation-camera parameters and
+fixed landmark coordinates as the native manifest. The shared contract is
+right-handed world XYZ in metres; SDF camera pose uses roll, pitch and yaw in
+radians. `python3 scripts/project_scene_landmarks.py` computes ideal pinhole
+pixel locations for fixture landmarks using the declared pose and horizontal
+field of view. This is an analytic projection check, not a comparison against
+captured pixels. The exported projection is zero-distortion, centered at
+(320, 240) px, with fx=fy=554.26 px (derived from 640 px width and 60° HFOV).
+The camera uses Gazebo rendering sensors' +X-forward convention, as documented
+in the [upstream gz-sensors discussion](https://github.com/gazebosim/gz-sensors/issues/488).
+SDFormat documents pose composition and camera field of view
+in its [pose specification](https://sdformat.org/tutorials/specification/specify_pose/)
+and [sensor specification](https://sdformat.org/spec/1.8/sensor/).
+
+The browser export shares box bounds, colors, frame, camera settings and
+landmark positions with the SDF source, but this does not establish rendered
+appearance parity: no matching native capture is available, and lighting, tone
+mapping, shadows and antialiasing are renderer-dependent. A Gazebo image must
+be captured on a working Ogre2 host before measured pixel or visual differences
+can be reported.
+
+Evidence recorded 2027-01-01 17:43 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_scene` passed 15 tests, including generated SDF/browser bound parity and five analytic camera landmark projections; `python3 scripts/build_scene.py --check` passed; `gz sdf -k scene/worlds/courtyard.sdf` reported `Valid.` The projection command reported all five landmarks inside the 640 × 480 image at depths 23.793–37.349 m. These are computed expectations only. The previously recorded Ogre2 initialization crash and empty topic listing mean no actual simulator observation is available to test; runtime image capture and rendered browser/native visual differences remain open.
+
 Evidence recorded 2027-01-01 15:58 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_scene tests.test_scene_validation` passed 20 tests; `python3 scripts/build_scene.py --check` passed; `python3 scripts/validate_scene.py` returned 0 errors and five existing observer-view clipping warnings; and `gz sdf -k scene/worlds/courtyard.sdf` reported `Valid.` The runtime attempt `gz sim -s --iterations 1 scene/worlds/courtyard.sdf` exited with signal 11 in Gazebo's Ogre2/OpenGL render-engine plugin initialization on this host, before a server could publish topics. A subsequent `gz topic -l` returned an empty listing. Therefore scene parsing and generated sensor configuration are verified, but native runtime loading, image delivery and camera-topic presence remain unverified. The supported project profile is macOS 15 Sequoia arm64 with Gazebo Harmonic; this host has previously been inventoried outside that OS target in [compatibility findings](compatibility.md).
 
 ## Evidence and remaining acceptance

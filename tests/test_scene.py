@@ -6,6 +6,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from scripts.build_scene import BROWSER_OUTPUT, MANIFEST, OUTPUT, debug_report, generate, generate_browser, low_sun_variant, validate
+from scripts.project_scene_landmarks import project
 
 class SceneTests(unittest.TestCase):
     def setUp(self):
@@ -171,6 +172,15 @@ class SceneTests(unittest.TestCase):
                                            pose[axis] + sign * size[axis] / 2, places=9)
         fixture = json.loads((MANIFEST.parent.parent / 'fixtures/scene-landmarks.json').read_text())
         self.assertEqual((fixture['units'], fixture['frame']), (browser['units'], browser['frame']))
+        self.assertEqual({k: browser['validation_camera'][k] for k in self.data['gazebo_sensor']},
+                         self.data['gazebo_sensor'])
+        intrinsics = browser['validation_camera']['intrinsics_px']
+        self.assertAlmostEqual(intrinsics['fx'], intrinsics['fy'])
+        self.assertEqual((intrinsics['cx'], intrinsics['cy']), (320, 240))
+        self.assertEqual(browser['validation_camera']['projection'], 'pinhole, zero distortion')
+        self.assertEqual(browser['validation_camera']['frame_axes'],
+                         {'forward': '+X', 'left': '+Y', 'up': '+Z'})
+        self.assertEqual(browser['landmarks'], fixture['landmarks'])
         for point in fixture['landmarks']:
             with self.subTest(landmark=point['id']):
                 box = boxes[point['object']]
@@ -179,6 +189,27 @@ class SceneTests(unittest.TestCase):
                     self.assertLessEqual(abs(local), box['size_m'][axis] / 2 + 1e-9)
                     self.assertAlmostEqual(box['center_m'][axis] + local, point['world_m'][axis], places=9)
                     self.assertAlmostEqual(pose[axis] + local, point['world_m'][axis], places=9)
+
+    def test_validation_camera_landmark_projection_contract(self):
+        fixture = json.loads((MANIFEST.parent.parent / 'fixtures/scene-landmarks.json').read_text())
+        camera = self.data['gazebo_sensor']
+        expected = {
+            'pad_southwest_top': (477.24, 249.81),
+            'pad_mark_north_end': (491.16, 235.89),
+            'building_northeast_top': (409.04, 126.94),
+            'door_center': (320.00, 191.46),
+            'bollard_top': (207.38, 197.81),
+        }
+        for landmark in fixture['landmarks']:
+            with self.subTest(landmark=landmark['id']):
+                projected = project(landmark['world_m'], camera)
+                self.assertIsNotNone(projected)
+                u, v, depth = projected
+                self.assertAlmostEqual(u, expected[landmark['id']][0], places=2)
+                self.assertAlmostEqual(v, expected[landmark['id']][1], places=2)
+                self.assertGreaterEqual(depth, camera['near_clip_m'])
+                self.assertLessEqual(depth, camera['far_clip_m'])
+                self.assertTrue(0 <= u < camera['width_px'] and 0 <= v < camera['height_px'])
 
     def test_boundary_props_roles_and_clearance(self):
         for name in ('wall_n20', 'wall_20', 'wall_south', 'wall_north',

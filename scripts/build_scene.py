@@ -183,10 +183,25 @@ def generate(data):
 def generate_browser(data):
     """Export centered boxes in the manifest world frame, without axis conversion."""
     validate(data)
+    landmarks_path = ROOT / 'scene/fixtures/scene-landmarks.json'
+    landmarks = json.loads(landmarks_path.read_text())
+    camera = data['gazebo_sensor']
+    focal_px = camera['width_px'] / (2 * math.tan(camera['horizontal_fov_rad'] / 2))
     scene = {
         'schema_version': 1, 'scene_id': data['scene_id'],
         'units': data['units'], 'frame': data['frame'],
         'geometry': 'centered axis-aligned boxes', 'lighting': data['lighting'],
+        # The browser and SDF exports share this fixed observation contract.
+        # It is a validation view, not a vehicle or policy camera.
+        'validation_camera': {
+            **camera,
+            'frame_axes': {'forward': '+X', 'left': '+Y', 'up': '+Z'},
+            'projection': 'pinhole, zero distortion',
+            'intrinsics_px': {'fx': focal_px, 'fy': focal_px,
+                              'cx': camera['width_px'] / 2,
+                              'cy': camera['height_px'] / 2},
+        },
+        'landmarks': landmarks['landmarks'],
         'objects': [{'id': o['id'], 'center_m': o['center_m'],
                      'size_m': o['size_m'], 'color': o['color']}
                     for o in data['objects']],
