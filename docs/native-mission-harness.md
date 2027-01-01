@@ -137,6 +137,43 @@ Darwin 27.3.1 is outside the documented macOS 15 profile, Ninja and a supplied
 PX4 checkout are absent, and live topic names were not supplied. No host
 simulation result is claimed.
 
+## PX4 v1.16 message interval parameter repair
+
+The control client requests `LOCAL_POSITION_NED` (32) and `ESTIMATOR_STATUS`
+(230) at 20 Hz. PX4 v1.16.0's
+[`set_message_interval`](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/src/modules/mavlink/mavlink_receiver.cpp#L2237)
+rejects nonzero `param3`, `param4`, and `param7`; its response-target support is
+limited to zero. The local `streams_list` in the same pinned source includes
+both `MavlinkStreamLocalPositionNED` and `MavlinkStreamEstimatorStatus`, so
+these message IDs are supported by the endpoint implementation. Unsupported
+IDs and non-accepted command acknowledgments still fail explicitly.
+
+The prior simulation-only host evidence ended at the first request for message
+32 with `COMMAND_ACK` result 4. The encoded request used `param7=1`, matching
+PX4's source-level rejection; it did not establish that either telemetry stream
+was unavailable. The sender now encodes zero for `param3`, `param4`, `param5`,
+`param6`, and `param7`. Tests decode the actual `COMMAND_LONG`, verify its
+target, command, message ID and interval, ignore unrelated/wrong-source ACKs,
+accept the matching PX4 ACK, and continue surfacing a rejected estimator-stream
+request.
+
+The bounded native runner in the external operations checkout temporarily edits
+the PX4 simulator's `server.config` and launches binaries from that checkout.
+It cannot be run from this isolated writable checkout without modifying files
+outside it. The source-level support inspection and constructed MAVLink tests
+therefore verify the repair; a post-fix simulation-only host retry remains
+pending. No arm, flight, or successful mission is claimed here.
+
+Evidence recorded 2027-01-01 23:58 UTC: the focused encoded-parameter and ACK
+tests passed; `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3 -m
+unittest discover -s tests -p 'test_*.py' -q` passed 468 tests (6 skipped)
+after `npm ci --ignore-scripts --no-audit --no-fund` supplied the locked Three.js
+build inputs. `npm run build`, `node --test tests/web/*.test.mjs` (21 passed),
+`python3 scripts/build_scene.py --check`,
+`python3 scripts/build_scene.py --service-yard --check`, and `git diff --check`
+passed. No post-fix host simulation or GitHub Actions result is available from
+this uncommitted isolated checkout.
+
 ## MAVLink dispatch repair
 
 On 2027-01-01, the MissionLauncher dispatch repair passed 25 focused

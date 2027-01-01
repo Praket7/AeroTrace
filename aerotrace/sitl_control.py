@@ -131,7 +131,7 @@ class MissionLauncher:
         command = mavlink.MAV_CMD_SET_MESSAGE_INTERVAL
         encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
         request = mavlink.MAVLink_command_long_message(
-            1, 1, command, 0, message_id, 50_000, 0, 0, 0, 0, 1)
+            1, 1, command, 0, message_id, 50_000, 0, 0, 0, 0, 0)
         self._send(request.pack(encoder))
         while True:
             packet = self._next_packet(deadline, lambda item: (

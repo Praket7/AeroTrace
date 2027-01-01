@@ -246,6 +246,47 @@ class MissionLauncherTests(unittest.TestCase):
                 launcher.wait_prearm_readiness((0, 0, 0), timeout=.1)
             self.assertEqual(len(transport.sent), 1)
 
+    def test_interval_request_encodes_supported_local_parameters_and_matches_px4_ack(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+
+        wrong_source_encoder = mavlink.MAVLink(None, srcSystem=2, srcComponent=1)
+        wrong_source_ack = mavlink.MAVLink_command_ack_message(
+            mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_ACCEPTED
+        ).pack(wrong_source_encoder)
+        unrelated_ack = self.ack(176, mavlink.MAV_RESULT_ACCEPTED)
+        matching_ack = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_ACCEPTED)
+        transport = self.FakeTransport((wrong_source_ack, unrelated_ack, matching_ack))
+        with MissionLauncher(transport) as launcher:
+            launcher._request_message_interval(mavlink, mavlink.MAVLINK_MSG_ID_LOCAL_POSITION_NED,
+                                               launcher._clock() + 1)
+
+        parser = mavlink.MAVLink(None)
+        encoded = [packet for raw in transport.sent for packet in parser.parse_buffer(raw)]
+        self.assertEqual(len(encoded), 1)
+        request = encoded[0]
+        self.assertEqual(request.get_type(), 'COMMAND_LONG')
+        self.assertEqual((request.target_system, request.target_component), (1, 1))
+        self.assertEqual(request.command, mavlink.MAV_CMD_SET_MESSAGE_INTERVAL)
+        self.assertEqual((request.param1, request.param2),
+                         (mavlink.MAVLINK_MSG_ID_LOCAL_POSITION_NED, 50_000))
+        self.assertEqual((request.param3, request.param4, request.param5, request.param6,
+                          request.param7), (0, 0, 0, 0, 0))
+
+    def test_interval_request_for_estimator_status_preserves_px4_rejection(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+
+        denied = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_UNSUPPORTED)
+        transport = self.FakeTransport((denied,))
+        with MissionLauncher(transport) as launcher:
+            with self.assertRaisesRegex(RuntimeError, 'rejected message interval request for 230'):
+                launcher._request_message_interval(mavlink, mavlink.MAVLINK_MSG_ID_ESTIMATOR_STATUS,
+                                                   launcher._clock() + 1)
+        request = mavlink.MAVLink(None).parse_buffer(transport.sent[0])[0]
+        self.assertEqual(request.param1, mavlink.MAVLINK_MSG_ID_ESTIMATOR_STATUS)
+        self.assertEqual((request.param3, request.param4, request.param7), (0, 0, 0))
+
     def test_heartbeat_timeout_occurs_before_any_setpoint_send(self):
         from aerotrace.sitl_control import MissionLauncher
         transport = self.FakeTransport()
