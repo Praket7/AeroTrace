@@ -7,6 +7,8 @@
   <title>AeroTrace Lab — Workstation</title>
   <link rel="stylesheet" href="styles.css">
   <script src="workstation.js" defer></script>
+  <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+  <script type="module" src="observer.mjs"></script>
 </head>
 <body>
   <header class="topbar">
@@ -27,15 +29,14 @@
         <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">□</span> Environment</div>
         <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">◇</span> Vehicle</div>
         <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">○</span> Policy camera</div>
-        <div class="scene-note"><span class="note-icon">i</span><p>Scene hierarchy is illustrative. No simulator is connected.</p></div>
+        <div class="scene-note"><span class="note-icon">i</span><p>Canonical scene with a synthetic vehicle pose. No simulator is connected.</p></div>
       </div>
-      <div class="panel-footer"><span>SCENE SOURCE</span><strong>Not connected</strong></div>
+      <div class="panel-footer"><span>SCENE SOURCE</span><strong>industrial-courtyard-v1</strong></div>
     </aside>
     <section class="viewport panel" aria-labelledby="viewport-title">
-      <div class="panel-heading viewport-heading"><div><h1 id="viewport-title">Observer view</h1><span class="heading-subtitle">EXTERNAL VIEW</span></div><span class="outlined-label">NO SIGNAL</span></div>
-      <div class="viewport-canvas">
-        <div class="viewport-empty"><div class="crosshair" aria-hidden="true"><span></span></div><h2>Observer unavailable</h2><p>Connect a simulator or open a supported recording to inspect a scene.</p><span>NO OBSERVER DATA</span></div>
-        <div class="viewport-bottom"><span>OBSERVER VIEW</span><span>NO SCENE LOADED</span></div>
+      <div class="panel-heading viewport-heading"><div><h1 id="viewport-title">Observer view</h1><span class="heading-subtitle">EXTERNAL VIEW</span></div><span class="outlined-label">SYNTHETIC</span></div>
+      <div class="viewport-canvas" id="observer-host" aria-label="Simplified 3D observer view of the courtyard with a synthetic vehicle pose">
+        <div class="viewport-bottom" id="observer-message" role="status">Loading simplified observer scene…</div>
       </div>
       <div class="viewport-status"><span><i></i> Disconnected</span><span>Frame <strong>—</strong></span><span>Simulation time <strong>—</strong></span></div>
     </section>
