@@ -12,6 +12,30 @@ class ManifestError(ValueError):
     """Required run metadata is missing or invalid."""
 
 
+CURRENT_SCHEMA_VERSION = 2
+SUPPORTED_SCHEMA_VERSIONS = (1, 2)
+
+
+def migrate_manifest(manifest):
+    """Return a v2 copy plus an auditable report; v1 migration is idempotent."""
+    if not isinstance(manifest, dict):
+        raise ManifestError("manifest must be an object")
+    version = manifest.get("schema_version")
+    if type(version) is not int:
+        raise ManifestError("schema_version must be an integer")
+    if version not in SUPPORTED_SCHEMA_VERSIONS:
+        raise ManifestError(f"unsupported run manifest schema_version: {version}")
+    validate_manifest(manifest)
+    migrated = dict(manifest)
+    changes = []
+    if version == 1:
+        migrated["schema_version"] = CURRENT_SCHEMA_VERSION
+        changes.append({"field": "schema_version", "from": 1, "to": 2})
+    return migrated, {"source_schema_version": version,
+                      "target_schema_version": CURRENT_SCHEMA_VERSION,
+                      "changes": changes}
+
+
 def scene_sha256(path):
     """Hash the exact scene file bytes, not its referenced assets."""
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -29,8 +53,8 @@ def validate_manifest(manifest):
             raise ManifestError(f"{name} must be a nonempty string")
 
     root = obj(manifest, "manifest")
-    if type(root.get("schema_version")) is not int or root["schema_version"] != 1:
-        raise ManifestError("schema_version must be 1")
+    if type(root.get("schema_version")) is not int or root["schema_version"] not in SUPPORTED_SCHEMA_VERSIONS:
+        raise ManifestError(f"schema_version must be one of {SUPPORTED_SCHEMA_VERSIONS}")
     for key in ("run_id", "code_revision"):
         string(root.get(key), key)
     versions = obj(root.get("versions"), "versions")

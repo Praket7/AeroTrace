@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from aerotrace.run_manifest import ManifestError, policy_metadata, scene_sha256, validate_manifest, verify_run_manifest, write_manifest
+from aerotrace.run_manifest import ManifestError, migrate_manifest, policy_metadata, scene_sha256, validate_manifest, verify_run_manifest, write_manifest
 
 
 def example():
@@ -17,6 +17,22 @@ def example():
 
 
 class RunManifestTests(unittest.TestCase):
+    def test_versioned_migration_is_idempotent_and_dry_run_is_pure(self):
+        legacy = example()
+        migrated, report = migrate_manifest(legacy)
+        self.assertEqual(legacy["schema_version"], 1)
+        self.assertEqual(migrated["schema_version"], 2)
+        self.assertEqual(report["changes"], [{"field": "schema_version", "from": 1, "to": 2}])
+        twice, second_report = migrate_manifest(migrated)
+        self.assertEqual(twice, migrated)
+        self.assertEqual(second_report["changes"], [])
+
+    def test_migration_rejects_unknown_future_version(self):
+        future = example()
+        future["schema_version"] = 99
+        with self.assertRaisesRegex(ManifestError, "unsupported.*99"):
+            migrate_manifest(future)
+
     def test_write_round_trip_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "manifest.json"

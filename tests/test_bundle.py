@@ -37,7 +37,7 @@ class BundleTests(unittest.TestCase):
         with self.assertRaises(BundleError): import_bundle(self.root)
         self.write_inventory(2)
         with self.assertRaisesRegex(BundleError, "schema"): import_bundle(self.root)
-        self.files["manifest.json"] = json.dumps({**example(), "schema_version": 2}).encode()
+        self.files["manifest.json"] = json.dumps({**example(), "schema_version": 99}).encode()
         (self.root / "manifest.json").write_bytes(self.files["manifest.json"])
         self.entries = [{"path": "manifest.json", "sha256": hashlib.sha256(self.files["manifest.json"]).hexdigest()}]
         self.write_inventory()
