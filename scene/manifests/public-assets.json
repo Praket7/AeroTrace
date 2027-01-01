@@ -37,6 +37,14 @@
       "sha256": "ff8affedab49def4852bf908047056ff03f17c7e26cbed363b0d41bad44d2472"
     },
     {
+      "path": "docs/public-demo-bundle.md",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "5d57886a5be04c530396ad36d068b5ca5a83a71cca11003cc148fb4f538443ff"
+    },
+    {
       "path": "docs/reference-workstation.md",
       "origin": "repository-authored",
       "source": "AeroTrace repository; project license in LICENSE",

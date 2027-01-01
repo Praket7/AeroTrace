@@ -224,3 +224,22 @@ Netlify deployment and actual browser rendering, interactions, and runtime
 network inspection have not been verified. The output remains synthetic and
 does not satisfy the recorded-replay release gate. Next, validate the deployed
 site and browser network activity, and integrate a recorded replay.
+
+### REPAIR-WEB-PACKAGE contract repair (2027-01-01)
+
+`docs/public-demo-bundle.md` is part of the public package: it specifies the
+local recorded-input JSON contract, its provenance and rights declarations, and
+the limits of what the demo displays. It contains no local linked resources.
+Added it to `scene/manifests/public-assets.json` as repository-authored MIT
+content with redistribution permitted and a recorded SHA-256. The build still
+uses the same fail-closed provenance validator and manifest-backed copy list.
+
+Fresh install and package checks on Node v24.19.0 / npm 11.17.0:
+
+- `npm ci --no-audit --no-fund --cache /tmp/aerotrace-repair-web-package-npm` — passed; npm printed its pending `fsevents` install-script approval notice.
+- `npm run build` — passed; public provenance reported 0 issues and `dist/public` was produced.
+- `node --test tests/web/*.test.mjs` — passed, 21 tests, 0 failures.
+- `python3 -m unittest discover -s tests` — 393 tests ran; 391 passed and 2 errored in `test_recording_lifecycle.RecordingLifecycleTests.test_crash_during_finalization_recovers_as_interrupted` and `test_process_interruption_preserves_events_and_recovers_manifest`. Both errors occur in subprocess-based interruption coverage; the Python suite is not fully green. Texture-audit tests also emit NumPy divide/overflow/invalid warnings for fixture rays.
+
+The package repair does not resolve those Python lifecycle errors or establish
+browser rendering, live simulation, or recorded-flight validation.
