@@ -40,10 +40,31 @@ class SceneTests(unittest.TestCase):
 
     def test_scale_and_pad_orientation(self):
         self.assertEqual(self.objects['ground']['size_m'], [80, 60, .2])
-        self.assertEqual(self.objects['building']['size_m'], [12, 8, 4])
+        self.assertEqual(self.objects['building']['size_m'], [12, 7.7, 4])
         self.assertEqual(self.objects['pad']['size_m'][:2], [2.5, 2.5])
         self.assertGreater(self.objects['pad_orientation']['center_m'][1], 0)
         self.assertAlmostEqual(self.objects['ground']['center_m'][2] + self.objects['ground']['size_m'][2] / 2, 0)
+
+    def test_facade_assembly_geometry(self):
+        def bounds(name, axis):
+            obj = self.objects[name]
+            return (obj['center_m'][axis] - obj['size_m'][axis] / 2,
+                    obj['center_m'][axis] + obj['size_m'][axis] / 2)
+        # The front shell leaves an opening; the door sits inside its depth.
+        self.assertAlmostEqual(bounds('facade_left', 0)[1], -.8)
+        self.assertAlmostEqual(bounds('facade_right', 0)[0], .8)
+        self.assertAlmostEqual(bounds('door_lintel', 2)[0], 2.2)
+        self.assertGreater(bounds('door', 1)[0], bounds('facade_left', 1)[0])
+        self.assertLessEqual(bounds('door', 1)[1], bounds('building', 1)[0] + 1e-9)
+        self.assertAlmostEqual(bounds('door_threshold', 2)[0], 0)
+        self.assertLess(bounds('roof_lip_front', 1)[0], 6)
+        for side in ('left', 'right'):
+            conduit = 'conduit_' + side
+            for suffix in ('_clamp_0_8', '_clamp_2_6', '_end'):
+                part = conduit + suffix
+                self.assertLessEqual(bounds(part, 1)[0], bounds(conduit, 1)[1])
+                self.assertGreaterEqual(bounds(part, 1)[1], bounds('facade_left', 1)[0])
+            self.assertAlmostEqual(bounds(conduit + '_elbow', 2)[0], bounds(conduit, 2)[1] - .08)
 
     def test_generated_world_has_identical_visual_collision_bounds(self):
         self.assertEqual(OUTPUT.read_text(), generate(self.data))
