@@ -40,3 +40,16 @@ python3 scripts/experiment_export.py annotate /tmp/experiment.json /tmp/experime
 The new file must not exist. The command validates the input and appends the author-supplied note using the export's run ID; it leaves the input untouched. Repeat with the new file as input to add more notes. The time and clock are supplied by the reviewer and are not checked against run samples. The interchange remains JSON data, so text containing markup must be escaped by any HTML consumer; the command does not render notes in the report or replay. JSON string escaping and integer interoperability follow [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259).
 
 Evidence recorded 2027-01-01 12:49 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_experiment*' -v` passed 8 tests. The added CLI test appends two notes, re-imports them, checks Unicode, quotes, backslashes, newlines and markup-like text, and rejects a negative timestamp without creating output. It uses a synthetic document; replay integration and recorded-run interoperability remain future work.
+
+### Paired review bundle (AT-180)
+
+Export a paired report and its exact input together with a review manifest:
+
+```sh
+python3 scripts/experiment_review_bundle.py export paired.json /tmp/paired-review
+python3 scripts/experiment_review_bundle.py verify /tmp/paired-review
+```
+
+The version 1 `review-manifest.json` lists SHA-256 digests for `paired-input.json` and `report.html`, the comparison mode, and every declared evidence URL or local fragment. Verification independently reads the bundle, checks both digests, regenerates the report from the included input, and checks that the links and mode agree with the manifest. The format uses Python's documented [`hashlib.sha256`](https://docs.python.org/3/library/hashlib.html). A checksum only detects changes relative to this manifest: the bundle does not authenticate its author, establish that a source URL is trustworthy, prove that linked evidence exists or matches the supplied measurements, or verify matching/intervention/causality. It also cannot establish omitted evidence, validate metrics against recordings, or elevate synthetic input into a recorded experiment. Local fragments point to anchors in the report; external HTTPS links are references and are not fetched. Extra unlisted files are ignored.
+
+Evidence recorded 2027-01-01: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_experiment_review_bundle.py' -v` passed 2 tests. The tests use hand-authored paired input; one verifies in a separate Python process and one confirms tampering is rejected. No recorded experiment was available.
