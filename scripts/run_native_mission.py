@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from aerotrace.native_mission import run_native_capture
+from aerotrace.native_mission import run_native_capture, run_native_mission
 
 
 def main(argv=None):
@@ -21,16 +21,25 @@ def main(argv=None):
     parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect')
     parser.add_argument('--readiness-timeout', type=float, default=30.0, help='seconds')
     parser.add_argument('--stale-after', type=float, default=1.0, help='stream freshness threshold in seconds')
+    parser.add_argument('--simulation-only', action='store_true',
+                        help='explicitly authorize simulated takeoff, setpoints and landing')
+    parser.add_argument('--mission-phase', choices=('hold', 'waypoint'), default='hold')
+    parser.add_argument('--takeoff-height-m', type=float, default=0.6)
+    parser.add_argument('--middle-duration', type=float, default=2.0, help='seconds')
     args = parser.parse_args(argv)
     try:
         with open(args.manifest, encoding='utf-8') as stream:
             manifest = json.load(stream)
-        result = run_native_capture(
-            px4_dir=args.px4_dir, calibration_path=args.calibration,
-            manifest=manifest, output_root=args.output_root,
-            camera_topic=args.camera_topic, mavlink_port=args.mavlink_port,
-            dialect=args.dialect, readiness_timeout_s=args.readiness_timeout,
-            stale_after_s=args.stale_after)
+        common = dict(px4_dir=args.px4_dir, calibration_path=args.calibration,
+                      manifest=manifest, output_root=args.output_root,
+                      camera_topic=args.camera_topic, mavlink_port=args.mavlink_port,
+                      dialect=args.dialect, stale_after_s=args.stale_after)
+        if args.simulation_only:
+            result = run_native_mission(**common, simulation_opt_in=True,
+                middle_phase=args.mission_phase, takeoff_height_m=args.takeoff_height_m,
+                middle_duration_s=args.middle_duration)
+        else:
+            result = run_native_capture(**common, readiness_timeout_s=args.readiness_timeout)
     except Exception as exc:
         parser.exit(2, f'native capture failed: {type(exc).__name__}: {exc}\n')
     print(json.dumps(result, indent=2, sort_keys=True))

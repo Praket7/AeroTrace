@@ -333,6 +333,7 @@ class SITLMissionRunner:
         self._last_sim_ns = None
         self._last_send = None
         self.decisions = []
+        self.sent_setpoints = []
 
     def start(self):
         import threading
@@ -357,6 +358,11 @@ class SITLMissionRunner:
             try:
                 self.launcher.send_velocity_setpoint(*target)
                 self._last_send = time.monotonic()
+                self.sent_setpoints.append({'timestamp_monotonic_s': self._last_send,
+                                            'velocity_m_s': list(target),
+                                            'reference_frame': 'local_ned',
+                                            'input_frame_id': (self.decisions[-1]['input_frame_id']
+                                                               if self.decisions else None)})
             except Exception as exc:
                 self._error = exc
                 self._stop.set()

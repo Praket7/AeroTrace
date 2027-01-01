@@ -123,6 +123,230 @@ def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
     return result
 
 
+def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
+                       camera_topic, simulation_opt_in=False, middle_phase='hold',
+                       mavlink_port=14555, dialect='common', takeoff_height_m=0.6,
+                       takeoff_timeout_s=20.0, middle_duration_s=2.0,
+                       landing_timeout_s=25.0, stale_after_s=0.5,
+                       owner_factory=None, camera_factory=None, telemetry_factory=None,
+                       recorder_factory=None, launcher_factory=None, monotonic=time.monotonic,
+                       sleep=time.sleep, utc_now=_utc_now):
+    """Run a bounded, explicitly opted-in native PX4/Gazebo mission.
+
+    All targets are local-NED velocities (m/s). Phase decisions reference the
+    most recently delivered native camera frame; altitude transitions use the
+    local-NED telemetry position (m). This is simulated-only.
+    """
+    from aerotrace.run_manifest import validate_manifest, verify_run_manifest
+    from aerotrace.gazebo_camera import CameraStream
+    from aerotrace.live_recorder import LiveRecorder
+    from aerotrace.sitl_control import MissionLauncher, SITLMissionRunner
+    from aerotrace.telemetry import MavlinkTelemetryReceiver
+
+    if simulation_opt_in is not True:
+        raise PermissionError('mission requires --simulation-only explicit opt-in')
+    if middle_phase not in ('hold', 'waypoint'):
+        raise ValueError("middle_phase must be 'hold' or 'waypoint'")
+    if not calibration_path or not Path(calibration_path).is_file():
+        raise ValueError('explicit calibration file is required before SITL launch')
+    calibration = load_calibration(calibration_path)
+    validate_manifest(manifest)
+    if not camera_topic or not camera_topic.startswith('/'):
+        raise ValueError('an absolute local Gazebo camera topic is required')
+    for value, name in ((takeoff_height_m, 'takeoff_height_m'),
+                        (takeoff_timeout_s, 'takeoff_timeout_s'),
+                        (middle_duration_s, 'middle_duration_s'),
+                        (landing_timeout_s, 'landing_timeout_s'),
+                        (stale_after_s, 'stale_after_s')):
+        if type(value) not in (int, float) or value <= 0:
+            raise ValueError(name + ' must be positive')
+    owner_factory = owner_factory or OwnedSITL
+    camera_factory = camera_factory or CameraStream
+    telemetry_factory = telemetry_factory or MavlinkTelemetryReceiver
+    recorder_factory = recorder_factory or LiveRecorder
+    if launcher_factory is None:
+        from aerotrace.sitl_control import open_control_transport
+        launcher_factory = lambda: MissionLauncher(open_control_transport())
+    # Mission phase transitions use LOCAL_POSITION_NED; disclose that state
+    # dependency in the run manifest before the durable recorder is opened.
+    manifest = dict(manifest)
+    manifest['policy'] = dict(manifest['policy'])
+    manifest['policy'].update({'name': 'bounded native mission phase controller',
+        'version': '1', 'disclosure': {'inputs': ['camera', 'simulator_state'],
+                                      'privileged_simulator_state': True}})
+    validate_manifest(manifest)
+    Path(output_root).mkdir(parents=True, exist_ok=True)
+    owner = owner_factory(px4_dir)
+    camera = telemetry = recorder = launcher = runner = None
+    evidence = {'status': 'incomplete', 'simulation_only': True, 'phases': [],
+                'observed_transitions': [],
+                'mode_ack': None, 'mode_observation': None, 'arm_ack': None,
+                'disarm_ack': None, 'decisions': [], 'sent_setpoints': []}
+    started = utc_now()
+    try:
+        owner.start()
+        identity = owner.assert_owned_and_running()
+        camera = camera_factory(camera_topic)
+        telemetry = telemetry_factory(mavlink_port, dialect=dialect,
+                                      source_system=1, source_component=1)
+        address = getattr(telemetry, 'address', None)
+        if address is not None:
+            require_loopback_identity(address, 1, 1)
+        recorder = recorder_factory(output_root, manifest, started)
+        camera.start()
+        launcher = launcher_factory()
+        deadline = monotonic() + 30.0
+        latest_frame = latest_sample = None
+        while monotonic() < deadline:
+            owner.assert_owned_and_running()
+            latest_frame = camera.receive(timeout=0)
+            received = telemetry.recv(timeout=0)
+            if latest_frame is not None:
+                recorder.record_camera(latest_frame)
+            if received is not None and received.sample is not None:
+                latest_sample = received.sample
+                recorder.record_telemetry(latest_sample)
+            if latest_frame is not None and latest_sample is not None:
+                break
+            sleep(0.01)
+        if latest_frame is None or latest_sample is None:
+            raise TimeoutError('native camera and LOCAL_POSITION_NED did not become ready')
+        if latest_frame.source_clock != calibration.source_clock:
+            raise ValueError('camera source clock does not match explicit calibration')
+        runner = SITLMissionRunner(launcher, None,
+            clock_mapper=lambda clock, stamp: calibration.map_time(clock, stamp),
+            velocity_transform=calibration.transform,
+            stale_after_ns=int(stale_after_s * 1_000_000_000)).start()
+        evidence['mode_ack'] = runner.activate()
+        evidence['mode_observation'] = 'offboard_reported'
+        evidence['observed_transitions'].append({'transition': 'offboard_reported',
+            'evidence': 'PX4 system 1 component 1 HEARTBEAT custom mode'})
+        evidence['arm_ack'] = launcher.arm_simulation(simulation_opt_in=True)
+        evidence['observed_transitions'].append({'transition': 'armed',
+            'evidence': 'PX4 system 1 component 1 accepted COMMAND_ACK'})
+
+        def command(phase, velocity, sample):
+            nonlocal latest_frame
+            frame = camera.receive(timeout=0)
+            received = telemetry.recv(timeout=0)
+            if frame is not None:
+                recorder.record_camera(frame)
+            if received is not None and received.sample is not None:
+                sample = received.sample
+                recorder.record_telemetry(sample)
+            if frame is None or received is None or received.sample is None:
+                raise TimeoutError('camera or telemetry stream became stale; stopping setpoints')
+            if frame.source_clock != calibration.source_clock:
+                raise ValueError('camera source clock changed during mission')
+            mapped_frame_ns = calibration.map_time(frame.source_clock, frame.source_time_ns)
+            if (latest_frame is not None and frame.source_time_ns <= latest_frame.source_time_ns):
+                raise TimeoutError('camera source timestamp stopped advancing; stopping setpoints')
+            decision = runner.command_velocity(velocity, phase=phase,
+                                               input_frame_id=frame.frame_id)
+            evidence['decisions'].append({**decision, 'frame_source_time_ns': frame.source_time_ns,
+                'frame_source_clock': frame.source_clock,
+                'mapped_sim_time_ns': mapped_frame_ns,
+                'frame_provenance': frame.provenance})
+            latest_frame = frame
+            return sample
+
+        baseline_down = latest_sample.position_m[2]
+        takeoff_deadline = monotonic() + takeoff_timeout_s
+        while -latest_sample.position_m[2] + baseline_down < takeoff_height_m:
+            if monotonic() >= takeoff_deadline:
+                raise TimeoutError('takeoff altitude transition was not observed')
+            latest_sample = command('takeoff', (0.0, 0.0, -0.35), latest_sample)
+            evidence['phases'].append('takeoff')
+            sleep(0.05)
+        evidence['observed_transitions'].append({'transition': 'takeoff_altitude_reached',
+            'target_height_m': float(takeoff_height_m),
+            'observed_height_m': float(baseline_down - latest_sample.position_m[2]),
+            'telemetry_frame': 'local_ned', 'telemetry_source_time_ms': latest_sample.source_time_ms})
+        latest_sample = command(middle_phase, ((0.2, 0.0, 0.0) if middle_phase == 'waypoint'
+                                               else (0.0, 0.0, 0.0)), latest_sample)
+        hold_until = monotonic() + middle_duration_s
+        while monotonic() < hold_until:
+            latest_sample = command(middle_phase, ((0.2, 0.0, 0.0) if middle_phase == 'waypoint'
+                                                   else (0.0, 0.0, 0.0)), latest_sample)
+            sleep(0.05)
+        evidence['phases'].append(middle_phase + '_observed')
+        evidence['observed_transitions'].append({'transition': middle_phase + '_complete',
+            'duration_s': float(middle_duration_s), 'basis': 'monotonic mission deadline'})
+        land_deadline = monotonic() + landing_timeout_s
+        while -latest_sample.position_m[2] + baseline_down > 0.15:
+            if monotonic() >= land_deadline:
+                raise TimeoutError('landing altitude transition was not observed')
+            latest_sample = command('landing', (0.0, 0.0, 0.25), latest_sample)
+            sleep(0.05)
+        decision = runner.command_velocity((0.0, 0.0, 0.0), phase='landed_stop',
+                                           input_frame_id=latest_frame.frame_id)
+        evidence['decisions'].append({**decision,
+            'frame_source_time_ns': latest_frame.source_time_ns,
+            'frame_source_clock': latest_frame.source_clock,
+            'mapped_sim_time_ns': calibration.map_time(latest_frame.source_clock,
+                                                       latest_frame.source_time_ns),
+            'frame_provenance': latest_frame.provenance})
+        evidence['observed_transitions'].append({'transition': 'landing_altitude_reached',
+            'observed_height_m': float(baseline_down - latest_sample.position_m[2]),
+            'threshold_m': 0.15, 'telemetry_frame': 'local_ned',
+            'telemetry_source_time_ms': latest_sample.source_time_ms})
+        evidence['disarm_ack'] = launcher.arm_simulation(simulation_opt_in=True, arm=False)
+        evidence['observed_transitions'].append({'transition': 'disarmed',
+            'evidence': 'PX4 system 1 component 1 accepted COMMAND_ACK'})
+        evidence['phases'].extend(['takeoff_observed', 'landing_observed'])
+        evidence['status'] = 'simulated_mission_complete'
+        evidence['sitl'] = identity
+    finally:
+        import sys
+        had_primary_error = sys.exc_info()[0] is not None
+        cleanup_errors = []
+        if runner is not None:
+            try:
+                runner.close()
+            except Exception as exc:
+                cleanup_errors.append(f'runner: {type(exc).__name__}: {exc}')
+                try:
+                    launcher.close()
+                except Exception as nested:
+                    cleanup_errors.append(f'launcher: {type(nested).__name__}: {nested}')
+            evidence['sent_setpoints'] = list(runner.sent_setpoints)
+        elif launcher is not None:
+            try:
+                launcher.close()
+            except Exception as exc:
+                cleanup_errors.append(f'launcher: {type(exc).__name__}: {exc}')
+        if camera is not None:
+            try:
+                camera.close()
+            except Exception as exc:
+                cleanup_errors.append(f'camera: {type(exc).__name__}: {exc}')
+        if telemetry is not None:
+            try:
+                telemetry.close()
+            except Exception as exc:
+                cleanup_errors.append(f'telemetry: {type(exc).__name__}: {exc}')
+        if recorder is not None:
+            try:
+                recorder.close(utc_now())
+                run_path = Path(recorder.path)
+                if cleanup_errors:
+                    evidence['status'] = 'incomplete'
+                evidence['cleanup_errors'] = cleanup_errors
+                (run_path / 'native-mission-evidence.json').write_text(
+                    json.dumps(evidence, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+                verify_run_manifest(run_path / 'manifest.json')
+                evidence['manifest_verified'] = True
+            except Exception as exc:
+                cleanup_errors.append(f'recorder/manifest: {type(exc).__name__}: {exc}')
+        try:
+            owner.close()
+        except Exception as exc:
+            cleanup_errors.append(f'owned SITL: {type(exc).__name__}: {exc}')
+        if cleanup_errors and not had_primary_error:
+            raise RuntimeError('mission cleanup failed: ' + '; '.join(cleanup_errors))
+    return evidence
+
+
 @dataclass(frozen=True)
 class NativeCalibration:
     """Explicit source-clock mapping and body-FRD to local-NED transform."""

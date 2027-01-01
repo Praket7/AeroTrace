@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from aerotrace.native_mission import run_native_capture
+from aerotrace.native_mission import run_native_capture, run_native_mission
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,6 +99,65 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertEqual(result['status'], 'capture_incomplete')
         self.assertFalse(result['recording_closed'])
         self.assertIn('disk write failed', result['cleanup_errors'][0])
+
+    def test_simulated_mission_orders_ack_phases_and_closes(self):
+        events = []
+        class MissionOwner(FakeOwner):
+            def close(self): events.append('owner_close'); super().close()
+        class MissionCamera(FakeCamera):
+            def __init__(self, topic): super().__init__(topic); self.counter = 1
+            def start(self): events.append('camera_start')
+            def receive(self, timeout=0):
+                self.counter += 1
+                return SimpleNamespace(data=b'x', topic='/camera', frame_id=f'delivered-{self.counter}',
+                    source_time_ns=self.counter, source_clock='gz_sim', arrival_utc='2027-01-01T00:00:00Z',
+                    provenance='gazebo_transport', width_px=1, height_px=1,
+                    step_bytes=1, encoding='mono8')
+            def close(self): events.append('camera_close')
+        class MissionTelemetry(FakeTelemetry):
+            def __init__(self, *_a, **_k): super().__init__(); self.samples = iter((0.0, -0.7, -0.7, 0.0))
+            def recv(self, timeout=0):
+                z = next(self.samples, 0.0)
+                sample = SimpleNamespace(position_m=(0.0, 0.0, z), velocity_m_s=(0.0, 0.0, 0.0),
+                                         source_time_ms=1)
+                return SimpleNamespace(sample=sample)
+            def close(self): events.append('telemetry_close')
+        class MissionLauncher:
+            def __init__(self): self.closed = False
+            def send_velocity_setpoint(self, *velocity): events.append(('setpoint', velocity))
+            def enter_offboard(self): events.append('offboard_ack'); return 'offboard_requested'
+            def wait_reported_offboard(self): events.append('offboard_observed'); return 'offboard_reported'
+            def arm_simulation(self, *, simulation_opt_in=False, arm=True):
+                self.assert_opt_in = simulation_opt_in
+                result = 'arm_accepted' if arm else 'disarm_accepted'
+                events.append(result); return result
+            def close(self): self.closed = True; events.append('launcher_close')
+        launcher = MissionLauncher()
+        result = run_native_mission(px4_dir=self.root, calibration_path=self.calibration,
+            manifest=manifest(), output_root=self.root / 'mission-out', camera_topic='/camera',
+            simulation_opt_in=True, takeoff_height_m=.5, middle_duration_s=.03,
+            owner_factory=lambda _path: MissionOwner(_path), camera_factory=MissionCamera,
+            telemetry_factory=MissionTelemetry, launcher_factory=lambda: launcher,
+            monotonic=__import__('time').monotonic, sleep=__import__('time').sleep)
+        self.assertEqual(result['status'], 'simulated_mission_complete')
+        self.assertEqual(result['arm_ack'], 'arm_accepted')
+        self.assertEqual(result['disarm_ack'], 'disarm_accepted')
+        self.assertTrue(result['manifest_verified'])
+        self.assertTrue(all(row['input_frame_id'].startswith('delivered-') for row in result['decisions']))
+        self.assertTrue(all(row['mapped_sim_time_ns'] >= 2 for row in result['decisions']))
+        self.assertLess(events.index('offboard_ack'), events.index('arm_accepted'))
+        self.assertLess(events.index('arm_accepted'), next(i for i, e in enumerate(events)
+            if isinstance(e, tuple) and e[0] == 'setpoint' and e[1][2] != 0.0))
+        self.assertLess(events.index('disarm_accepted'), events.index('launcher_close'))
+        self.assertLess(events.index('camera_close'), events.index('owner_close'))
+
+    def test_simulated_mission_rejects_without_opt_in_before_start(self):
+        starts = []
+        with self.assertRaisesRegex(PermissionError, 'explicit opt-in'):
+            run_native_mission(px4_dir=self.root, calibration_path=self.calibration,
+                manifest=manifest(), output_root=self.root / 'out', camera_topic='/camera',
+                owner_factory=lambda *_: starts.append('started'))
+        self.assertEqual(starts, [])
 
 
 if __name__ == '__main__': unittest.main()
