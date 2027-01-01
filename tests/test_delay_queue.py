@@ -54,6 +54,33 @@ class DelayQueueTest(unittest.TestCase):
         for delay, capacity in ((-1, 1), (0, 0), (True, 1), (0, True)):
             with self.assertRaises(ValueError): DelayQueue(delay, capacity)
 
+    def test_jitter_preserves_capture_time_and_measures_applied_delay(self):
+        queue = DelayQueue(10, 3)
+        first, second, third = (self.capture(t) for t in (100, 108, 117))
+        for capture in (first, second, third): queue.push(capture)
+
+        # Irregular invocation times select the newest frame old enough for the
+        # configured minimum. The measured age includes the jitter remainder.
+        delivery = queue.deliver(121)
+        self.assertEqual(delivery.frame.lineage.capture.capture_id, second.capture_id)
+        self.assertEqual(delivery.frame.lineage.capture.frame.source_time_ns, 108)
+        self.assertEqual((delivery.delay_ns, delivery.actual_delay_ns), (10, 13))
+        self.assertEqual(delivery.frame.lineage.operations, ('delay 10 ns',))
+        self.assertEqual(queue.deliver(128).actual_delay_ns, 11)
+
+    def test_saturation_can_remove_required_history_without_early_delivery(self):
+        queue = DelayQueue(20, 2)
+        captures = [self.capture(t) for t in (0, 10, 20)]
+        for capture in captures: queue.push(capture)
+        self.assertEqual((queue.buffered, queue.evicted), (2, 1))
+
+        # The only retained capture is younger than the requested minimum.
+        self.assertIsNone(queue.deliver(25))
+        delivery = queue.deliver(30)
+        self.assertEqual(delivery.frame.lineage.capture.capture_id, captures[1].capture_id)
+        self.assertEqual(delivery.frame.lineage.capture.frame.source_time_ns, 10)
+        self.assertEqual(delivery.actual_delay_ns, 20)
+
 
 if __name__ == '__main__':
     unittest.main()

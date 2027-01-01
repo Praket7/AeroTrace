@@ -16,6 +16,11 @@ class DelayedDelivery:
     age_ns: int
     delay_ns: int
 
+    @property
+    def actual_delay_ns(self):
+        """Measured delivery age; configured delay is only a minimum."""
+        return self.age_ns
+
 
 class DelayQueue:
     """Select the newest retained capture at least delay_ns old at invocation."""
