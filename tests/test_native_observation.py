@@ -1,9 +1,11 @@
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from aerotrace.native_observation import JsonTopicReader, NativeObservationRecorder, clock_ns
+from aerotrace.native_observation import (JsonTopicReader, NativeMavlinkReader,
+    NativeObservationRecorder, clock_ns)
 from aerotrace.native_preparation import fit_clock
 
 
@@ -71,6 +73,60 @@ class NativeObservationTests(unittest.TestCase):
         fit = fit_clock(samples)
         self.assertAlmostEqual(fit['slope'], 1.0001)
         self.assertEqual(fit['offset_ns'], 0)
+
+    def test_mavlink_drain_caps_continuous_input_and_preserves_parser_use(self):
+        class BusySocket:
+            def __init__(self): self.count = 0
+            def recvfrom(self, _size):
+                self.count += 1
+                return b'packet', ('127.0.0.1', 14555)
+        class Message:
+            def get_type(self): return 'HEARTBEAT'
+            def get_srcSystem(self): return 1
+            def get_srcComponent(self): return 1
+        class Parser:
+            def __init__(self): self.count = 0
+            def parse_buffer(self, _packet): self.count += 1; return [Message()]
+        reader = NativeMavlinkReader.__new__(NativeMavlinkReader)
+        reader.sock = BusySocket(); reader.parser = Parser()
+        reader.source_system = reader.source_component = 1
+        reader.max_datagrams_per_call = 7; reader.max_drain_seconds = 10
+        self.assertEqual(reader.receive_available(), [])
+        self.assertEqual(reader.sock.count, 7)
+        self.assertEqual(reader.parser.count, 7)
+        self.assertEqual(reader.receive_available(), [])
+        self.assertEqual(reader.sock.count, 14)
+
+    def test_json_reader_drain_has_a_fixed_budget_with_live_producer(self):
+        class ReplenishingQueue:
+            maxsize = 4
+            def __init__(self): self.reads = 0
+            def get_nowait(self):
+                self.reads += 1
+                if self.reads > self.maxsize: raise AssertionError('unbounded queue drain')
+                return self.reads
+        reader = JsonTopicReader('/clock', 'Clock')
+        reader.queue = ReplenishingQueue()
+        self.assertEqual(reader.receive_available(), [1, 2, 3, 4])
+
+    def test_capture_deadline_progresses_during_continuous_mavlink_input(self):
+        class ContinuousTelemetry:
+            def start(self): pass
+            def close(self): pass
+            def receive_available(self):
+                return [{'message_type': 'ATTITUDE_QUATERNION', 'quaternion_wxyz': [1, 0, 0, 0],
+                         'source_time_ms': 1},
+                        {'message_type': 'LOCAL_POSITION_NED', 'position_m': [0, 0, 0],
+                         'source_time_ms': 1}]
+        telemetry = ContinuousTelemetry()
+        with tempfile.TemporaryDirectory() as directory:
+            recorder = NativeObservationRecorder(FakeOwner(), FakeCamera([self.frame(1)]),
+                FakeStream([{'sim': {'sec': 0, 'nsec': 1}}]), telemetry,
+                Path(directory) / 'continuous.json')
+            started = time.monotonic()
+            recorder.run(.1)
+            elapsed = time.monotonic() - started
+        self.assertLess(elapsed, .5)
 
     def test_delayed_camera_clock_and_telemetry_start_duration_after_ready(self):
         class Delayed(FakeStream):

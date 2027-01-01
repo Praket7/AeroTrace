@@ -52,6 +52,16 @@ class NativeMissionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 require_loopback_identity(address, system, component)
 
+    def test_interrupted_process_creation_closes_owned_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, 'Makefile').touch()
+            log = Path(directory, 'launch.log')
+            def interrupted(*_args, **_kwargs): raise KeyboardInterrupt()
+            owner = OwnedSITL(directory, log_path=log, popen=interrupted)
+            with self.assertRaises(KeyboardInterrupt): owner.start()
+            self.assertIsNone(owner._log)
+            self.assertIsNone(owner.process)
+
     def test_calibration_is_required_and_explicit(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, 'calibration.json')

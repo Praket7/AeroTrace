@@ -77,12 +77,21 @@ class JsonTopicReader:
                 continue
     def receive_available(self):
         rows = []
-        while True:
+        # The producer can refill this bounded queue while it is being read.
+        # Limit each caller's work so a busy topic cannot starve its deadline.
+        for _ in range(self.queue.maxsize):
             try: rows.append(self.queue.get_nowait())
-            except Empty: return rows
+            except Empty: break
+        return rows
     def close(self):
         self.stop_event.set()
-        if self.process and self.process.poll() is None: self.process.terminate()
+        if self.process and self.process.poll() is None:
+            self.process.terminate()
+            try: self.process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                self.process.kill(); self.process.wait(timeout=2)
+        if self.process and hasattr(self, 'thread'):
+            self.thread.join(timeout=2)
 
     def assert_running(self):
         if self.process is not None and self.process.poll() is not None:
@@ -91,17 +100,26 @@ class JsonTopicReader:
 
 class NativeMavlinkReader:
     """Loopback MAVLink v2 subscriber retaining only the two requested telemetry types."""
-    def __init__(self, port, dialect='common', source_system=1, source_component=1):
+    def __init__(self, port, dialect='common', source_system=1, source_component=1,
+                 max_datagrams_per_call=64, max_drain_seconds=0.005):
+        if type(max_datagrams_per_call) is not int or max_datagrams_per_call < 1:
+            raise ValueError('max_datagrams_per_call must be a positive integer')
+        if max_drain_seconds <= 0:
+            raise ValueError('max_drain_seconds must be positive')
         module = importlib.import_module('pymavlink.dialects.v20.' + dialect)
         self.parser = module.MAVLink(None); self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.bind(('127.0.0.1', port)); self.sock.settimeout(0.02)
+        self.sock.bind(('127.0.0.1', port)); self.sock.setblocking(False)
         self.source_system, self.source_component = source_system, source_component
+        self.max_datagrams_per_call, self.max_drain_seconds = max_datagrams_per_call, max_drain_seconds
     def start(self): pass
     def receive_available(self):
         rows = []
-        while True:
+        deadline = time.monotonic() + self.max_drain_seconds
+        for _ in range(self.max_datagrams_per_call):
+            if time.monotonic() >= deadline: break
             try: packet, _ = self.sock.recvfrom(280)
-            except (socket.timeout, OSError): return rows
+            except BlockingIOError: break
+            except OSError: break
             for msg in self.parser.parse_buffer(packet) or []:
                 kind = msg.get_type()
                 if (msg.get_srcSystem(), msg.get_srcComponent()) != (self.source_system, self.source_component):
@@ -119,6 +137,7 @@ class NativeMavlinkReader:
                         'arrival_utc': utc_now(),
                         'provenance': 'native_mavlink', 'source_system': msg.get_srcSystem(),
                         'source_component': msg.get_srcComponent()})
+        return rows
     def close(self): self.sock.close()
 
 

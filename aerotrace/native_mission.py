@@ -101,7 +101,7 @@ def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
         else:
             raise TimeoutError('camera and PX4 telemetry did not both become ready')
         ready_utc = utc_now()
-    except Exception as exc:
+    except BaseException as exc:
         primary_error = exc
     cleanup_errors = []
     recorder_closed = False
@@ -492,9 +492,15 @@ class OwnedSITL:
         self.partition = 'aerotrace-' + self.run_id
         launch_env['GZ_PARTITION'] = self.partition
         launch_env['AEROTRACE_OWNER_ID'] = self.run_id
-        self.process = self._popen(self.command, cwd=str(self.px4_dir), env=launch_env,
-                                   stdin=subprocess.PIPE, stdout=self._log,
-                                   stderr=subprocess.STDOUT, start_new_session=(os.name == 'posix'))
+        try:
+            self.process = self._popen(self.command, cwd=str(self.px4_dir), env=launch_env,
+                                       stdin=subprocess.PIPE, stdout=self._log,
+                                       stderr=subprocess.STDOUT, start_new_session=(os.name == 'posix'))
+        except BaseException:
+            if self._log is not None:
+                self._log.close()
+                self._log = None
+            raise
         return self
 
     def assert_owned_and_running(self):
