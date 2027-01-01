@@ -2,12 +2,56 @@
 
 ## Result
 
-Partial: the project now has a loopback-only periodic setpoint runner that
-keeps streaming through priming, matching command ACK and independent reported
+Partial: the project has a loopback-only periodic setpoint runner that keeps
+streaming through priming, matching command ACK and independent reported
 Offboard observation. It binds policy decisions to frame IDs and source clocks
-and requires caller-provided clock and coordinate transforms. Focused fixture
-checks pass. No new mission was launched in this work block, and no run
-manifest or browser replay was captured. Live acceptance remains pending.
+and requires caller-provided clock and coordinate transforms. This repair
+checkout does not contain a CLI that connects that runner to live capture,
+policy decisions, run-manifest creation and browser replay. No mission run,
+manifest or replay was captured. Live acceptance remains pending.
+
+## REPAIR-E2E attempt (2027-01-01)
+
+The native venv preflight was run against the local v1.16.0 checkout. It found
+Python 3.10.18, Ninja 1.13.2, Gazebo Harmonic 8.16.0 and PX4 tag v1.16.0 at
+`6ea3539157ca358c70a515878b77077af7d4611d`. It rejected the host profile
+(Darwin 27.3.1 arm64; documented profile is macOS 15 Sequoia arm64) and found
+one unresolved recursive submodule,
+`Tools/simulation/flightgear/flightgear_bridge`. `gz topic -l` returned no
+topics, so no PX4/Gazebo instance was running at the check. These results do
+not establish that the simulator cannot launch after the host issues are
+resolved; they do mean this attempt cannot provide live mission evidence.
+
+Focused fixture tests passed: 18 tests across
+`tests.test_sitl_control` and `tests.test_native_capture`. They do not establish
+live ACKs, accepted setpoints or source-frame-linked policy actions. The
+browser replay check failed before browser interaction because Playwright's
+Chromium headless-shell executable was absent. The existing recorded-camera
+selection case is also still a TODO. No run manifest was verified, no
+stale/missing stream replay was exercised against native data, and no process
+cleanup evidence was produced in this attempt.
+
+Sanitized metadata only is recorded here. Raw logs and captured stream data
+remain in the private operations directory and are not copied into git.
+
+Host retry commands (run from the repository root; set `AEROTRACE_NATIVE_ROOT`
+to the local native dependency directory):
+
+```sh
+source "$AEROTRACE_NATIVE_ROOT/venv/bin/activate"
+python3 scripts/preflight.py --px4-dir "$AEROTRACE_NATIVE_ROOT/PX4-Autopilot" --live
+git -C "$AEROTRACE_NATIVE_ROOT/PX4-Autopilot" submodule status --recursive
+gz topic -l
+```
+
+After the profile and live topics pass, the missing integration runner must
+start the supervised `make px4_sitl gz_x500_mono_cam` process, record camera
+and `LOCAL_POSITION_NED`, stream and log setpoints through accepted mode ACK
+and reported Offboard, and link each policy action to its source frame. It
+must then verify a manifest against those artifacts, open that same bundle in
+the browser, test stale and missing streams, and record process-group cleanup.
+Do not mark this gate complete from the fixture tests or prior read-only smoke
+capture.
 
 ## Evidence captured
 
