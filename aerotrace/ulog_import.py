@@ -17,7 +17,10 @@ def import_ulog(path):
         # pyulog tolerates truncated final packets, so reject those explicitly.
         with open(path, 'rb') as stream:
             header = stream.read(16)
-            if len(header) != 16 or header[:7] != b'ULog\x01\x12\x35' or header[7] != 1:
+            # Version 0 is used by historical logs and is accepted by pyulog.
+            # Version 1 is the current PX4 format documented in the ULog spec.
+            # Do not extend this allowlist to future versions implicitly.
+            if len(header) != 16 or header[:7] != b'ULog\x01\x12\x35' or header[7] not in (0, 1):
                 raise ULogImportError('invalid or unsupported ULog header')
             while True:
                 packet = stream.read(3)
