@@ -220,8 +220,8 @@
         <label>Alignment <select id="comparison-mode"><option value="shared">Shared simulation time</option><option value="independent">Independent cursors</option></select></label>
         <p id="comparison-method"></p><p>Alignment uncertainty: unknown; fixture timestamps are assumed comparable, not validated clock mappings.</p>
         <div class="comparison-runs">
-          <section><h3>Baseline</h3><p id="comparison-baseline-config"></p><label>Simulation time <input id="comparison-baseline-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-baseline-position"></p></section>
-          <section><h3>Perturbed</h3><p id="comparison-perturbed-config"></p><label>Simulation time <input id="comparison-perturbed-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-perturbed-position"></p></section>
+          <section><h3>Baseline</h3><p id="comparison-baseline-clock"></p><p id="comparison-baseline-config"></p><label>Cursor · elapsed milliseconds <input id="comparison-baseline-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-baseline-position"></p></section>
+          <section><h3>Perturbed</h3><p id="comparison-perturbed-clock"></p><p id="comparison-perturbed-config"></p><label>Cursor · elapsed milliseconds <input id="comparison-perturbed-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-perturbed-position"></p></section>
         </div>
         <div class="comparison-table"><table>
           <caption>Fixture metrics · inclusive simulation-time window 0–3 s for each run; independent of cursors</caption>

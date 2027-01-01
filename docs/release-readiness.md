@@ -1,5 +1,11 @@
 # First-release readiness (AT-100)
 
+## Multi-run comparison UI (AT-165, partial; 2027-01-01)
+
+Extended the synthetic run-comparison panel with per-run elapsed-simulation clocks and slider bounds derived from each run's last sample. The fixture durations are unequal (3 s and 2 s); exact missing samples remain visible as unavailable, with no interpolation. Reviewers can select shared elapsed time from each run's declared start or independent cursors. Shared selection uses the same elapsed offset, not a validated cross-run clock mapping. A configuration-key mismatch or missing key is called out as unsuitable for causal comparison. Metrics retain their declared inclusive 0–3 s window and report available finite samples only.
+
+Evidence: `node --test tests/web/comparison.test.mjs` passed 5 focused tests for unequal duration, missing samples, independent/shared cursor behavior, metrics and incompatible configurations. The data is hand-authored synthetic fixture data; no recorded pair, browser screenshot, cross-clock mapping or experiment result was supplied. This UI does not establish P0-07 matched-run evidence. The alignment states follow [PRD section 37.3](PRD.md#373-analysis-workstation); the release behavior remains limited by the absent recorded run inputs.
+
 ## Replay timeline integration (AT-161, partial; 2027-01-01)
 
 The browser playback timeline now accepts preloaded camera, telemetry and policy sample arrays on one simulation-time cursor, with per-stream freshness, missing markers and reset segments. `onViews` lets the consuming panels render the selected recorded payloads. Focused constructed-data checks passed for seeks before/after reset, stale gaps and absent streams (`node tests/browser/timeline.mjs`); playback controls passed (`node tests/browser/playback.mjs`). See [recorded replay timeline](replay-timeline.md).
