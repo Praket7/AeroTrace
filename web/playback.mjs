@@ -1,4 +1,5 @@
 import { mountTimeline } from './timeline.mjs';
+import { mountInvestigation } from './investigation.mjs';
 
 // Synthetic transport clock. Times are milliseconds relative to the fixture start.
 export function createPlayback({ duration = 10000, step = 100, now = () => performance.now() } = {}) {
@@ -30,6 +31,7 @@ export function mountPlayback(doc, clock = createPlayback()) {
   const seek = doc.getElementById('playback-seek'), speed = doc.getElementById('playback-speed');
   const status = doc.getElementById('playback-status'), time = doc.getElementById('playback-time');
   let renderTimeline = () => {};
+  const renderInvestigation = doc.getElementById('investigation-time') ? mountInvestigation(doc) : () => {};
   function render(state) {
     play.textContent = state.playing ? 'Pause' : 'Play';
     play.setAttribute('aria-label', state.playing ? 'Pause playback' : 'Resume playback');
@@ -40,6 +42,7 @@ export function mountPlayback(doc, clock = createPlayback()) {
     time.textContent = `${(state.cursor / 1000).toFixed(2)} / ${(state.duration / 1000).toFixed(2)} s`;
     status.textContent = state.cursor >= state.duration ? 'End of fixture · seek back to play or step' : state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture';
     renderTimeline(state);
+    renderInvestigation(state);
   }
   play.addEventListener('click', () => render(clock.state().playing ? clock.pause() : clock.play()));
   step.addEventListener('click', () => render(clock.step()));
