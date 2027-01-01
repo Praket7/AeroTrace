@@ -1,0 +1,65 @@
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from aerotrace.run_manifest import ManifestError, scene_sha256, validate_manifest, write_manifest
+
+
+def example():
+    return {"schema_version": 1, "run_id": "synthetic-001", "code_revision": "fixture-revision",
+            "versions": {"px4": "fixture", "gazebo": "fixture"},
+            "scene": {"revision": "fixture", "sha256": "0" * 64, "rendering_settings": "fixture preset"},
+            "policy": {"name": "fixture", "version": "1"}, "seeds": {"scenario": 0},
+            "clock": {"simulation": "nanoseconds since simulation start", "arrival": "UTC", "mapping": "unavailable"},
+            "created_utc": "2027-01-01T00:00:00Z"}
+
+
+class RunManifestTests(unittest.TestCase):
+    def test_write_round_trip_and_no_overwrite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "manifest.json"
+            data = example()
+            write_manifest(path, data)
+            self.assertEqual(json.loads(path.read_text()), data)
+            with self.assertRaises(FileExistsError):
+                write_manifest(path, data)
+
+    def test_required_fields(self):
+        for parent, key in [(None, "run_id"), (None, "code_revision"), (None, "versions"),
+                            ("versions", "px4"), ("versions", "gazebo"), (None, "scene"),
+                            ("scene", "revision"), ("scene", "sha256"), ("scene", "rendering_settings"),
+                            (None, "policy"), ("policy", "name"), ("policy", "version"),
+                            (None, "seeds"), (None, "clock"), ("clock", "simulation"),
+                            ("clock", "arrival"), ("clock", "mapping"), (None, "created_utc"),
+                            (None, "schema_version")]:
+            data = copy.deepcopy(example())
+            del (data if parent is None else data[parent])[key]
+            with self.subTest(parent=parent, key=key), self.assertRaises(ManifestError):
+                validate_manifest(data)
+
+    def test_invalid_values_and_no_file(self):
+        for key, value in [("seeds", {"scenario": True}), ("created_utc", "2027-02-30T00:00:00Z"),
+                           ("scene", {"revision": "x", "rendering_settings": "x", "sha256": "oops"}),
+                           ("extra", float("nan"))]:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "manifest.json"
+                data = example()
+                data[key] = value
+                with self.subTest(key=key), self.assertRaises(ManifestError):
+                    write_manifest(path, data)
+                self.assertFalse(path.exists())
+
+    def test_scene_hash_is_of_exact_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scene"
+            path.write_bytes(b"abc")
+            self.assertEqual(scene_sha256(path), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+            original = scene_sha256(path)
+            path.write_bytes(b"abc\n")
+            self.assertNotEqual(scene_sha256(path), original)
+
+
+if __name__ == "__main__":
+    unittest.main()
