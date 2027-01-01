@@ -1,0 +1,7 @@
+# Policy comparison interface (AT-138)
+
+Offline comparisons identify each side with a descriptor containing a name, kind, contract version and declared capabilities. The current evaluator pairs the deterministic classical visual baseline with a trusted local model; both declare contract v1 and camera-only input. Pair validation rejects unsupported versions, kinds or mismatched capability lists before evaluation.
+
+Each sample reports `input_lineage_sha256`, computed from the complete validated policy request, including frame identity, simulation timestamp, encoding, dimensions and image bytes (and simulator state if a future compatible pair declares it). Identical request snapshots therefore produce the same lineage hash, and a changed request produces a different hash. The baseline and model are evaluated from the same request sequence.
+
+Focused evidence: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_learned_evaluation` covers version/capability rejection, lineage identity, model and adapter hashes, an equal-input synthetic comparison, timeout and bounded-output rejection. This is offline synthetic fixture evidence only. The capability declaration is metadata for comparison compatibility; it does not sandbox trusted code or prove that code refrains from reading external state. No real model, recorded flight, live simulator, closed-loop behavior or physical performance is validated.

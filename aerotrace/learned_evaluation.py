@@ -10,16 +10,22 @@ from pathlib import Path
 
 from .gazebo_camera import CameraFrame
 from .policy_adapter import invoke
+from .policy_comparison import input_lineage_sha256, validate_comparison_pair
 from .visual_correction import visual_correction
 
 MANIFEST = {'version': 1, 'name': 'local-model', 'model_version': 'user-supplied',
             'inputs': ['camera'], 'update_rate_hz': 1, 'dependencies': [],
             'privileged_simulator_state': False}
 LIMITS = {'x': 0.5, 'y': 0.5, 'z': 0.5}
+BASELINE_POLICY = {'name': 'classical-visual-correction', 'kind': 'baseline',
+                   'contract_version': 1, 'capabilities': ['camera']}
+LOCAL_POLICY = {'name': 'user-supplied-model', 'kind': 'trusted_local',
+                'contract_version': 1, 'capabilities': ['camera']}
 
 
 def evaluate(adapter_path, model_path, requests, *, timeout_s=5, cpu_s=2, file_bytes=1048576):
     """Evaluate stateless requests independently; raise on any failed invocation."""
+    validate_comparison_pair(BASELINE_POLICY, LOCAL_POLICY)
     if (isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or
             not math.isfinite(timeout_s) or timeout_s <= 0 or
             type(cpu_s) is not int or cpu_s <= 0 or type(file_bytes) is not int or file_bytes <= 0):
@@ -67,10 +73,13 @@ def evaluate(adapter_path, model_path, requests, *, timeout_s=5, cpu_s=2, file_b
         learned = response['velocity_ned_m_s']
         rows.append({'frame_id': f['frame_id'], 'sim_time_ns': f['sim_time_ns'],
                      'frame_sha256': hashlib.sha256(f['data']).hexdigest(),
+                     'input_lineage_sha256': input_lineage_sha256(request),
                      'classical_velocity_ned_m_s': classical, 'classical_status': baseline.status,
                      'model_velocity_ned_m_s': learned, 'model_diagnostics': response['diagnostics'],
                      'difference_m_s': {a: learned[a] - classical[a] for a in 'xyz'}})
-    return {'kind': 'offline_matched_frame_comparison', 'model_sha256': hashlib.sha256(model).hexdigest(),
+    return {'kind': 'offline_matched_frame_comparison',
+            'policies': {'baseline': dict(BASELINE_POLICY), 'candidate': dict(LOCAL_POLICY)},
+            'model_sha256': hashlib.sha256(model).hexdigest(),
             'adapter_sha256': hashlib.sha256(adapter).hexdigest(),
             'limits': {'wall_time_s_per_frame': timeout_s, 'cpu_s_per_frame': cpu_s,
                        'file_bytes_per_file': file_bytes, 'velocity_ned_m_s': LIMITS.copy()},
