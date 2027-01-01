@@ -12,6 +12,7 @@
   <script type="module" src="observer.mjs"></script>
   <script type="module" src="policy-camera.mjs"></script>
   <script type="module" src="telemetry-inspector.mjs"></script>
+  <script type="module" src="playback.mjs"></script>
 </head>
 <body>
   <header class="topbar">
@@ -62,9 +63,9 @@
       </div>
     </aside>
     <section class="timeline panel" aria-labelledby="timeline-title">
-      <div class="timeline-header"><div><h2 id="timeline-title">Timeline</h2><span>EVENTS &amp; DECISIONS</span></div><span class="timeline-state">No run loaded</span></div>
-      <div class="timeline-body"><div class="transport" aria-label="Playback controls"><button disabled title="Load a supported recording to enable playback" aria-label="Play">▶</button><button disabled title="Load a supported recording to enable stepping" aria-label="Step forward">▸|</button></div><div class="timeline-track"><div class="timeline-ruler"><span>—</span><span>SIMULATION TIME</span><span>—</span></div><div class="empty-track">Events and policy decisions will appear here when available.</div></div></div>
-      <p class="timeline-help">Playback and scrubbing are unavailable until a supported recording is loaded.</p>
+      <div class="timeline-header"><div><h2 id="timeline-title">Timeline</h2><span>SYNTHETIC FIXTURE</span></div><span class="timeline-state" id="playback-status">Paused synthetic fixture</span></div>
+      <div class="timeline-body"><div class="transport" role="group" aria-label="Playback controls"><button type="button" id="playback-play">Play</button><button type="button" id="playback-step">Step</button><label>Speed <select id="playback-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div class="timeline-track"><label for="playback-seek">Fixture simulation time · <output id="playback-time">0.00 / 10.00 s</output></label><input id="playback-seek" type="range" min="0" max="10000" step="100" value="0" aria-label="Seek fixture simulation time"><div class="empty-track">No recorded events or policy decisions loaded.</div></div></div>
+      <p class="timeline-help">Synthetic cursor only; observer, camera and telemetry do not follow it. Space: play/pause · Right arrow: step 0.1 s · Home/End: seek bounds.</p>
     </section>
   </main>
 </body>
