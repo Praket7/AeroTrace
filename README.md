@@ -19,7 +19,7 @@ A local [PX4/Gazebo process supervisor](docs/compatibility.md#launch-and-smoke-e
 
 The [Gazebo topic discovery tool](docs/gazebo-topic-discovery.md) inspects runtime topic names and publisher types and offers an explicit one-message camera/odometry probe. Tests use mocked CLI responses; this checkout had no live Gazebo topics to validate.
 
-The [native capture seam](docs/native-capture.md) forwards Gazebo camera and PX4 `LOCAL_POSITION_NED` observations into the durable run recorder. A separate [native transport smoke flow](docs/native-transport-at-005.md) exercises bounded live image and telemetry reception without saving payloads. Private local evidence confirms an image publisher and MAVLink telemetry; the available Gazebo pose sample was header-only. Clock alignment, coordinate calibration, policy-input delivery and browser integration remain unverified.
+The [native capture seam](docs/native-capture.md) forwards Gazebo camera and PX4 `LOCAL_POSITION_NED` observations into the durable run recorder and serves a loopback browser workstation with independent source clocks and stale states. A separate [native transport smoke flow](docs/native-transport-at-005.md) checks bounded live reception without saving payloads. Earlier local evidence recorded an image publisher and MAVLink telemetry, but the latest bounded probe on 2027-01-01 received no camera or telemetry samples and Gazebo pose transport timed out. The workstation path has constructed-data endpoint coverage only. Clock alignment, coordinate calibration and policy-input delivery remain unverified.
 
 A [synthetic optical flow viewer](docs/optical-flow.md) displays optional sparse estimated displacement and invalid samples; recorded-frame integration remains open.
 

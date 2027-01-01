@@ -9,6 +9,15 @@ telemetry events into the same run directory. It prints independent
 drops. The threshold is host-monotonic receive age in seconds; it is not a
 camera-to-telemetry synchronization measurement.
 
+The recorder also serves the browser workstation from `web/` and a read-only
+`GET /api/native` snapshot on IPv4 loopback. The default port is 8765;
+`--http-port 0` selects an available port. The command prints the URL. The
+snapshot carries the latest captured image, latest MAVLink local-position
+sample, independent receive-age states, source clocks and UTC arrival times.
+It is transient live status; the durable run remains in `LiveRecorder`. Camera
+and telemetry snapshots also expose whether the recorder queue accepted that
+latest item, so an observed but dropped sample is not labeled recorded.
+
 Example, after a native PX4/Gazebo session advertises the configured streams:
 
 ```sh
@@ -25,9 +34,10 @@ header time is labeled unverified by the adapter; MAVLink boot milliseconds
 remain unaligned. The session does not derive a Gazebo-world-to-PX4-local-NED
 transform, fit a clock bridge, or claim that any captured frame reached a
 policy. These require identified native calibration pairs and a policy runner
-that records the exact delivered frame ID. The JSON state is currently a CLI
-status report; the existing browser workstation is still a fixture preview and
-does not subscribe to this recorder.
+that records the exact delivered frame ID. The browser shows the native camera
+separately from the external observer and keeps the policy camera unavailable.
+Native NED values are shown with their declared frame and units; no simulation
+clock is inferred from either source clock.
 
 ## Native evidence and limitation
 
@@ -46,15 +56,28 @@ notes specify activating the adjacent venv and setting
 observed PX4 source compile failure. Do not report live workstation or policy
 input integration until a bounded native run produces inspectable evidence.
 
+Latest bounded transport probe, 2027-01-01 17:34 UTC, run with
+`PYTHONPATH=. python3 scripts/native_transport_smoke.py --duration 1`: no camera
+frame or PX4 `LOCAL_POSITION_NED` sample arrived; the Gazebo pose read timed
+out. Receiver counters were all zero. This establishes only that the attempted
+probe did not observe a stream in that window, not that a stream is globally
+unavailable.
+
 ## Focused checks
 
 `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tests python3 -m unittest -v
 tests.test_native_capture tests.test_gazebo_camera tests.test_telemetry
 tests.test_recording_lifecycle`
-checks forwarding, missing/stale/disconnected states, source adapters and
-durable recording. Adapter and lifecycle coverage includes constructed
-fixtures and loopback MAVLink packets; it does not establish Gazebo/PX4 native
-runtime behavior.
+checks forwarding, native snapshot provenance, loopback HTTP serving,
+missing/stale/disconnected states, source adapters and durable recording.
+Adapter and lifecycle coverage includes constructed fixtures and loopback
+MAVLink packets; it does not establish Gazebo/PX4 native runtime behavior.
+`node --check web/native-workstation.mjs` checks browser module syntax.
+`node tests/browser/native-workstation.mjs` checks constructed RGB conversion,
+clock labels and unmapped telemetry display. Endpoint and snapshot tests use
+constructed data and do not establish native runtime or rendered browser
+behavior. The loopback server uses Python's
+[`http.server`](https://docs.python.org/3/library/http.server.html) module.
 
 Primary interface references: [Gazebo Sim topic transport](https://gazebosim.org/api/transport/),
 [PX4 v1.16 Gazebo simulation](https://docs.px4.io/v1.16/en/sim_gazebo_gz/),

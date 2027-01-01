@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aerotrace.gazebo_camera import CameraStream
 from aerotrace.live_recorder import LiveRecorder
 from aerotrace.native_capture import NativeCaptureSession
+from aerotrace.native_workstation import NativeWorkstation
 from aerotrace.telemetry import MavlinkTelemetryReceiver
 
 
@@ -30,9 +31,10 @@ def main():
     parser.add_argument('--component', type=int)
     parser.add_argument('--stale-after', type=float, default=1.0, help='stream freshness threshold in seconds')
     parser.add_argument('--duration', type=float, default=0, help='seconds; zero records until interrupted')
+    parser.add_argument('--http-port', type=int, default=8765, help='loopback workstation HTTP port; 0 selects an available port')
     args = parser.parse_args()
-    if args.duration < 0 or args.stale_after <= 0:
-        parser.error('--duration must be nonnegative and --stale-after must be positive')
+    if args.duration < 0 or args.stale_after <= 0 or not 0 <= args.http_port <= 65535:
+        parser.error('--duration must be nonnegative, --stale-after positive, and --http-port in 0..65535')
     with open(args.manifest, encoding='utf-8') as stream:
         manifest = json.load(stream)
     camera = CameraStream(args.camera_topic)
@@ -42,6 +44,10 @@ def main():
     recorder = LiveRecorder(args.output_root, manifest, utc_now())
     session = NativeCaptureSession(camera, telemetry, recorder, stale_after_s=args.stale_after)
     session.start()
+    workstation = NativeWorkstation(session, port=args.http_port).start()
+    print(json.dumps({'workstation_url': f'http://127.0.0.1:{workstation.address[1]}/',
+                      'api': f'http://127.0.0.1:{workstation.address[1]}/api/native',
+                      'policy_input': 'unavailable until trusted mapping, calibration, and delivery evidence exist'}), flush=True)
     started = time.monotonic()
     last_report = 0.0
     try:
@@ -56,6 +62,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        workstation.close()
         session.close()
         telemetry.close()
         recorder.close(utc_now())

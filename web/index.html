@@ -170,6 +170,10 @@
       <div class="panel-heading"><h2>Inspector</h2><span>NO SOURCE</span></div>
       <div class="inspector-content">
         <p><a href="./flow.html">Open synthetic optical flow viewer</a></p>
+        <div class="section-heading"><h3>Native captured camera</h3><span class="small-status" id="native-camera-status">Disconnected</span></div>
+        <p>Gazebo transport capture · source clock shown below · not asserted as policy input</p>
+        <div class="camera-empty"><canvas id="native-camera-image" hidden aria-label="Native captured Gazebo camera frame"></canvas><span id="native-camera-message">No native capture connected</span></div>
+        <div class="metadata"><div><span>Topic</span><strong id="native-camera-topic">—</strong></div><div><span>Frame ID</span><strong id="native-camera-id">—</strong></div><div><span>Source time · ns</span><strong id="native-camera-clock">—</strong></div><div><span>Host arrival · UTC</span><strong id="native-camera-arrival">—</strong></div><div><span>Recorder queue accepted</span><strong id="native-camera-recorded">—</strong></div></div>
         <div class="section-heading"><h3>Policy camera</h3><span class="small-status" id="camera-status">Unavailable</span></div>
         <div class="camera-empty" id="camera-container"><canvas id="camera-image" hidden aria-label="Delivered policy frame"></canvas><span id="camera-message">No delivered policy frame</span></div>
         <div class="metadata"><div><span>Source</span><strong id="camera-source">—</strong></div><div><span>Delivery ID</span><strong id="camera-id">—</strong></div><div><span>Capture time</span><strong id="camera-capture">—</strong></div><div><span>Frame age</span><strong id="camera-age">—</strong></div></div>
@@ -177,6 +181,11 @@
         <div id="frame-provenance" class="metadata" aria-live="polite" hidden><div><span>Capture ID</span><strong id="provenance-capture-id">—</strong></div><div><span>Capture time</span><strong id="provenance-capture-time">—</strong></div><div><span>Delivery time</span><strong id="provenance-delivery-time">—</strong></div><div><span>Age at delivery</span><strong id="provenance-delivery-age">—</strong></div><div><span>Transform chain</span><strong id="provenance-operations">—</strong></div></div>
         <div class="section-heading telemetry-heading"><h3>Telemetry</h3><span class="small-status" id="telemetry-status">Unavailable</span></div>
         <div class="metadata telemetry" aria-live="polite">
+          <div><span>Native source clock</span><strong id="native-telemetry-clock">—</strong></div>
+          <div><span>Native host arrival · UTC</span><strong id="native-telemetry-arrival">—</strong></div>
+          <div><span>Recorder queue accepted</span><strong id="native-telemetry-recorded">—</strong></div>
+          <div><span>Native position · local NED (N, E, D) · m</span><strong id="native-telemetry-position">—</strong></div>
+          <div><span>Native velocity · local NED (N, E, D) · m/s</span><strong id="native-telemetry-velocity">—</strong></div>
           <div><span>Source</span><strong id="telemetry-source">—</strong></div>
           <div><span>Simulation clock</span><strong id="telemetry-clock">—</strong></div>
           <div><span>Position · local NED (N, E, D)</span><strong id="telemetry-position">—</strong></div>
@@ -240,5 +249,6 @@
     </section>
   </main>
   </details>
+  <script type="module" src="./native-workstation.mjs"></script>
 </body>
 </html>
