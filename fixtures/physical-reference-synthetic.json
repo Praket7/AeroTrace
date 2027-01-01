@@ -1,0 +1,11 @@
+{
+  "label": "synthetic fixture; no physical measurements",
+  "quantity": "world x position",
+  "unit": "m",
+  "frame": "synthetic world, x east",
+  "envelope": {"speed_m_per_s": [0, 2]},
+  "samples": [
+    {"value": 1.1, "reference": 1.0, "u_value": 0.03, "u_reference": 0.04, "conditions": {"speed_m_per_s": 1}},
+    {"value": 1.8, "reference": 2.0, "u_value": 0.03, "u_reference": 0.04, "conditions": {"speed_m_per_s": 3}}
+  ]
+}
