@@ -1,0 +1,11 @@
+# Synthetic perturbation sweep
+
+Run `PYTHONDONTWRITEBYTECODE=1 python3 scripts/perturbation_sweep.py` from the repository root to emit the complete configuration and synthetic image deliveries as JSON. The fixture runs separate trials on the same four moving-impulse images and synthetic simulation timestamps 0, 10, 20, 30 ns. There is no randomness or seed. Intensities are synthetic scalar units; these are not camera captures or policy outputs.
+
+The delay trials configure 0, 10 and 20 ns, with a fresh capacity-four queue per trial and zero blur. The newest capture at least the configured delay old is delivered; before one exists the result is `missing_startup`. Each delivery records capture time, delivery time, age and unchanged image. Delay is a capture-time queue model, not a physical camera model.
+
+The independent blur trials configure sigma 0, 0.5 and 1 pixel, with zero delay. They use a normalized discrete two-dimensional Gaussian, radius `ceil(3 * sigma)` pixels, nearest-edge extension, floating-point output without quantization, and no other operation. Sigma zero is identity. The [SciPy Gaussian filter documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.gaussian_filter.html) describes sigma, finite kernel radius and boundary modes; this fixture implements its own explicitly specified convolution and does not require SciPy. These choices are reproducible approximations, not an optical calibration.
+
+Evidence recorded 2027-01-01 07:50 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_perturbation_sweep.py' -v` passed 2 tests, and the corresponding `test_delay_queue.py` command passed 3 tests. Two separate fixture outputs compared equal with `cmp`. Tests check startup, capture age and unchanged delayed pixels, unchanged blur timing, identity, different blur strengths, spreading and constant-image boundary behavior. The zero-delay and zero-blur outputs match.
+
+This is a synthetic open-loop transformation fixture, not frozen-policy inference, a recorded run, a simulator mission or physical validation. Next connect these settings to recorded image bytes and policy replay, preserve actual frame lineage and failures, and measure policy output changes and closed-loop outcomes. The fixture does not satisfy P0-07's recorded or closed-loop acceptance gate.
