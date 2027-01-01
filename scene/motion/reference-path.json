@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "status": "planned observer capture; no rendered frames",
+  "scene_manifest": "scene/manifests/courtyard.json",
+  "frame": "right-handed: +X east, +Y north, +Z up",
+  "units": "m",
+  "camera": {"width_px": 1280, "height_px": 720, "vertical_fov_deg": 60, "near_clip_m": 0.1, "far_clip_m": 150, "up_world": [0, 0, 1]},
+  "sampling": {"fps": 30, "duration_s": 8, "interpolation": "linear eye and target, inclusive endpoints"},
+  "keyframes": [
+    {"time_s": 0, "eye_m": [4, -7, 1.5], "target_m": [8, 0, 0]},
+    {"time_s": 4, "eye_m": [0, -5, 2], "target_m": [0, 6, 1.5]},
+    {"time_s": 8, "eye_m": [-8, -2, 3], "target_m": [0, 6, 1.5]}
+  ]
+}
