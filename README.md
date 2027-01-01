@@ -33,6 +33,8 @@ A [static public build and Netlify deployment configuration](docs/public-build.m
 
 A [clean installation check](docs/clean-installation.md) covers the standalone synthetic setup and records the unsupported simulator-host and browser-validation limits.
 
+The [release provenance audit](docs/release-provenance-audit.md) records outstanding asset rights, hash, distribution notice and acceptance-evidence gaps.
+
 ## Planned first release
 
 - One reproducible industrial courtyard scenario.
