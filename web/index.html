@@ -9,6 +9,7 @@
   <script src="workstation.js" defer></script>
   <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
   <script type="module" src="observer.mjs"></script>
+  <script type="module" src="policy-camera.mjs"></script>
 </head>
 <body>
   <header class="topbar">
@@ -43,9 +44,9 @@
     <aside class="panel inspector-panel" id="inspector-panel" aria-label="Sensor and telemetry inspector">
       <div class="panel-heading"><h2>Inspector</h2><span>NO SOURCE</span></div>
       <div class="inspector-content">
-        <div class="section-heading"><h3>Policy camera</h3><span class="small-status">Unavailable</span></div>
-        <div class="camera-empty"><div class="camera-symbol" aria-hidden="true"></div><span>No camera frame</span><small>Delivered policy input</small></div>
-        <div class="metadata"><div><span>Frame ID</span><strong>—</strong></div><div><span>Capture time</span><strong>—</strong></div><div><span>Frame age</span><strong>—</strong></div></div>
+        <div class="section-heading"><h3>Policy camera</h3><span class="small-status" id="camera-status">Unavailable</span></div>
+        <div class="camera-empty" id="camera-container"><canvas id="camera-image" hidden aria-label="Delivered policy frame"></canvas><span id="camera-message">No delivered policy frame</span></div>
+        <div class="metadata"><div><span>Source</span><strong id="camera-source">—</strong></div><div><span>Delivery ID</span><strong id="camera-id">—</strong></div><div><span>Capture time</span><strong id="camera-capture">—</strong></div><div><span>Frame age</span><strong id="camera-age">—</strong></div></div>
         <div class="section-heading telemetry-heading"><h3>Telemetry</h3><span class="small-status">Unavailable</span></div>
         <div class="metadata telemetry"><div><span>Mission phase</span><strong>—</strong></div><div><span>Mode</span><strong>—</strong></div><div><span>Position · NED</span><strong>— m</strong></div><div><span>Velocity · NED</span><strong>— m/s</strong></div><div><span>Telemetry age</span><strong>—</strong></div></div>
       </div>

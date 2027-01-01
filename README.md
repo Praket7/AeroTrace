@@ -17,7 +17,7 @@ are generated concepts and contain illustrative data.
 
 A hand-authored [synthetic fixture bundle](docs/synthetic-fixture-bundle.md) verifies repeatable decoding and known camera, timing, and position outcomes without a simulator. It is not a recorded or physically validated run.
 
-Install the observer dependency with `npm ci`, then run `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/web/`. The Three.js observer uses canonical courtyard geometry and a labeled synthetic fixture pose; it is not a live view or policy camera. Camera, telemetry and playback remain disconnected. See [observer viewer evidence and limitations](docs/observer-viewer.md) and [workstation shell](docs/workstation-shell.md).
+Install the observer dependency with `npm ci`, then run `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/web/`. The Three.js observer uses canonical courtyard geometry and a labeled synthetic fixture pose; it is not a live view or policy camera. The [policy camera panel](docs/policy-camera-panel.md) displays a labeled synthetic delivered-frame fixture with capture age and missing/stale handling; it is not connected to a policy. Telemetry and playback remain disconnected. See [observer viewer evidence and limitations](docs/observer-viewer.md) and [workstation shell](docs/workstation-shell.md).
 
 ## Planned first release
 

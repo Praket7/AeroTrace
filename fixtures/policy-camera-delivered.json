@@ -1,0 +1,14 @@
+{
+  "frame": {
+    "role": "delivered_policy_input",
+    "source": "Synthetic fixture · not live",
+    "deliveryId": "synthetic-delivery-001",
+    "captureTimeMs": 1000,
+    "deliveryTimeMs": 1100,
+    "width": 4,
+    "height": 3,
+    "rgb": [40,50,55, 50,60,65, 50,60,65, 40,50,55, 70,75,70, 180,180,150, 180,180,150, 70,75,70, 90,90,80, 110,110,95, 110,110,95, 90,90,80]
+  },
+  "queryTimeMs": 1120,
+  "maxAgeMs": 200
+}
