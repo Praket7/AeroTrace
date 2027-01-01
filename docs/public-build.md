@@ -120,6 +120,21 @@ no functions, proxy or control endpoint; the current application fetches local
 fixture and scene paths. Site-level settings or additional host configuration
 could change that boundary and should be reviewed before publishing.
 
+## Public privacy scan (AT-184, partial; 2027-01-01)
+
+The build scans every file under `dist/public` after copying and fails on
+credential-like assignments, common private workstation paths, global/GPS
+coordinate field names, selected identifying metadata keys, and readable GPS
+EXIF strings. Constructed fixtures exercise each category and a clean
+synthetic local-NED fixture. This is a heuristic text scan: it cannot prove
+absence of unknown aliases, values embedded in prose, encoded or encrypted
+secrets, binary metadata that does not decode as readable text, or identity
+inferred by combining fields. The scan runs only after the provenance gate and
+after the output has been copied, so a failed scan may leave an unapproved
+`dist/public`; do not publish it. No real distributable was produced or scanned
+in this increment because the existing asset-provenance gate reports 27
+findings. Evidence: `node --test tests/web/public-privacy.test.mjs`.
+
 On 2027-01-01 UTC, with Node v24.19.0 and npm 11.17.0, `npm ci --cache
 /tmp/aerotrace-at076-npm`, `npm run build`, and `node --test
 tests/web/*.test.mjs` succeeded (6 tests). The HTTP test served the generated

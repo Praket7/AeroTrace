@@ -1,5 +1,17 @@
 # First-release readiness (AT-100)
 
+## Public bundle privacy scan (AT-184, partial; 2027-01-01)
+
+Added a distributable-tree scan to the static build for credential-like
+assignments, private local path patterns, global/GPS coordinate fields,
+selected identifying metadata keys and readable GPS EXIF strings. Deliberately
+sensitive nested fixtures exercise each category; a synthetic local-NED fixture
+passes. `node --test tests/web/public-privacy.test.mjs` passed 2 tests. The scan
+is heuristic text inspection and cannot establish absence of unknown aliases,
+identity embedded in prose, encoded values or opaque binary metadata. `npm run
+build` remains blocked before artifact creation by 27 existing provenance
+findings; no real public bundle was scanned. See [public build privacy scan](public-build.md#public-privacy-scan-at-184-partial-2027-01-01).
+
 ## Versioned experiment reproduction (AT-179, partial; 2027-01-01)
 
 Added `scripts/reproduce_experiment.py` for version 1 manifests that pin relative input files by SHA-256, declare an argument-vector command, seed and fixed configuration, and produce a source/input/configuration/output provenance record. Reproduction command: `python3 scripts/reproduce_experiment.py fixtures/experiment-reproduction/v1/experiment.json --output /tmp/aerotrace-reproduction-v1`. `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_experiment_reproduction tests.test_experiment_manifest` passed 5 focused synthetic checks for pin tampering, version rejection, deterministic configuration export and output digests. The documented CLI also completed with exit code 0 and recorded source, input, configuration and output digests. No simulator adapter was run; the runner does not pin host dependencies or undeclared environment, and the checksums do not authenticate source claims or establish runtime determinism. P0-07 remains open. See [experiment reproduction](experiment-reproduction.md).

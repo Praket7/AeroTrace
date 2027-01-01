@@ -1,6 +1,7 @@
 import { cp, mkdir, rm, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
+import { scanPublicTree } from './public-privacy.mjs';
 
 // Keep the source URL layout so the same static files work below any URL prefix.
 const files = [
@@ -41,5 +42,12 @@ for (const file of files) {
   const destination = `${output}/${file}`;
   await mkdir(dirname(destination), {recursive: true});
   await cp(file, destination);
+}
+const privacyFindings = await scanPublicTree(output);
+if (privacyFindings.length) {
+  console.error(`Public privacy scan found ${privacyFindings.length} finding(s):`);
+  for (const finding of privacyFindings) console.error(`${finding.path}: ${finding.category}`);
+  process.exitCode = 1;
+  throw new Error('Refusing to complete public build with privacy findings');
 }
 console.log('Static synthetic workstation built at dist/public/web/');
