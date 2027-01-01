@@ -15,6 +15,8 @@ no live camera or telemetry messages have been proven. See
 and replay integration are not yet delivered. Reference images
 are generated concepts and contain illustrative data.
 
+[Trajectory error metrics](docs/trajectory-metrics.md) compute exact-time position and commanded-path errors for aligned metric-frame samples, with explicit missing data; tests use synthetic examples.
+
 A [closed-loop experiment manifest](docs/closed-loop-experiment-manifest.md) validates paired synthetic run declarations and rejects mismatched comparison settings; it is not connected to a simulator or a run recorder.
 
 A hand-authored [synthetic fixture bundle](docs/synthetic-fixture-bundle.md) verifies repeatable decoding and known camera, timing, and position outcomes without a simulator. It is not a recorded or physically validated run.
