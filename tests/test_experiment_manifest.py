@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from aerotrace.experiment_manifest import validate_experiment, write_experiment
+from aerotrace.experiment_manifest import audit_comparability, validate_experiment, write_experiment
 from aerotrace.run_manifest import ManifestError
 from test_run_manifest import example
 
@@ -18,6 +18,21 @@ def fixture():
 
 
 class ExperimentTests(unittest.TestCase):
+    def test_comparability_audit_surfaces_mismatches_and_evidence_gaps(self):
+        data = fixture()
+        audit = audit_comparability(data)
+        self.assertFalse(audit["comparable"])
+        self.assertEqual(audit["mismatches"], [])
+        self.assertIn("baseline camera calibration identity/provenance", audit["missing_evidence"])
+        self.assertIn("treatment recorded run outcome", audit["missing_evidence"])
+        del data["baseline"]["settings"]["vehicle"]
+        self.assertIn("baseline vehicle identity/configuration", audit_comparability(data)["missing_evidence"])
+        data["treatment"]["settings"].update(vehicle={"model": "other"}, calibration={"id": "cal-1"})
+        data["baseline"]["settings"].update(vehicle={"model": "x500"}, calibration={"id": "cal-1"})
+        data["baseline"].update(outcome={"status": "ok"}, artifacts={"trace": "a.jsonl"})
+        data["treatment"].update(outcome={"status": "ok"}, artifacts={"trace": "b.jsonl"})
+        self.assertEqual(audit_comparability(data)["mismatches"], ["settings.vehicle"])
+
     def test_round_trip_and_repeat(self):
         data = fixture()
         with tempfile.TemporaryDirectory() as directory:

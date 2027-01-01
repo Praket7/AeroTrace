@@ -77,6 +77,55 @@ def validate_experiment(manifest):
     return manifest
 
 
+def audit_comparability(manifest):
+    """Report shared-condition mismatches and evidence gaps in a run pair.
+
+    This is deliberately diagnostic: it does not certify runtime behavior or
+    replace ``validate_experiment``. It can audit incomplete declarations.
+    """
+    issues = []
+    missing = []
+    if not isinstance(manifest, dict):
+        return {"comparable": False, "mismatches": ["experiment"], "missing_evidence": ["pair declaration"]}
+    arms = [manifest.get("baseline"), manifest.get("treatment")]
+    labels = ("baseline", "treatment")
+    for label, arm in zip(labels, arms):
+        if not isinstance(arm, dict):
+            missing.append(f"{label} run declaration")
+            continue
+        run = arm.get("run_manifest")
+        settings = arm.get("settings")
+        if not isinstance(run, dict):
+            missing.append(f"{label} run manifest")
+            continue
+        scene = run.get("scene")
+        if not isinstance(scene, dict) or not scene.get("revision") or not scene.get("sha256"):
+            missing.append(f"{label} scene revision and content hash")
+        if not isinstance(run.get("policy"), dict) or not run["policy"].get("name") or not run["policy"].get("version"):
+            missing.append(f"{label} policy identity and version")
+        if not isinstance(settings, dict) or not settings.get("vehicle"):
+            missing.append(f"{label} vehicle identity/configuration")
+        if not isinstance(settings, dict) or not settings.get("calibration"):
+            missing.append(f"{label} camera calibration identity/provenance")
+        if not isinstance(arm.get("outcome"), dict):
+            missing.append(f"{label} recorded run outcome")
+        if not isinstance(arm.get("artifacts"), dict) or not arm["artifacts"]:
+            missing.append(f"{label} run artifact references")
+    if all(isinstance(arm, dict) for arm in arms):
+        paths = (
+            ("run_manifest.scene", lambda a: a.get("run_manifest", {}).get("scene") if isinstance(a.get("run_manifest"), dict) else None),
+            ("run_manifest.policy", lambda a: a.get("run_manifest", {}).get("policy") if isinstance(a.get("run_manifest"), dict) else None),
+            ("settings.vehicle", lambda a: a.get("settings", {}).get("vehicle") if isinstance(a.get("settings"), dict) else None),
+            ("settings.calibration", lambda a: a.get("settings", {}).get("calibration") if isinstance(a.get("settings"), dict) else None),
+            ("initial_conditions", lambda a: a.get("initial_conditions")),
+        )
+        for name, get_value in paths:
+            left, right = get_value(arms[0]), get_value(arms[1])
+            if left is not None and right is not None and not _same(left, right):
+                issues.append(name)
+    return {"comparable": not issues and not missing, "mismatches": issues, "missing_evidence": missing}
+
+
 def write_experiment(path, manifest):
     """Write validated UTF-8 JSON once; do not overwrite evidence."""
     validate_experiment(manifest)
