@@ -59,3 +59,5 @@ A classical [pad marker detector](docs/marker-detector.md) operates on supplied 
 Synthetic [pad projection calibration](docs/projection-calibration.md) projects authored corners with explicit camera intrinsics and extrinsics; it has not been compared with rendered sensor images.
 
 A [bounded visual correction proposal](docs/visual-correction.md) converts synthetic detector results to body-horizontal simulated velocity setpoints and returns zero on detection loss. It is not connected to PX4; detector calibration and closed-loop validation remain open.
+
+A synthetic [mission state machine](docs/mission-state.md) declares acquisition, approach, hold, success and failure transitions. It is not connected to observations or flight control.
