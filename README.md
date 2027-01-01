@@ -19,6 +19,8 @@ A local [PX4/Gazebo process supervisor](docs/compatibility.md#launch-and-smoke-e
 
 The [Gazebo topic discovery tool](docs/gazebo-topic-discovery.md) inspects runtime topic names and publisher types and offers an explicit one-message camera/odometry probe. Tests use mocked CLI responses; this checkout had no live Gazebo topics to validate.
 
+The [native capture seam](docs/native-capture.md) forwards Gazebo camera and PX4 `LOCAL_POSITION_NED` observations into the durable run recorder and reports per-stream freshness. Focused tests use constructed frames and loopback MAVLink packets. The local PX4 build remains blocked, and this CLI path does not calibrate clocks or coordinates, verify policy inputs, or feed the browser workstation.
+
 A [synthetic optical flow viewer](docs/optical-flow.md) displays optional sparse estimated displacement and invalid samples; recorded-frame integration remains open.
 
 [Camera delivery metrics](docs/camera-metrics.md) report conditional age bounds, repeated deliveries and undelivered capture identities; tests use synthetic data.
