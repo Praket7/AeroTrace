@@ -143,6 +143,54 @@ class SceneTests(unittest.TestCase):
                 self.assertGreaterEqual(bounds(part, 1)[1], bounds('facade_left', 1)[0])
             self.assertAlmostEqual(bounds(conduit + '_elbow', 2)[0], bounds(conduit, 2)[1] - .08)
 
+    def test_roof_and_rooftop_detail_attachment_regressions(self):
+        def bounds(name, axis):
+            obj = self.objects[name]
+            return (obj['center_m'][axis] - obj['size_m'][axis] / 2,
+                    obj['center_m'][axis] + obj['size_m'][axis] / 2)
+
+        roof = self.objects['roof']
+        roof_top = bounds('roof', 2)[1]
+        for side in ('front', 'back'):
+            lip = 'roof_lip_' + side
+            # Catch the previously observed discontinuity between the edge lip
+            # and the roof slab, including future coordinate/size edits.
+            self.assertGreater(bounds(lip, 1)[1], bounds('roof', 1)[0])
+            self.assertLess(bounds(lip, 1)[0], bounds('roof', 1)[1])
+            self.assertGreater(bounds(lip, 2)[1], roof_top)
+        for side in ('left', 'right'):
+            lip = 'roof_lip_' + side
+            self.assertGreater(bounds(lip, 0)[1], bounds('roof', 0)[0])
+            self.assertLess(bounds(lip, 0)[0], bounds('roof', 0)[1])
+            self.assertGreater(bounds(lip, 2)[1], roof_top)
+
+        roof_units = [o for o in self.data['objects'] if o['id'].startswith('roof_unit_')]
+        self.assertTrue(roof_units)
+        for unit in roof_units:
+            with self.subTest(unit=unit['id']):
+                self.assertLessEqual(unit['center_m'][0] - unit['size_m'][0] / 2,
+                                     roof['center_m'][0] + roof['size_m'][0] / 2)
+                self.assertGreaterEqual(unit['center_m'][0] + unit['size_m'][0] / 2,
+                                        roof['center_m'][0] - roof['size_m'][0] / 2)
+                self.assertLessEqual(unit['center_m'][1] - unit['size_m'][1] / 2,
+                                     roof['center_m'][1] + roof['size_m'][1] / 2)
+                self.assertGreaterEqual(unit['center_m'][1] + unit['size_m'][1] / 2,
+                                        roof['center_m'][1] - roof['size_m'][1] / 2)
+                self.assertAlmostEqual(unit['center_m'][2] - unit['size_m'][2] / 2,
+                                       roof_top, delta=.01)
+
+    def test_decorative_overlays_do_not_add_collision_geometry(self):
+        root = ET.fromstring(generate(self.data))
+        models = {m.attrib['name']: m for m in root.findall('./world/model')}
+        for name in ('door', 'door_handle', 'pad_north', 'pad_south', 'pad_east',
+                     'pad_west', 'pad_orientation', 'gravel_border', 'joint_n12',
+                     'asphalt_fleck_00'):
+            with self.subTest(object=name):
+                obj = self.objects[name]
+                self.assertFalse(obj['collision'])
+                self.assertEqual(obj['collision_role'], 'decorative_only')
+                self.assertEqual(models[name].findall('./link/collision'), [])
+
     def test_generated_world_has_identical_visual_collision_bounds(self):
         self.assertEqual(OUTPUT.read_text(), generate(self.data))
         root = ET.parse(OUTPUT).getroot()
