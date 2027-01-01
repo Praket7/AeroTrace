@@ -5,10 +5,10 @@
 Partial: the project has a loopback-only periodic setpoint runner that keeps
 streaming through priming, matching command ACK and independent reported
 Offboard observation. It binds policy decisions to frame IDs and source clocks
-and requires caller-provided clock and coordinate transforms. This repair
-checkout does not contain a CLI that connects that runner to live capture,
-policy decisions, run-manifest creation and browser replay. No mission run,
-manifest or replay was captured. Live acceptance remains pending.
+and requires caller-provided clock and coordinate transforms. The repair
+checkout now contains an opt-in native mission CLI, but no qualified host run,
+verified mission manifest or same-run browser replay has been captured. Live
+acceptance remains pending.
 
 ## REPAIR-E2E attempt (2027-01-01)
 
@@ -30,6 +30,62 @@ Chromium headless-shell executable was absent. The existing recorded-camera
 selection case is also still a TODO. No run manifest was verified, no
 stale/missing stream replay was exercised against native data, and no process
 cleanup evidence was produced in this attempt.
+
+## REPAIR-NATIVE-VERIFY attempt (2027-01-01)
+
+Read `/Users/pcg/Projects/AeroTrace-ops/native/README.md`. It documents the
+prepared PX4 v1.16.0 checkout and a prior read-only capture of camera images,
+`LOCAL_POSITION_NED` and `HEARTBEAT`. It explicitly says that capture did not
+calibrate the clocks, run policy, send setpoints, change modes, or integrate
+browser replay. The external native directory contains no mission calibration
+JSON or real run manifest; the repository's synthetic fixture manifest is not
+an acceptance substitute. Therefore `scripts/run_native_mission.py` was not
+started and no external process was launched or cleaned up in this attempt.
+
+At the check time, `python3 scripts/preflight.py --px4-dir
+/Users/pcg/Projects/AeroTrace-ops/native/PX4-Autopilot --live` (using the
+prepared native venv) reported Python 3.10.18, Ninja 1.13.2, Gazebo Harmonic
+8.16.0, PX4 v1.16.0 at `6ea3539157ca358c70a515878b77077af7d4611d`, and the
+camera target present. It rejected Darwin 27.3.1 arm64 against the documented
+macOS 15 profile and found 34 initialized recursive submodules with
+`Tools/simulation/flightgear/flightgear_bridge` missing/changed. It also
+reported no live Gazebo topics; standalone `gz topic -l` returned empty output.
+No actual ACK, mode observation, periodic setpoint, takeoff/hold/landing,
+camera frame IDs or policy actions were produced here.
+
+Focused checks passed: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m
+unittest -v tests.test_run_native_cli tests.test_native_mission
+tests.test_run_manifest` (19 tests). These exercise fake owners and manifest
+fixtures only. The browser instructions in `docs/replay-browser-test.md` also
+target a synthetic fixture; there is no documented browser path that consumes
+the native CLI's captured run. Thus neither exact-manifest verification nor
+same-run browser replay was attempted, and this increment does not meet native
+mission acceptance.
+
+Host retry, after providing a real v1 calibration and a manifest populated
+from observed host versions, scene, policy and clock mapping (do not use the
+synthetic fixture manifest):
+
+```sh
+source /Users/pcg/Projects/AeroTrace-ops/native/venv/bin/activate
+export PX4_DIR=/Users/pcg/Projects/AeroTrace-ops/native/PX4-Autopilot
+export CALIBRATION=/path/to/validated-native-calibration-v1.json
+export MANIFEST=/path/to/observed-run-manifest.json
+export OUTPUT=/path/to/new-native-run-directory
+export CAMERA_TOPIC=/world/default/model/x500_mono_cam_0/link/camera_link/sensor/imager/image
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 scripts/run_native_mission.py \
+  --px4-dir "$PX4_DIR" --calibration "$CALIBRATION" \
+  --manifest "$MANIFEST" --output-root "$OUTPUT" \
+  --camera-topic "$CAMERA_TOPIC" --dialect common \
+  --simulation-only --mission-phase hold
+```
+
+This command is a host retry template, not evidence that the mission can run.
+First satisfy the host profile and submodule checks and confirm the live topic
+name. On success, verify the exact manifest and artifact hashes from the output
+directory. Browser replay acceptance remains pending until that same captured
+run can be loaded in a browser with recorded camera/frame selection; the
+current synthetic browser test cannot establish that gate.
 
 Sanitized metadata only is recorded here. Raw logs and captured stream data
 remain in the private operations directory and are not copied into git.
