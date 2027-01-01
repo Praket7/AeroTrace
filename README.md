@@ -41,3 +41,5 @@ Ground construction is an unrendered partial fixture with bounded concrete, asph
 The courtyard manifest assigns collision roles to every object. Run `python3 scripts/build_scene.py --debug-report /tmp/aerotrace-roles.html` for a diagnostic inventory; see [courtyard notes](docs/courtyard.md) for the limited geometric clearance fixture and remaining renderer and vehicle checks.
 
 The original [X500 observer mesh](scene/observer/x500-observer.obj) is a static, visual-only scale approximation with [pivots and bounds](scene/observer/x500-observer.json); see the [courtyard notes](docs/courtyard.md) for its source dimensions and limitations. Regenerate it with `python3 scripts/build_observer.py` or verify it with `python3 scripts/build_observer.py --check`.
+
+Asset provenance and rights gaps are tracked in the [asset inventory](scene/manifests/asset-provenance.json). Run `python3 scripts/validate_assets.py` to check shipped visual assets; it currently reports unresolved license and redistribution status for the three generated concept boards. See [provenance scope and evidence](docs/courtyard.md#asset-provenance-inventory-at-007).

@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "path": "scene/worlds/courtyard.sdf",
+      "origin": "repository-generated",
+      "source_url": null,
+      "source_url_reason": "Original geometry generated from repository-authored inputs; no external source file",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "630a3acf2c9bb0d106525175c620eb941863d37387374e02fea61fd89f5f7f37",
+      "units": "m",
+      "author": "AeroTrace contributors",
+      "retrieval_date": null,
+      "original_file_hash": null,
+      "modifications": "Generated from repository source; see docs/courtyard.md"
+    },
+    {
+      "path": "scene/observer/x500-observer.obj",
+      "origin": "repository-generated",
+      "source_url": null,
+      "source_url_reason": "Original geometry generated from repository-authored inputs; no external source file",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "519f8077c75c0c23b44c05e79aafba5610348cc45f510a6d462d78f8503543de",
+      "units": "m",
+      "author": "AeroTrace contributors",
+      "retrieval_date": null,
+      "original_file_hash": null,
+      "modifications": "Generated from repository source; see docs/courtyard.md"
+    },
+    {
+      "path": "scene/fixtures/facade-projection.png",
+      "origin": "repository-generated",
+      "source_url": null,
+      "source_url_reason": "Original geometry generated from repository-authored inputs; no external source file",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "c1360a08bc171985edd15b6a87cccb78deec93e50ebaa630aeffb2e9c1e18efd",
+      "units": "not applicable (diagnostic raster image)",
+      "author": "AeroTrace contributors",
+      "retrieval_date": null,
+      "original_file_hash": null,
+      "modifications": "Generated from repository source; see docs/courtyard.md"
+    },
+    {
+      "path": "docs/visual-references/01-live-workstation.png",
+      "origin": "generated-concept",
+      "source_url": null,
+      "source_url_reason": "Generated using the built-in image generation tool; no source URL recorded",
+      "license": null,
+      "redistribution": "unknown",
+      "sha256": "4452daf3059a82cad3ab622ceba4be481d77776c5707ea519241b0ef575919d0",
+      "units": "not applicable (concept image)",
+      "author": "Not recorded",
+      "retrieval_date": null,
+      "original_file_hash": null,
+      "modifications": "Generated concept; see docs/visual-references/README.md"
+    },
+    {
+      "path": "docs/visual-references/02-courtyard-appearance.png",
+      "origin": "generated-concept",
+      "source_url": null,
+      "source_url_reason": "Generated using the built-in image generation tool; no source URL recorded",
+      "license": null,
+      "redistribution": "unknown",
+      "sha256": "b50f1a27c978fc3a57fe3263669470fa4f9e5eb63d00c81d753fd02896480e84",
+      "units": "not applicable (concept image)",
+      "author": "Not recorded",
+      "retrieval_date": null,
+      "original_file_hash": null,
+      "modifications": "Generated concept; see docs/visual-references/README.md"
+    },
+    {
+      "path": "docs/visual-references/03-analysis-workstation.png",
+      "origin": "generated-concept",
+      "source_url": null,
+      "source_url_reason": "Generated using the built-in image generation tool; no source URL recorded",
+      "license": null,
+      "redistribution": "unknown",
+      "sha256": "aa1fa6f252b50c59c2726eb0db986b5109cdf501eabc64c7924f88dcc298098d",
+      "units": "not applicable (concept image)",
+      "author": "Not recorded",
+      "retrieval_date": null,
+      "original_file_hash": null,
+      "modifications": "Generated concept; see docs/visual-references/README.md"
+    }
+  ]
+}
