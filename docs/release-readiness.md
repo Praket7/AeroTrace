@@ -511,3 +511,24 @@ and schema failures through the same mounted import control. This workstation
 does not yet load evidence bundles or bundle-referenced image assets; recovery
 for corrupt bundles and unavailable replay images remains open. No native
 browser or recorded replay bundle was available for validation.
+
+## Replay performance (AT-170, partial; 2027-01-01)
+
+Added an opt-in `max_samples` bound to `ReplayIndex`. It keeps the newest
+samples by simulation time and copies only the retained tail, preserving the
+unbounded behavior for existing callers. A deterministic synthetic benchmark
+at `scripts/benchmark_replay_index.py` measures build time, traced peak memory,
+and seek median/p95; method and limitations are recorded in
+[replay index](replay-index.md). On the 9,000-sample, 16 KiB mutable-payload
+fixture, the uncapped index used 143.9 MiB traced peak and the 1,200-sample
+cap used 19.3 MiB. Three thousand in-range seeks measured 0.0096 ms p95 uncapped and
+0.0067 ms capped, so measurements justify a memory cap, not a seek algorithm
+change.
+
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_replay_index`
+passed 4 tests, including latest-sample retention, zero cap, cap validation
+and source-payload isolation. This is synthetic in-memory evidence, not a
+measurement of recorded bundle loading, browser playback, or target hardware.
+Callers using a cap cannot seek before the retained time range. No real long
+recording was available; the PRD P0-06 recorded-run performance and replay
+acceptance remain unverified.

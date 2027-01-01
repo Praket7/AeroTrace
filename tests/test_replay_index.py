@@ -43,6 +43,18 @@ class ReplayIndexTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ReplayIndex([IndexedSample(0, '', None)])
 
+    def test_bounded_index_keeps_latest_samples_and_isolates_payloads(self):
+        source = [IndexedSample(t, 'camera', {'t': t}) for t in (30, 10, 20, 40)]
+        index = ReplayIndex(source, max_samples=2)
+        self.assertEqual([s.sim_time_ns for s in index.ordered()], [30, 40])
+        self.assertEqual(index.seek('camera', 20, max_age_ns=100), [])
+        source[-1].payload['t'] = -1
+        self.assertEqual(index.seek('camera', 40, max_age_ns=0)[0].payload, {'t': 40})
+        self.assertEqual(ReplayIndex(source, max_samples=0).ordered(), [])
+        for limit in (-1, True, 1.5):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                ReplayIndex([], max_samples=limit)
+
 
 if __name__ == '__main__':
     unittest.main()

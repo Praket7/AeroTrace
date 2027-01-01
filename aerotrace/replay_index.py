@@ -12,9 +12,11 @@ class IndexedSample:
 
 
 class ReplayIndex:
-    """Index samples in simulation-time order, retaining input order for ties."""
+    """Index samples in time order; an optional cap retains the newest samples."""
 
-    def __init__(self, samples):
+    def __init__(self, samples, *, max_samples=None):
+        if max_samples is not None and (type(max_samples) is not int or max_samples < 0):
+            raise ValueError('max_samples must be a nonnegative integer or None')
         ordered = []
         for sample in samples:
             if not isinstance(sample, IndexedSample):
@@ -23,8 +25,11 @@ class ReplayIndex:
                 raise ValueError('sim_time_ns must be a nonnegative integer')
             if not isinstance(sample.stream, str) or not sample.stream.strip():
                 raise ValueError('stream must be a nonempty string')
-            ordered.append(deepcopy(sample))
+            ordered.append(sample)
         ordered.sort(key=lambda sample: sample.sim_time_ns)
+        if max_samples is not None:
+            ordered = ordered[-max_samples:] if max_samples else []
+        ordered = [deepcopy(sample) for sample in ordered]
         self._samples = ordered
         self._times = [sample.sim_time_ns for sample in ordered]
         self._streams = {}
