@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Recording recovery CLI (AT-146, 2027-01-01)
+
+`scripts/recover_recording.py inspect RUN_DIR` reports lifecycle state, status marker, event-file presence and line count without changing the run. `recover RUN_DIR --output NEW_DIR --observed-utc TIMESTAMP` requires a new destination, copies the incomplete run, and marks only the copy interrupted; existing destinations, source/destination aliases and symlinks are refused. At 2027-01-01 17:49 UTC, `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q test_recover_recording test_recording_lifecycle test_run_manifest` passed 22 tests. Constructed recorder data verified read-only inspection, preservation of source database and event bytes, recovery of copied evidence, CLI command dispatch and refusal to reuse a destination. The CLI cannot establish that a writer has stopped; the operator must do so first. The tests are synthetic and do not establish filesystem crash durability or native SITL capture. Copy semantics follow [Python shutil.copytree](https://docs.python.org/3/library/shutil.html#shutil.copytree); lifecycle status durability limitations remain as described above.
+
 ## Native SITL run capture attempt (AT-145, 2027-01-01)
 
 At 2027-01-01 17:10 UTC, `PYTHONDONTWRITEBYTECODE=1 python3 scripts/preflight.py`
