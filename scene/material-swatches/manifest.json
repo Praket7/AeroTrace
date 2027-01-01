@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "resolution_px": [
+    128,
+    128
+  ],
+  "source": "original procedural generation",
+  "license": "MIT",
+  "source_url": null,
+  "materials": {
+    "concrete": {
+      "base_color_space": "sRGB",
+      "data_map_color_space": "linear",
+      "metalness": 0.0,
+      "roughness_mean_target": 0.86,
+      "normal_convention": "tangent-space +X +Y +Z",
+      "texture_repeat_m": [
+        1.0,
+        1.0
+      ],
+      "maps": {
+        "base-color": {
+          "path": "concrete-base-color.png",
+          "sha256": "79547b2e0c00f400b4a74592a8493cd2d80b8bb5fbe2693693b853ce64fdf713"
+        },
+        "roughness": {
+          "path": "concrete-roughness.png",
+          "sha256": "5817d7eb63a8f03fab6a65494393000d8db731f459794945bd0538f5187bb8f7"
+        },
+        "normal": {
+          "path": "concrete-normal.png",
+          "sha256": "8d9b723b7ab904d03d1740c256b675789f7d537d12bf139fadca03baad852086"
+        }
+      }
+    },
+    "painted-steel": {
+      "base_color_space": "sRGB",
+      "data_map_color_space": "linear",
+      "metalness": 0.0,
+      "roughness_mean_target": 0.48,
+      "normal_convention": "tangent-space +X +Y +Z",
+      "texture_repeat_m": [
+        1.0,
+        1.0
+      ],
+      "maps": {
+        "base-color": {
+          "path": "painted-steel-base-color.png",
+          "sha256": "9b7f1bd91ff40a2432e6e959f6c7380d923e82e7cb2584f9af2f832d738fbce2"
+        },
+        "roughness": {
+          "path": "painted-steel-roughness.png",
+          "sha256": "bb77f17c8473d97a9a020ed687935f7a31f5031c25b714368f89e422356e3a68"
+        },
+        "normal": {
+          "path": "painted-steel-normal.png",
+          "sha256": "725a7f1acd8ce0d3369a832fbaefee2495b957ff7587f15a0ecbb0f434151b9f"
+        }
+      }
+    },
+    "bare-metal": {
+      "base_color_space": "sRGB",
+      "data_map_color_space": "linear",
+      "metalness": 1.0,
+      "roughness_mean_target": 0.32,
+      "normal_convention": "tangent-space +X +Y +Z",
+      "texture_repeat_m": [
+        1.0,
+        1.0
+      ],
+      "maps": {
+        "base-color": {
+          "path": "bare-metal-base-color.png",
+          "sha256": "2cee73f7d0afb056ea6d4ec8326f8779eaaad0894216806932f2170c1bc32644"
+        },
+        "roughness": {
+          "path": "bare-metal-roughness.png",
+          "sha256": "e0a2e0eb5081e62fd0387b554433078d5f1a6f997eba3389fdbec05ff0925264"
+        },
+        "normal": {
+          "path": "bare-metal-normal.png",
+          "sha256": "a82cd72f6d7e65c3d680cb76fff79ffc0c651278fded7bc63e22c7987281dfff"
+        }
+      }
+    },
+    "asphalt": {
+      "base_color_space": "sRGB",
+      "data_map_color_space": "linear",
+      "metalness": 0.0,
+      "roughness_mean_target": 0.91,
+      "normal_convention": "tangent-space +X +Y +Z",
+      "texture_repeat_m": [
+        1.0,
+        1.0
+      ],
+      "maps": {
+        "base-color": {
+          "path": "asphalt-base-color.png",
+          "sha256": "92d64d59362fa58602b1abab688148fc64da1734021de319a395507413d04799"
+        },
+        "roughness": {
+          "path": "asphalt-roughness.png",
+          "sha256": "212e962178f2f75b774c8f9b2c5e30cbac36f4a8b6f2da7a1851277f8c0a315c"
+        },
+        "normal": {
+          "path": "asphalt-normal.png",
+          "sha256": "588c7d4a08b8ef30c766b76a669a42d1513d0398b3314045d6237a51e418eb8c"
+        }
+      }
+    }
+  }
+}

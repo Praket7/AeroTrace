@@ -79,3 +79,5 @@ A reproducible [classical baseline image-sequence fixture](docs/baseline-mission
 A bounded [synthetic perturbation sweep](docs/perturbation-sweep.md) exercises separate delay and Gaussian blur settings on reproducible fixture images. It does not yet run a policy or a recorded or closed-loop mission.
 
 A standalone [experiment evidence report](docs/experiment-report.md) exports one verified bundle's declared configuration, events, and sampled position metric. The example is synthetic; paired comparisons and recorded-run integration remain open.
+
+Procedural concrete, painted-steel, bare-metal and asphalt study maps and their limitations are documented in [material swatches](docs/material-swatches.md). They have not yet been compared in Gazebo and the browser.
