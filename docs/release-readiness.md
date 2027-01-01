@@ -653,3 +653,24 @@ tests/test_native_capture.py` and `git diff --check` passed. These checks use
 constructed fixtures and mocked Gazebo discovery; no PX4/Gazebo native runtime
 failure was induced on a SITL host. Simulator
 recovery and live topic behavior remain unverified; P0-01 and P0-03 remain open.
+
+## Numerical reference suite (AT-192, 2027-01-01)
+
+Added five independent analytical tests for rigid transform rotation/translation,
+pinhole projection, fractional position plus quaternion interpolation, exact-time
+trajectory error, and reset-safe path metrics. References use direct hand
+calculation (including large finite coordinates, a near-zero positive camera
+depth, and a large finite trajectory error); no production math routine is used
+to produce expected values. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v
+tests.test_numerical_references` passed 5 tests. The projection equations and
+intrinsic-coordinate convention are documented by the [OpenCV camera model](https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html);
+shortest-path constant-angular-rate rotation interpolation is described by
+[SciPy Slerp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Slerp.html).
+The transform fixture uses an explicit right-handed rigid rotation as defined by
+the module's frame contract. Inputs named `position_m` and `timestamp_ns` do not
+carry runtime unit tags: tests exercise explicit references and freshness limits,
+but cannot automatically detect a caller who supplies millimetres or
+milliseconds as bare numeric values. Extreme cases cover representative finite
+values and overflow rejection, not exhaustive numeric conditioning or
+uncertainty. These are synthetic component checks, not calibration, live sensor,
+SITL, or physical validation; P0-09 remains open.
