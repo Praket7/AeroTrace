@@ -118,7 +118,23 @@ try {
       const result = {preset: quality.value, settings: MATERIAL_PRESETS[quality.value],
         timestamp_utc: new Date().toISOString(), viewport_css_px: [host.clientWidth, host.clientHeight],
         pixel_ratio: renderer.getPixelRatio(), sample_count: samples.length,
-        median_ms: samples[Math.floor(samples.length / 2)], p95_ms: samples[Math.ceil(samples.length * .95) - 1]};
+        median_ms: samples[Math.floor(samples.length / 2)], p95_ms: samples[Math.ceil(samples.length * .95) - 1],
+        renderer: renderer.info.render, memory: renderer.info.memory,
+        geometry: (() => {
+          let meshes = 0, vertices = 0, indices = 0;
+          scene.traverse(object => {
+            if (!object.isMesh) return;
+            meshes++;
+            const position = object.geometry.attributes.position;
+            vertices += position?.count ?? 0;
+            indices += object.geometry.index?.count ?? 0;
+          });
+          return {meshes, vertices, indices};
+        })(),
+        transfer: performance.getEntriesByType('resource').map(entry => ({
+          url: new URL(entry.name).pathname, transfer_bytes: entry.transferSize,
+          decoded_body_bytes: entry.decodedBodySize
+        })).filter(entry => entry.url.startsWith('/web/') || entry.url.includes('/scene/'))};
       try { localStorage.setItem('aerotrace-observer-frame-cost', JSON.stringify(result)); } catch {}
       cost.textContent = `${result.preset}: median ${result.median_ms.toFixed(2)} ms, p95 ${result.p95_ms.toFixed(2)} ms (30 stalled frames)`;
     } catch (error) {

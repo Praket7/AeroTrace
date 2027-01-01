@@ -1,5 +1,11 @@
 # First-release readiness (AT-100)
 
+## Observer performance budget (AT-160, partial; 2027-01-01)
+
+Added a reproducible Playwright benchmark at `tests/e2e/observer-performance.test.mjs`; it records 30 synchronized observer render samples after five warm-ups, median/p95 wall time, viewport/pixel ratio, Three.js renderer counters, scene mesh/vertex/index totals, and resource transfer/decoded bytes. Usage and interpretation are in [observer performance](observer-performance.md). Static source inspection found a 43,491-byte scene JSON with 154 authored objects and a 10,539-byte swatch PNG. These do not establish rendered geometry totals or transferred bytes.
+
+The focused browser test could not run: Playwright Chromium is not installed, installed Chrome headless aborted with SIGABRT, and `node_modules/three` is absent. Thus no browser frame times, runtime geometry counts, or transfer sizes have been measured, and no numeric performance budget is accepted. Install dependencies and a working browser, then collect repeated runs on target hardware before setting thresholds. `WebGLRenderingContext.finish()` forces queued commands to complete and can slow the render loop ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/finish)); `renderer.info` provides renderer counters ([Three.js](https://threejs.org/docs/pages/WebGLRenderer.html)). This synthetic observer measurement path does not establish native Gazebo, recorded-run or physical performance.
+
 ## Visual reference review (AT-159, partial; 2027-01-01)
 
 Added `scripts/review_visual_references.py` to create side-by-side HTML comparisons for the five authored courtyard reference views and expected section 37.2 concept image. Missing captures and missing expected input are explicit; the page states that no visual approval is inferred. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_visual_reference_review` passed 2 focused tests using byte fixtures. There were no simulator or browser captures to review, so actual composition, full-resolution appearance, motion stability and observer-versus-policy agreement remain unassessed. Workflow and limitations: [visual reference review](visual-reference-review.md). The visual acceptance gate remains open pending real captures and human review.
