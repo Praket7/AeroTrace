@@ -13,6 +13,7 @@ from aerotrace.schema import ValidationError
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/gazebo-camera-synthetic.json').read_text())
 OBSERVED = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/native-observed-schemas.json').read_text())
+PROTOBUF = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/gazebo-camera-protobuf-json.json').read_text())
 
 def parse(message):
     return parse_image(message, topic=FIXTURE['topic'], arrival_utc=FIXTURE['arrival_utc'], provenance=FIXTURE['evidence_type'])
@@ -96,6 +97,42 @@ class CameraAdapterTest(unittest.TestCase):
         self.assertEqual(frame.coordinate_frame_id, 'x500_mono_cam_0::camera_link::imager')
         self.assertEqual(frame.provenance, 'gazebo_transport')
         stream.close()
+
+    def test_protobuf_json_alias_repeated_values_and_stream(self):
+        message = PROTOBUF['message']
+        frame = parse_image(message, topic=PROTOBUF['topic'], arrival_utc=PROTOBUF['arrival_utc'],
+                            provenance=PROTOBUF['evidence_type'])
+        self.assertEqual((frame.encoding, frame.data), ('rgb8', bytes([1, 2, 3, 4, 5, 6])))
+        self.assertEqual(frame.coordinate_frame_id, 'camera_link')
+        self.assertEqual(frame.frame_id, PROTOBUF['topic'] + '@42')
+
+        info = subprocess.CompletedProcess([], 0,
+            'Publishers [Address, Message Type]:\n  tcp://localhost:1, gz.msgs.Image\n', '')
+        class Process:
+            def __init__(self, *args, **kwargs): self.stdout = io.StringIO(json.dumps(message) + '\n')
+            def poll(self): return 0
+            def terminate(self): pass
+            def wait(self, timeout=None): return 0
+            def kill(self): pass
+        stream = CameraStream(PROTOBUF['topic'], popen=Process, run=lambda *a, **k: info).start()
+        deadline = time.monotonic() + 1
+        while stream.stats().received < 1 and time.monotonic() < deadline: time.sleep(.001)
+        streamed = stream.receive(timeout=.1)
+        self.assertEqual(streamed.data, frame.data)
+        self.assertEqual(streamed.coordinate_frame_id, 'camera_link')
+        self.assertEqual(streamed.frame_id, PROTOBUF['topic'] + '@sample-1')
+        stream.close()
+
+    def test_format_alias_conflicts_and_header_arrays_are_rejected(self):
+        message = copy.deepcopy(PROTOBUF['message'])
+        message['pixel_format_type'] = 'BGR_INT8'
+        with self.assertRaisesRegex(ValidationError, 'conflicting'):
+            parse_image(message, topic=PROTOBUF['topic'], arrival_utc=PROTOBUF['arrival_utc'], provenance='synthetic_fixture')
+        for value in ([], ['camera_link', 1], ['left', 'right']):
+            message = copy.deepcopy(PROTOBUF['message'])
+            message['header']['data'][0]['value'] = value
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                parse_image(message, topic=PROTOBUF['topic'], arrival_utc=PROTOBUF['arrival_utc'], provenance='synthetic_fixture')
 
     def test_stream_bounds_serialized_line_and_resynchronizes(self):
         info = subprocess.CompletedProcess([], 0,

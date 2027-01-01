@@ -1,0 +1,20 @@
+{
+  "evidence_type": "synthetic_fixture",
+  "description": "Small RGB_INT8 fixture using Gazebo protobuf JSON camelCase and repeated Header.data values; payload is six illustrative RGB bytes.",
+  "topic": "/fixture/protobuf-camera/image",
+  "arrival_utc": "2027-01-01T00:00:00Z",
+  "message": {
+    "width": 2,
+    "height": 1,
+    "step": 6,
+    "pixelFormatType": "RGB_INT8",
+    "data": "AQIDBAUG",
+    "header": {
+      "stamp": {"sec": "7", "nsec": 268000000},
+      "data": [
+        {"key": "frame_id", "value": ["camera_link"]},
+        {"key": "seq", "value": ["42"]}
+      ]
+    }
+  }
+}

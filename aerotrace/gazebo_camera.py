@@ -55,7 +55,10 @@ def parse_image(message, *, topic, arrival_utc, provenance):
     width, height, step = (message.get(k) for k in ('width', 'height', 'step'))
     if any(type(v) is not int or not 0 < v <= 2**32 - 1 for v in (width, height, step)):
         raise ValidationError('invalid image dimensions or step')
-    fmt = message.get('pixel_format_type')
+    aliases = [message[key] for key in ('pixel_format_type', 'pixelFormatType') if key in message]
+    if len(aliases) == 2 and aliases[0] != aliases[1]:
+        raise ValidationError('conflicting pixel format aliases')
+    fmt = aliases[0] if aliases else None
     if not isinstance(fmt, str) or fmt not in _FORMATS:
         raise ValidationError('unsupported pixel format')
     encoding, channels = _FORMATS[fmt]
@@ -79,17 +82,36 @@ def parse_image(message, *, topic, arrival_utc, provenance):
         sec = int(sec)
     if type(sec) is not int or not 0 <= sec <= 2**63 - 1 or type(nsec) is not int or not 0 <= nsec < 1_000_000_000:
         raise ValidationError('invalid source timestamp')
-    frame_id = None
+    coordinate_frame_id = None
+    seq = None
     metadata = header.get('data', [])
-    if isinstance(metadata, list):
-        values = [item.get('value') for item in metadata
-                  if isinstance(item, dict) and item.get('key') == 'frame_id']
-        if len(values) == 1 and isinstance(values[0], str) and values[0].strip():
-            frame_id = values[0]
+    if not isinstance(metadata, list):
+        raise ValidationError('invalid header data array')
+    seen = {}
+    for item in metadata:
+        if not isinstance(item, dict) or not isinstance(item.get('key'), str) or 'value' not in item:
+            raise ValidationError('invalid header data entry')
+        key, value = item['key'], item['value']
+        if isinstance(value, list):
+            if not value or any(not isinstance(part, str) for part in value):
+                raise ValidationError('invalid repeated header data value')
+            if len(value) != 1:
+                raise ValidationError('expected one header data value')
+            value = value[0]
+        if not isinstance(value, str) or not value.strip():
+            raise ValidationError('invalid header data value')
+        if key in ('frame_id', 'seq'):
+            if key in seen:
+                raise ValidationError(f'duplicate header {key}')
+            seen[key] = value
+    coordinate_frame_id = seen.get('frame_id')
+    seq = seen.get('seq')
+    if seq is not None and not re.fullmatch(r'0|[1-9][0-9]*', seq):
+        raise ValidationError('invalid header sequence')
     stamp_ns = sec * 1_000_000_000 + nsec
     return CameraFrame(topic, width, height, step, encoding, raw, stamp_ns,
                        'gazebo_sim_time_ns', arrival_utc, provenance,
-                       f'{topic}@{stamp_ns}', frame_id)
+                       f'{topic}@{seq if seq is not None else stamp_ns}', coordinate_frame_id)
 
 
 def read_once(topic, timeout_s=5):
