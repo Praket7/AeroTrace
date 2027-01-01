@@ -19,6 +19,8 @@ are generated concepts and contain illustrative data.
 
 [Trajectory error metrics](docs/trajectory-metrics.md) compute exact-time position and commanded-path errors for aligned metric-frame samples, with explicit missing data; tests use synthetic examples.
 
+[Mission outcome comparison](docs/mission-comparison.md) reports per-run success, duration, dwell and failure reasons with explicit undefined values; tests use synthetic outcomes.
+
 A [closed-loop experiment manifest](docs/closed-loop-experiment-manifest.md) validates paired synthetic run declarations and rejects mismatched comparison settings; it is not connected to a simulator or a run recorder.
 
 A hand-authored [synthetic fixture bundle](docs/synthetic-fixture-bundle.md) verifies repeatable decoding and known camera, timing, and position outcomes without a simulator. It is not a recorded or physically validated run.
