@@ -1,5 +1,26 @@
 # Clean installation verification (AT-073)
 
+## Current checkout reconciliation (AT-199, 2027-01-01)
+
+The README's local synthetic-workstation commands were rerun from this
+checkout. At 2027-01-01 22:49 UTC, `python3 scripts/diagnose_install.py`
+passed with CPython 3.10.18, Node 24.19.0 and npm 11.17.0; optional ULog,
+OpenCV and Pillow decoders were present, and Gazebo `gz` reported 8.16.0.
+`python3 scripts/preflight.py --fixture fixtures/preflight-synthetic.json`
+passed in fixture mode. `npm ci --ignore-scripts --no-audit --no-fund
+--cache /tmp/aerotrace-at199-npm` installed the lockfile, and `npm run build`
+completed with zero public asset provenance findings. This verifies a local
+static synthetic build only.
+
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_setup_recipe`
+passed both setup-recipe tests. The documented Python discovery command,
+`python3 -m unittest discover -s tests -v`, was not rerun in this bounded
+reconciliation; previous full-suite evidence is preserved below. The
+supported macOS 15 PX4/Gazebo recipe was not run on this macOS 27.3.1 host.
+No SITL launch, live camera/telemetry, browser rendering, synchronized recorded
+replay, controlled perturbation, or physical flight was validated. The current
+build result therefore leaves PRD section 35 acceptance gates open.
+
 ## Local diagnostics (AT-187)
 
 From the repository root, run `python3 scripts/diagnose_install.py` before

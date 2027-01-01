@@ -6,6 +6,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SetupRecipeTests(unittest.TestCase):
+    def test_readme_setup_matches_documented_local_evidence_boundary(self):
+        readme = (ROOT / "README.md").read_text()
+        evidence = (ROOT / "docs/clean-installation.md").read_text()
+        self.assertIn("Python 3.10.18", readme)
+        self.assertIn("Python 3.11", readme)
+        self.assertIn("`npm ci`", readme)
+        self.assertIn("`npm run build`", readme)
+        self.assertIn("static synthetic build only", evidence)
+        self.assertIn("No SITL launch", evidence)
+
     def test_clean_host_recipe_preinstalls_px4_sim_before_upstream_helper(self):
         recipe = (ROOT / "docs/compatibility.md").read_text()
         self.assertLess(recipe.index("brew install px4-sim"), recipe.index("./Tools/setup/macos.sh --sim-tools"))

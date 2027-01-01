@@ -1,5 +1,24 @@
 # First-release readiness (AT-100)
 
+## Setup and README reconciliation (AT-199, partial; 2027-01-01)
+
+Aligned README setup wording with the separate Python 3.10.18 PX4
+compatibility profile and Python 3.11 fast-unit CI profile, and documented the
+local `npm ci` / `npm run build` / static-server path as synthetic workstation
+setup. At 2027-01-01 22:49 UTC, `python3 scripts/diagnose_install.py` passed
+for Python 3.10.18, Node 24.19.0 and npm 11.17.0; the synthetic preflight
+fixture passed; `npm ci --ignore-scripts --no-audit --no-fund --cache
+/tmp/aerotrace-at199-npm` succeeded; `npm run build` passed with zero asset
+provenance findings; and `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v
+tests.test_setup_recipe` passed both tests. Details are in
+[clean-installation evidence](clean-installation.md#current-checkout-reconciliation-at-199-2027-01-01).
+
+This was not a supported macOS 15 PX4/Gazebo setup or live launch. It did not
+verify browser rendering, live sensor/policy delivery, synchronized recorded
+replay, a controlled perturbation, hosted deployment, or physical behavior.
+The PRD section 35 P0 gates remain open; local synthetic build success is not
+release acceptance.
+
 ## CI acceptance repair (REPAIR-CI-ACCEPT; 2027-01-01)
 
 Validated the current workflow locally with Node `v24.19.0` / npm `11.17.0`

@@ -86,9 +86,12 @@ See the [release readiness report](docs/release-readiness.md) for the P0 accepta
 
 ## Development
 
-The declared compatibility-profile interpreter is Python 3.10.18. The current
-repository code and tests use only its standard library; PX4 and native setup
-Python packages have a hash-locked resolution for this profile; Homebrew-native dependencies remain unlocked. See [setup limits and evidence](docs/compatibility.md#lock-and-platform-limits).
+The declared PX4 compatibility-profile interpreter is Python 3.10.18. The
+separate fast-unit CI profile uses Python 3.11 and is documented in the
+[fast-unit setup](docs/fast-unit-check.md). Current repository checks use the
+Python standard library; PX4 Python setup packages have a hash-locked
+resolution for the compatibility profile, while Homebrew-native dependencies
+remain unlocked. See [setup limits and evidence](docs/compatibility.md#lock-and-platform-limits).
 From a fresh checkout, run `python3 scripts/diagnose_install.py` to report the
 Python, Node, npm, optional decoder, and native-tool versions before installing
 anything. It does not change system settings; missing decoder or native tools
@@ -96,6 +99,12 @@ are reported as optional for the synthetic browser workflow.
 Run the standard-library checks with `python3 -m unittest discover -s tests -v`.
 Run `python3 scripts/preflight.py --px4-dir /path/to/PX4-Autopilot` for local
 compatibility checks. Fixture mode is synthetic and never counts as live proof.
+For the static synthetic workstation, install the locked Node dependencies with
+`npm ci`, build with `npm run build`, then serve the repository root with
+`python3 -m http.server 8000` and open `http://localhost:8000/web/`. The build
+and browser fixture do not demonstrate a live simulator, policy input,
+recorded-run replay, or physical flight; see the [clean-install evidence](docs/clean-installation.md)
+and [release readiness](docs/release-readiness.md).
 
 ## License
 
