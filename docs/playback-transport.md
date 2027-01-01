@@ -18,3 +18,9 @@ This is a synthetic fixture, not a recording player or live simulation. The curs
 - `node tests/browser/playback.mjs` and `node tests/browser/panel-controls.cjs`: passed.
 - `node tests/browser/workstation.cjs`: could not launch because the Playwright Chromium executable is absent. Rendered plot, responsive layout and native keyboard behavior remain unverified; install the matching browser and rerun.
 - Next: connect timestamped recorded telemetry and events, define sample freshness from their contract, and synchronize the remaining views before claiming replay acceptance.
+
+## Failure bookmarks
+
+The synthetic timeline includes separately labeled timeout (3 s), tracking loss (4 s), and modeled collision (7 s) bookmarks, expressed in milliseconds relative to the fixture's simulation-time origin. These are hand-authored examples, not detected events or flight evidence. Selecting a bookmark seeks the shared cursor to its exact event time, independently of telemetry availability; the selected readout reports missing telemetry without substituting a neighboring sample. Markers and buttons retain distinct entries even if event times coincide. Native button behavior is defined by the [HTML button specification](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element).
+
+Evidence, 2027-01-01 11:47 UTC: `node tests/browser/timeline.mjs`, `node tests/browser/playback.mjs`, and `node tests/browser/panel-controls.cjs` passed. The timeline test selects each failure bookmark with missing telemetry and verifies its timestamp and label. This fixture is not connected to recorded events or an actual simulator; recorded event ingestion, synchronized replay, and rendered browser verification remain future work.
