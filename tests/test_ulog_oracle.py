@@ -42,6 +42,11 @@ class PinnedLogOracleTests(unittest.TestCase):
         for src, dst in zip(source_sets, imported['instances']):
             self.assertEqual(int(dst['instance']), int(src.multi_id))
             data = src.data
+            reset_fields = ('delta_xy', 'delta_z', 'delta_vxy', 'delta_vz', 'delta_heading',
+                            'xy_reset_counter', 'z_reset_counter', 'vxy_reset_counter',
+                            'vz_reset_counter', 'heading_reset_counter')
+            self.assertEqual(dst['reset_delta_fields'], [k for k in reset_fields[:5] if k in data])
+            self.assertEqual(dst['reset_counter_fields'], [k for k in reset_fields[5:] if k in data])
             samples = dst['samples']
             count = len(data['timestamp'])
             self.assertEqual(len(samples), count)
@@ -53,6 +58,11 @@ class PinnedLogOracleTests(unittest.TestCase):
             indices = sorted(set((0, count // 2, count - 1))) if count else []
             for index in indices:
                 sample = samples[index]
+                for key in reset_fields:
+                    if key in data:
+                        group = 'reset_deltas' if key.startswith('delta_') else 'reset_counters'
+                        expected_reset = float(data[key][index]) if key.startswith('delta_') else int(data[key][index])
+                        self.assertEqual(sample[group][key], expected_reset)
                 for output, fields, validities in (
                     ('position_ned_m', ('x', 'y', 'z'), ('xy_valid', 'xy_valid', 'z_valid')),
                     ('velocity_ned_m_s', ('vx', 'vy', 'vz'), ('v_xy_valid', 'v_xy_valid', 'v_z_valid')),
@@ -84,6 +94,12 @@ class PinnedLogOracleTests(unittest.TestCase):
             'topic': 'vehicle_local_position',
             'instances': len(source_sets),
             'samples': total,
+            'reset_fields_present': sorted({
+                key for src in source_sets for key in src.data
+                if key in ('delta_xy', 'delta_z', 'delta_vxy', 'delta_vz', 'delta_heading',
+                           'xy_reset_counter', 'z_reset_counter', 'vxy_reset_counter',
+                           'vz_reset_counter', 'heading_reset_counter')
+            }),
             'selected_checks': selected,
             'interpretation': 'PX4 estimator outputs; source estimates, not independent ground truth',
         }

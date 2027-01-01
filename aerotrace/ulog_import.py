@@ -3,6 +3,22 @@ import math
 import struct
 
 
+RESET_DELTAS = ('delta_xy', 'delta_z', 'delta_vxy', 'delta_vz', 'delta_heading')
+RESET_COUNTERS = ('xy_reset_counter', 'z_reset_counter', 'vxy_reset_counter',
+                  'vz_reset_counter', 'heading_reset_counter')
+
+
+def _reset_values(data, index):
+    """Return only reset fields actually present in this decoded topic."""
+    deltas = {}
+    for key in RESET_DELTAS:
+        if key in data:
+            value = float(data[key][index])
+            deltas[key] = value if math.isfinite(value) else None
+    counters = {key: int(data[key][index]) for key in RESET_COUNTERS if key in data}
+    return deltas, counters
+
+
 class ULogImportError(ValueError):
     """The input cannot be safely interpreted as a supported ULog."""
 
@@ -44,16 +60,27 @@ def import_ulog(path):
             data = dataset.data
             required = ('timestamp', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'xy_valid', 'z_valid', 'v_xy_valid', 'v_z_valid')
             missing = [key for key in required if key not in data]
-            instance = {'instance': int(dataset.multi_id), 'missing_fields': missing, 'samples': []}
+            instance = {'instance': int(dataset.multi_id), 'missing_fields': missing,
+                        'reset_delta_fields': [key for key in RESET_DELTAS if key in data],
+                        'reset_counter_fields': [key for key in RESET_COUNTERS if key in data],
+                        'samples': []}
             result['instances'].append(instance)
             if 'timestamp' not in data:
                 result['warnings'].append('instance %s missing timestamp; samples unavailable' % dataset.multi_id)
                 continue
             count = len(data['timestamp'])
-            if any(len(data[key]) != count for key in required if key in data):
+            checked_fields = required + RESET_DELTAS + RESET_COUNTERS
+            if any(len(data[key]) != count for key in checked_fields if key in data):
                 raise ULogImportError('inconsistent field lengths')
             for i in range(count):
                 sample = {'timestamp_us': int(data['timestamp'][i]), 'position_ned_m': [], 'velocity_ned_m_s': [], 'unavailable': []}
+                deltas, counters = _reset_values(data, i)
+                # Missing topic fields remain absent (and are enumerated on the
+                # instance); present fields are retained at every timestamp.
+                if deltas:
+                    sample['reset_deltas'] = deltas
+                if counters:
+                    sample['reset_counters'] = counters
                 for dest, fields in (('position_ned_m', (('x','xy_valid'),('y','xy_valid'),('z','z_valid'))),
                                      ('velocity_ned_m_s', (('vx','v_xy_valid'),('vy','v_xy_valid'),('vz','v_z_valid')))):
                     for field, valid in fields:
