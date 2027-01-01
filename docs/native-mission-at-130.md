@@ -116,3 +116,62 @@ gate. All ten P0 gates remain open as recorded in the [release readiness
 trace](release-readiness.md#p0-acceptance-trace); in particular, it does not
 produce evidence for a policy mission (P0-04), a native capture/manifest
 (P0-05), or a recorded browser replay (P0-06).
+
+## REPAIR-NATIVE-HOST calibration gate (2027-01-01)
+
+The prepared operations environment is present at the configured native root:
+PX4 is the exact `v1.16.0` tag, `build/px4_sitl_default/bin/px4` exists, and
+the operations README records a prior read-only Gazebo camera and PX4 telemetry
+smoke. Those observations include a camera simulation timestamp and
+`LOCAL_POSITION_NED`; they do not establish an aligned clock or a world/body
+transform. The README also records that the host falls outside the supported
+macOS 15 qualification profile and that its build used local compatibility
+workarounds.
+
+No native calibration JSON was found in the supplied operations native
+directory or this checkout. The available detector calibration and synthetic
+camera calibration are unrelated fixture data. The available run manifest
+example is explicitly synthetic. Neither is used here. The mission runner
+validates calibration before starting SITL and requires a version 1
+calibration that names the camera source clock, an evidenced integer offset in
+nanoseconds, and a validated `body_frd` to `local_ned` transform with named
+origins, rotation and translation in metres. The available smoke evidence
+does not establish the offset or transform. Accordingly the simulated mission
+was not launched: using an identity transform, an inferred offset, or the
+fixture manifest would violate the acceptance contract. No native ACK,
+Offboard observation, setpoint, takeoff, hold, landing, disarm, mission bundle
+or replay is claimed.
+
+Once an evidence-backed calibration and a host run manifest with the actual
+PX4/Gazebo, scene and policy metadata are available, use this bounded command:
+
+```sh
+export AEROTRACE_NATIVE_ROOT="/path/to/AeroTrace-ops/native"
+export AEROTRACE_ROOT="/path/to/REPAIR-NATIVE-HOST"
+export PX4_DIR="$AEROTRACE_NATIVE_ROOT/PX4-Autopilot"
+export AEROTRACE_CALIBRATION="/path/to/measured-native-calibration-v1.json"
+export AEROTRACE_MANIFEST="/path/to/validated-native-run-manifest.json"
+export AEROTRACE_OUTPUT="$AEROTRACE_ROOT/runs/native"
+export AEROTRACE_CAMERA_TOPIC="/world/default/model/x500_mono_cam_0/link/camera_link/sensor/imager/image"
+source "$AEROTRACE_NATIVE_ROOT/venv/bin/activate"
+export CMAKE_PREFIX_PATH=/opt/homebrew/opt/qt@5
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$AEROTRACE_ROOT" python3 \
+  "$AEROTRACE_ROOT/scripts/run_native_mission.py" \
+  --px4-dir "$PX4_DIR" --calibration "$AEROTRACE_CALIBRATION" \
+  --manifest "$AEROTRACE_MANIFEST" --output-root "$AEROTRACE_OUTPUT" \
+  --camera-topic "$AEROTRACE_CAMERA_TOPIC" --dialect common \
+  --simulation-only --mission-phase hold --readiness-timeout 30 \
+  --stale-after 1 --takeoff-height-m 0.6 --middle-duration 2
+```
+
+For acceptance, retain the private raw bundle and verify durable mission
+evidence with matching command ACKs and observed Offboard mode, fresh camera
+and `LOCAL_POSITION_NED` samples, periodic setpoint sends, decisions linked to
+recorded camera sample IDs, and observed takeoff/hold/landing/disarm. Verify
+the closed manifest, replay that same captured run from its artifacts, and
+confirm cleanup of only the invocation's owned SITL/Gazebo processes. A
+read-only smoke or deterministic test does not establish these observations.
+
+**Blocker:** measured clock/frame calibration and a non-synthetic native run
+manifest are absent. Native mission acceptance and replay remain pending; no
+mission command above was run in this attempt.
