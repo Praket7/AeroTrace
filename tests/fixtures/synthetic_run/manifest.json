@@ -24,7 +24,11 @@
     "name": "none; hand-authored outcome",
     "version": "not applicable"
   },
-  "provenance": "Hand-authored synthetic data; not a recording of a simulator or physical flight.",
+  "provenance": {
+    "sources": [{"id": "hand-authored-synthetic-fixture", "version": "1"}],
+    "configuration": {"evidence_kind": "synthetic fixture; no simulator or physical flight"},
+    "files": {}
+  },
   "run_id": "synthetic-fixture-001",
   "scene": {
     "rendering_settings": "none; hand-authored bytes",
