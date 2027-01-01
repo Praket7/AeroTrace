@@ -20,7 +20,7 @@ class CameraAdapterTest(unittest.TestCase):
         frame = parse(FIXTURE['message'])
         self.assertEqual((frame.encoding, frame.data, frame.source_time_ns), ('rgb8', bytes(range(6)), 12000000345))
         self.assertEqual(frame.provenance, 'synthetic_fixture')
-        self.assertEqual(frame.source_clock, 'gazebo_header_unverified')
+        self.assertEqual(frame.source_clock, 'gazebo_sim_time_ns')
         self.assertEqual(frame.frame_id, '/fixture/camera/image@12000000345')
         self.assertIsNone(frame.coordinate_frame_id)
 

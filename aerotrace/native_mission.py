@@ -1,6 +1,7 @@
 """Safety and evidence primitives for a locally owned PX4 SITL mission."""
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -413,11 +414,12 @@ class NativeCalibration:
     offset_ns: int
     transform: object
     source_sha256: str
+    slope: float = 1.0
 
     def map_time(self, source_clock, source_ns):
         if source_clock != self.source_clock or type(source_ns) is not int:
             raise ValueError('source clock does not match declared calibration')
-        mapped = source_ns + self.offset_ns
+        mapped = round(self.slope * source_ns + self.offset_ns)
         if mapped < 0:
             raise ValueError('clock calibration maps to a negative simulation time')
         return mapped
@@ -445,8 +447,11 @@ def load_calibration(path):
     frame = FrameTransform('body_frd', 'local_ned', transform['source_origin'],
                            transform['target_origin'], transform['rotation'],
                            transform['translation_m'])
+    slope = clock.get('slope', 1.0)
+    if isinstance(slope, bool) or not isinstance(slope, (int, float)) or not math.isfinite(slope) or slope <= 0:
+        raise ValueError('clock.slope must be a finite positive number')
     return NativeCalibration(clock['source_clock'], clock['offset_ns'], frame,
-                             hashlib.sha256(raw).hexdigest())
+                             hashlib.sha256(raw).hexdigest(), float(slope))
 
 
 class OwnedSITL:

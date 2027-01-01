@@ -84,7 +84,7 @@ def parse_image(message, *, topic, arrival_utc, provenance):
             frame_id = values[0]
     stamp_ns = sec * 1_000_000_000 + nsec
     return CameraFrame(topic, width, height, step, encoding, raw, stamp_ns,
-                       'gazebo_header_unverified', arrival_utc, provenance,
+                       'gazebo_sim_time_ns', arrival_utc, provenance,
                        f'{topic}@{stamp_ns}', frame_id)
 
 

@@ -15,6 +15,22 @@ no live camera or telemetry messages have been proven. See
 and replay integration are not yet delivered. Reference images
 are generated concepts and contain illustrative data.
 
+### Private native observation capture
+
+On a supported host with the pinned PX4 checkout, capture read-only raw
+Gazebo camera/world-clock and PX4 quaternion/position samples with:
+
+```sh
+PYTHONPATH=. python3 scripts/capture_native_observation.py \
+  --px4-dir /path/to/PX4-Autopilot \
+  --output /path/to/private/native-observation.json
+```
+
+The command starts one uniquely partitioned `gz_x500_mono_cam` SITL process,
+stops its process group on exit, refuses to overwrite evidence, and sends no
+flight commands. The capture has not been run in this work block; native host
+capture remains unverified. See [native calibration preparation](docs/native-preparation.md).
+
 A local [PX4/Gazebo process supervisor](docs/compatibility.md#launch-and-smoke-evidence) now wraps the pinned camera SITL command with startup-window monitoring, combined logs, process-group cleanup, and optional loopback UDP conflict probes. Its behavior is tested with fake child processes; native launch remains unverified.
 
 The [Gazebo topic discovery tool](docs/gazebo-topic-discovery.md) inspects runtime topic names and publisher types and offers an explicit one-message camera/odometry probe. Tests use mocked CLI responses; this checkout had no live Gazebo topics to validate.

@@ -1,10 +1,10 @@
 # Native calibration preparation
 
 `scripts/prepare_native_calibration.py` validates a raw evidence record and
-writes a version 1 snapshot for the read-only native setup. It does not launch
-SITL, collect evidence itself, make a run manifest, or send flight commands.
-That capture/manifest integration remains the next required increment. Do not
-use a hand-authored fixture as native evidence.
+writes a version 1 snapshot. `scripts/capture_native_observation.py` owns a
+local SITL process, subscribes to Gazebo and loopback MAVLink, and writes raw
+evidence. It does not send flight commands or make a run manifest. Do not use
+a hand-authored fixture as native evidence.
 
 The evidence file must come from a locally owned `make px4_sitl gz_x500_mono_cam`
 session with its unique `GZ_PARTITION`, retained stdin pipe and process-group
