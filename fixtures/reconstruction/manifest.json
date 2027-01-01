@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic hand-authored square, not a captured reconstruction",
+  "permitted": true,
+  "capture_authorization": "No imagery captured; original hand-authored fixture by AeroTrace contributors.",
+  "redistributable": true,
+  "redistribution_permission": "Original fixture distributed under repository MIT license.",
+  "license": "MIT",
+  "source_url": "https://opensource.org/license/mit",
+  "camera_calibration": "Not applicable: no camera or images; synthetic declarations only.",
+  "reconstruction_version": "Hand-authored fixture v1; no reconstruction software",
+  "privacy_review": "No real site, people, plates, or private details represented.",
+  "collision_geometry": "None; fixture is not used for collisions.",
+  "held_out_review": "Not performed; no captured imagery exists.",
+  "asset": {"path": "geometry.json", "sha256": "babefc72dad9e39c269b77fb106f9e20a220f7e28e3bc6f2727f66fdf4d854a9"},
+  "frame": {"name": "fixture local", "axes": "right-handed X east, Y north, Z up", "origin": "first square vertex", "units": "m"},
+  "scale": {"reference": "Synthetic independently specified unit edge; not a physical measurement", "independent_of_reconstruction": true, "reference_distance_m": 1.0, "reconstructed_distance_m": 1.0, "max_relative_error": 0.01, "uncertainty": "Synthetic exact values; no physical uncertainty assessed"},
+  "coverage": {"view_envelope": "Synthetic top-facing view of the unit square only", "method": "Hand-declared test counts, not measured image overlap", "minimum_views_per_cell": 2, "cells": [{"id": "square", "views": 2}]}
+}
