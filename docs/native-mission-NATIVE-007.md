@@ -182,6 +182,37 @@ ACK rejection/unrelated ACK handling, mode timeout and reporting, stale and
 unmapped policy input, dropped sends, and cleanup. These are protocol-shape
 tests, not evidence of delivery to a live PX4 process.
 
+## REPAIR-NATIVE-FINAL attempt (2027-01-01 22:31 UTC)
+
+The prepared host directory and venv were accessible. With
+`AEROTRACE_NATIVE_ROOT` set to that external directory, ran
+`source "$AEROTRACE_NATIVE_ROOT/venv/bin/activate" &&
+python3 scripts/preflight.py --px4-dir
+"$AEROTRACE_NATIVE_ROOT/PX4-Autopilot" --live`.
+Python 3.10.18, Ninja 1.13.2, Gazebo Harmonic 8.16.0, PX4 v1.16.0 at
+`6ea3539157ca358c70a515878b77077af7d4611d`, and the camera SITL target passed.
+The preflight still rejected Darwin 27.3.1 arm64 against the documented
+macOS 15 Sequoia profile and found the recursive submodule
+`Tools/simulation/flightgear/flightgear_bridge` missing/changed. It reported
+that live topics must be supplied. A direct `gz topic -l` returned no topics.
+
+No observation or mission process was started: there was no active simulator
+from which to capture camera frames or telemetry. Consequently this attempt
+produced no native clock pairs or calibration, no observed-input policy
+actions, no command ACK or Offboard state, no takeoff/hold/landing/disarm
+evidence, and no native run manifest or browser replay. Prior read-only stream
+capture remains separate evidence and cannot fill those gaps. No PX4 source,
+submodule, or host configuration was changed, and there was no owned process
+to clean up.
+
+Hosted Checks run `53209728585` for current HEAD
+`b452c08df1ea8059ebf5d3bd5255208770d15a8b` completed successfully, including
+the Python suite, web tests, and scene determinism jobs on Ubuntu and macOS.
+The workflow's `native-integration`, `real-data`, and `browser` jobs were
+skipped, so this is not hosted native-mission evidence. The checkout remains
+at that commit; this documentation-only attempt was not committed, per task
+instruction.
+
 ## References
 
 - [PX4 v1.16.0 macOS setup](https://docs.px4.io/v1.16/en/dev_setup/dev_env_mac)
