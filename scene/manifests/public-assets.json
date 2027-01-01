@@ -294,7 +294,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "4ac203b7ee5d6f12339df9a36454beb21f78c84039ca9aec619220ed07c37255"
+      "sha256": "c308387647dd01f8b64836be7dd62f3af3deaa55a5b352a73cdb4697265bea4b"
     },
     {
       "path": "web/investigation.mjs",

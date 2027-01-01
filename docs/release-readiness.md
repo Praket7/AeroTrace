@@ -784,3 +784,7 @@ sequence was obtained, hashed or evaluated. Therefore trajectory residuals and
 mission outcome/coverage metrics remain unavailable. The existing mission
 evaluator's 3 passing focused tests still cover only synthetic contract data.
 See [held-out mission evaluation](policy-mission-evaluation.md#independent-real-reference-source-assessment-at-194).
+
+## Failed mission inspection usability evaluation (AT-197, 2027-01-01)
+
+Added an explicit evidence-boundary note beside synthetic failure bookmarks and a Playwright task path for selecting the 4.000 s synthetic tracking-loss bookmark, checking its time and confirming the missing telemetry sample. `node tests/browser/timeline.mjs` passed. The public asset build passed with 0 provenance issues. The Playwright browser walkthrough was attempted after installing Chromium into temporary storage, but Chromium could not launch in this restricted macOS process environment (`bootstrap_check_in ... Permission denied (1100)`). No real failed-mission recording was available; this finding applies only to the synthetic fixture. See [AT-197 usability evaluation](usability-evaluation-at-197.md).

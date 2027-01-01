@@ -34,6 +34,12 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'networkidle'});
     await page.waitForFunction(() => document.querySelector('#studio-scene-status').textContent.includes('synthetic preview'));
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
+    // Usability task: inspect a failed mission bookmark and determine what
+    // evidence is available at that time without mistaking it for a detection.
+    assert.match(await page.locator('.timeline-track').innerText(), /illustrative labels only.*not detected outcomes.*no linked cause or run data/i);
+    await page.locator('#failure-bookmarks button').filter({hasText: 'Synthetic tracking loss'}).click();
+    assert.match(await page.locator('#playback-time').innerText(), /4\.00 \/ 10\.00 s/);
+    assert.match(await page.locator('#timeline-selected').innerText(), /No telemetry sample at cursor.*Synthetic tracking loss/);
     await page.locator('[data-studio-nav="logs"]').first().click();
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
     assert.equal(await page.locator('#playback-status').innerText(), 'Paused synthetic fixture');
