@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { observerPixelRatio } from '../../web/observer-quality.mjs';
+import { MATERIAL_PRESETS, observerPixelRatio } from '../../web/observer-quality.mjs';
+assert.deepEqual(MATERIAL_PRESETS, {low: {textureSize: 32, shadowSize: 0}, standard: {textureSize: 64, shadowSize: 512}, high: {textureSize: 128, shadowSize: 1024}});
+assert.equal(observerPixelRatio('high', 3), 2);
 assert.equal(observerPixelRatio('low', 2), 1);
 assert.equal(observerPixelRatio('standard', 3), 2);
 assert.equal(observerPixelRatio('standard', 1.5), 1.5);

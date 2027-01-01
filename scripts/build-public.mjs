@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 
 // Keep the source URL layout so the same static files work below any URL prefix.
 const files = [
+  'scene/material-swatches/concrete-base-color.png',
   'fixtures/policy-camera-delivered.json',
   'fixtures/telemetry-inspector-synthetic.json',
   'tests/fixtures/synthetic_run/telemetry.jsonl',

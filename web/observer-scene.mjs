@@ -33,5 +33,5 @@ export function buildObserverScene(description, pose) {
   const sun = new THREE.DirectionalLight(0xffffff, description.lighting.observer.sun_intensity);
   sun.position.fromArray(description.lighting.direction_world_enu).multiplyScalar(-25);
   scene.add(sun);
-  return {scene, vehicle};
+  return {scene, vehicle, sun};
 }

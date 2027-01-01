@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildObserverScene } from './observer-scene.mjs';
-import { observerPixelRatio } from './observer-quality.mjs';
+import { MATERIAL_PRESETS, observerPixelRatio } from './observer-quality.mjs';
 
 const host = document.getElementById('observer-host');
 const message = document.getElementById('observer-message');
@@ -12,12 +12,39 @@ try {
   if (!sceneResponse.ok || !poseResponse.ok) throw new Error('Scene or fixture could not be loaded');
   const description = await sceneResponse.json();
   const pose = JSON.parse((await poseResponse.text()).split('\n')[0]);
-  const {scene, vehicle} = buildObserverScene(description, pose);
+  const {scene, vehicle, sun} = buildObserverScene(description, pose);
   const renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.toneMappingExposure = description.lighting.observer.exposure;
   const quality = document.getElementById('observer-quality');
+  // Original study map, deliberately limited to the courtyard surface.
+  const image = new Image();
+  image.src = '../scene/material-swatches/concrete-base-color.png';
+  await image.decode();
+  const courtyard = scene.getObjectByName('courtyard');
+  let texture;
+  try {
+    const saved = localStorage.getItem('aerotrace-observer-material-preset');
+    if (Object.hasOwn(MATERIAL_PRESETS, saved)) quality.value = saved;
+  } catch {}
+  sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
+  sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
+  sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 150;
+  scene.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; } });
   function applyQuality() {
+    const settings = MATERIAL_PRESETS[quality.value];
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = settings.textureSize;
+    canvas.getContext('2d').drawImage(image, 0, 0, settings.textureSize, settings.textureSize);
+    if (texture) texture.dispose();
+    texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    courtyard.material.map = texture; courtyard.material.needsUpdate = true;
+    renderer.shadowMap.enabled = settings.shadowSize > 0;
+    sun.castShadow = settings.shadowSize > 0;
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    if (settings.shadowSize) sun.shadow.mapSize.set(settings.shadowSize, settings.shadowSize);
+    try { localStorage.setItem('aerotrace-observer-material-preset', quality.value); } catch {}
     renderer.setPixelRatio(observerPixelRatio(quality.value, window.devicePixelRatio));
     render();
   }
@@ -64,7 +91,43 @@ try {
     }
     render();
   });
-  quality.addEventListener('change', applyQuality);
+  const benchmark = document.getElementById('observer-benchmark');
+  const cost = document.getElementById('observer-cost');
+  quality.addEventListener('change', () => {
+    applyQuality();
+    cost.textContent = 'Frame cost not measured for this selection';
+  });
+  benchmark.addEventListener('click', async () => {
+    benchmark.disabled = true;
+    quality.disabled = true;
+    cost.textContent = 'Measuring observer frames…';
+    try {
+      // finish includes completion of queued GPU work; this is a stalled wall time,
+      // not normal interactive frame rate or a GPU-only timer.
+      const gl = renderer.getContext();
+      const samples = [];
+      for (let i = 0; i < 35; i++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        gl.finish();
+        const start = performance.now();
+        render();
+        gl.finish();
+        if (i >= 5) samples.push(performance.now() - start);
+      }
+      samples.sort((a, b) => a - b);
+      const result = {preset: quality.value, settings: MATERIAL_PRESETS[quality.value],
+        timestamp_utc: new Date().toISOString(), viewport_css_px: [host.clientWidth, host.clientHeight],
+        pixel_ratio: renderer.getPixelRatio(), sample_count: samples.length,
+        median_ms: samples[Math.floor(samples.length / 2)], p95_ms: samples[Math.ceil(samples.length * .95) - 1]};
+      try { localStorage.setItem('aerotrace-observer-frame-cost', JSON.stringify(result)); } catch {}
+      cost.textContent = `${result.preset}: median ${result.median_ms.toFixed(2)} ms, p95 ${result.p95_ms.toFixed(2)} ms (30 stalled frames)`;
+    } catch (error) {
+      cost.textContent = `Frame cost unavailable: ${error.message}`;
+    } finally {
+      benchmark.disabled = false;
+      quality.disabled = false;
+    }
+  });
   controls.addEventListener('change', render);
   new ResizeObserver(render).observe(host);
   applyQuality();
