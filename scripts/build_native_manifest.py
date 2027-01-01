@@ -79,7 +79,18 @@ def build_manifest(*, scene_path, calibration_path, policy_path, px4_version,
         'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z'),
         'native_evidence': {'calibration_sha256': sha256(calibration_path),
                             'raw_observation_sha256': digest,
-                            'calibration_path': calibration_path.name},
+                            'calibration_path': calibration_path.name,
+                            'policy_sha256': sha256(policy_path)},
+        'provenance': {
+            'sources': [{'id': 'scene', 'version': measured(scene_revision, 'scene_revision')},
+                        {'id': 'calibration', 'version': 'schema-1'},
+                        {'id': 'policy', 'version': measured(policy.get('version', ''), 'policy.version')}],
+            'configuration': {'scene_sha256': sha256(scene_path),
+                              'calibration_sha256': sha256(calibration_path),
+                              'policy_sha256': sha256(policy_path),
+                              'raw_observation_sha256': digest,
+                              'seed': seed, 'rendering_settings': rendering_settings},
+            'files': {}},
     }
     validate_manifest(manifest)
     return manifest

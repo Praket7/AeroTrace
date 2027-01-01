@@ -78,6 +78,12 @@ documentation](https://docs.px4.io/v1.16/en/sim_gazebo_gz/) and the [PX4 v1.16
 simulation port table](https://docs.px4.io/v1.16/en/simulation/). No remote or
 physical endpoint is supported.
 
+Before starting the periodic setpoint sender, the mission launcher now waits
+for a MAVLink `HEARTBEAT` from the pinned vehicle (system 1, component 1,
+autopilot PX4). A bounded timeout prevents the UDP `send()` call from being
+treated as proof of a receiver. PX4 documents Offboard's setpoint stream and
+mode requirements in its [v1.16 Offboard guide](https://docs.px4.io/v1.16/en/flight_modes_fw/offboard).
+
 ## Focused verification
 
 Focused verification: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3

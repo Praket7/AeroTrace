@@ -129,6 +129,30 @@ class MissionLauncherTests(unittest.TestCase):
             self.assertEqual(launcher.transition(MissionEvent.TARGET_ACQUIRED), MissionState.APPROACH)
         self.assertTrue(transport.closed)
 
+    def test_wait_valid_heartbeat_rejects_wrong_source_and_autopilot(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        packets = []
+        for system, component, autopilot in ((2, 1, mavlink.MAV_AUTOPILOT_PX4),
+                                             (1, 2, mavlink.MAV_AUTOPILOT_PX4),
+                                             (1, 1, mavlink.MAV_AUTOPILOT_INVALID),
+                                             (1, 1, mavlink.MAV_AUTOPILOT_PX4)):
+            encoder = mavlink.MAVLink(None, srcSystem=system, srcComponent=component)
+            packets.append(mavlink.MAVLink_heartbeat_message(
+                mavlink.MAV_TYPE_QUADROTOR, autopilot, 0, 0, mavlink.MAV_STATE_ACTIVE, 3).pack(encoder))
+        transport = self.FakeTransport(packets)
+        with MissionLauncher(transport) as launcher:
+            self.assertEqual(launcher.wait_valid_heartbeat(timeout=1), 'px4_heartbeat_valid')
+            self.assertEqual(transport.sent, [])
+
+    def test_heartbeat_timeout_occurs_before_any_setpoint_send(self):
+        from aerotrace.sitl_control import MissionLauncher
+        transport = self.FakeTransport()
+        with MissionLauncher(transport, ack_timeout=.01) as launcher:
+            with self.assertRaisesRegex(TimeoutError, 'PX4 heartbeat'):
+                launcher.wait_valid_heartbeat(timeout=.01)
+            self.assertEqual(transport.sent, [])
+
     def test_real_loopback_control_ack_and_telemetry_use_separate_sockets(self):
         """Exercise only local UDP endpoints; no SITL or physical endpoint is used."""
         from aerotrace.sitl_control import MissionLauncher, open_control_transport
@@ -336,7 +360,10 @@ class SITLMissionRunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'transmission failed'):
             runner.update(self.setup_runner()[2], now_source_ns=120,
                           now_clock='gazebo_clock')
-        runner.close()
+        with self.assertRaisesRegex(RuntimeError, 'setpoint sender failed') as raised:
+            runner.close()
+        self.assertIsInstance(raised.exception.__cause__, OSError)
+        self.assertIn('dropped send', str(raised.exception.__cause__))
         self.assertTrue(launcher.closed)
 
 

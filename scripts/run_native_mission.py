@@ -22,6 +22,8 @@ def main(argv=None):
     parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect')
     parser.add_argument('--readiness-timeout', type=float, default=30.0, help='seconds')
     parser.add_argument('--stale-after', type=float, default=1.0, help='stream freshness threshold in seconds')
+    parser.add_argument('--heartbeat-timeout', type=float, default=10.0,
+                        help='seconds to wait for a valid PX4 heartbeat before setpoints')
     parser.add_argument('--simulation-only', action='store_true',
                         help='explicitly authorize simulated takeoff, setpoints and landing')
     parser.add_argument('--mission-phase', choices=('hold', 'waypoint', 'visual_track'), default='hold')
@@ -38,11 +40,15 @@ def main(argv=None):
         if args.simulation_only:
             result = run_native_mission(**common, simulation_opt_in=True,
                 middle_phase=args.mission_phase, takeoff_height_m=args.takeoff_height_m,
-                middle_duration_s=args.middle_duration)
+                middle_duration_s=args.middle_duration, heartbeat_timeout_s=args.heartbeat_timeout)
         else:
             result = run_native_capture(**common, readiness_timeout_s=args.readiness_timeout)
     except Exception as exc:
-        parser.exit(2, f'native capture failed: {type(exc).__name__}: {exc}\n')
+        cause = exc.__cause__
+        detail = f'{type(exc).__name__}: {exc}'
+        if cause is not None:
+            detail += f' (caused by {type(cause).__name__}: {cause})'
+        parser.exit(2, f'native capture failed: {detail}\n')
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
 

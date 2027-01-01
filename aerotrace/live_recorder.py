@@ -7,6 +7,7 @@ from queue import Full, Queue
 import threading
 
 from aerotrace.recording_lifecycle import inspect, recover_interrupted, start, stop
+from aerotrace.run_manifest import verify_run_manifest
 
 
 class LiveRecorder:
@@ -162,6 +163,11 @@ class LiveRecorder:
         self._worker.join()
         if self._error:
             raise RuntimeError('recorder writer failed') from self._error
+        if not (self.path / 'events.jsonl').is_file():
+            raise RuntimeError('recorder event artifact is missing')
+        manifest_path = self.path / 'manifest.json'
+        if json.loads(manifest_path.read_text(encoding='utf-8')).get('provenance') is not None:
+            verify_run_manifest(manifest_path)
         _write_status(self.path, {'status': 'finalizing', 'ended_utc': ended_utc,
                                   'dropped_queue_records': self.dropped})
         stop(self.path, ended_utc)

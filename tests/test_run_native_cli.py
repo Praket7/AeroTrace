@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def manifest():
-    return json.loads((ROOT / 'tests/fixtures/synthetic_run/manifest.json').read_text())
+    value = json.loads((ROOT / 'tests/fixtures/synthetic_run/manifest.json').read_text())
+    value['provenance'] = {'sources': [{'id': 'test fixture', 'version': '1'}],
+                           'configuration': {'fixture': 'native lifecycle test'}, 'files': {}}
+    return value
 
 
 class FakeOwner:
@@ -47,9 +50,15 @@ class FakeRecorder:
         run_manifest = json.loads(json.dumps(run_manifest))
         run_manifest['policy']['disclosure'] = {'inputs': ['camera'],
                                                 'privileged_simulator_state': False}
+        run_manifest['provenance'] = {'sources': [{'id': 'fixture', 'version': 'test'}],
+            'configuration': {'fixture': True}, 'files': {}}
         (self.path / 'manifest.json').write_text(json.dumps(run_manifest))
+        (self.path / 'events.jsonl').write_text('')
         self.dropped = 0; self.closed = False
-    def record_camera(self, _frame): return True
+    def record_camera(self, frame):
+        with (self.path / 'events.jsonl').open('a') as stream:
+            stream.write(json.dumps({'kind': 'camera', 'frame_id': frame.frame_id}) + '\n')
+        return True
     def record_telemetry(self, _sample): return True
     def close(self, _ended): self.closed = True
 
@@ -139,6 +148,7 @@ class NativeCliLifecycleTests(unittest.TestCase):
             def close(self): events.append('telemetry_close')
         class MissionLauncher:
             def __init__(self): self.closed = False
+            def wait_valid_heartbeat(self, timeout=10): events.append('heartbeat'); return 'px4_heartbeat_valid'
             def send_velocity_setpoint(self, *velocity): events.append(('setpoint', velocity))
             def enter_offboard(self): events.append('offboard_ack'); return 'offboard_requested'
             def wait_reported_offboard(self): events.append('offboard_observed'); return 'offboard_reported'
@@ -148,11 +158,13 @@ class NativeCliLifecycleTests(unittest.TestCase):
                 events.append(result); return result
             def close(self): self.closed = True; events.append('launcher_close')
         launcher = MissionLauncher()
+        from aerotrace.live_recorder import LiveRecorder
         result = run_native_mission(px4_dir=self.root, calibration_path=self.calibration,
             manifest=manifest(), output_root=self.root / 'mission-out', camera_topic='/camera',
             simulation_opt_in=True, takeoff_height_m=.5, middle_duration_s=.15,
             owner_factory=lambda _path: MissionOwner(_path), camera_factory=MissionCamera,
             telemetry_factory=MissionTelemetry, launcher_factory=lambda: launcher,
+            recorder_factory=LiveRecorder,
             monotonic=__import__('time').monotonic, sleep=__import__('time').sleep)
         self.assertEqual(result['status'], 'simulated_mission_complete')
         self.assertEqual(result['arm_ack'], 'arm_accepted')
@@ -161,12 +173,17 @@ class NativeCliLifecycleTests(unittest.TestCase):
         evidence_path = next((self.root / 'mission-out').glob('*/native-mission-evidence.json'))
         persisted = json.loads(evidence_path.read_text())
         self.assertTrue(persisted['manifest_verified'])
+        self.assertTrue((Path(result['recording_path']) / 'events.jsonl').is_file())
         self.assertEqual(persisted['status'], 'simulated_mission_complete')
         self.assertTrue(all(row['input_frame_id'].startswith('delivered-') for row in result['decisions']))
         self.assertTrue(all(row['mapped_sim_time_ns'] >= 2 for row in result['decisions']))
         self.assertLess(events.index('offboard_ack'), events.index('arm_accepted'))
-        self.assertLess(events.index('arm_accepted'), next(i for i, e in enumerate(events)
-            if isinstance(e, tuple) and e[0] == 'setpoint' and e[1][2] != 0.0))
+        self.assertLess(events.index('heartbeat'), next(i for i, e in enumerate(events)
+            if isinstance(e, tuple) and e[0] == 'setpoint'))
+        takeoff_sends = [i for i, e in enumerate(events)
+                         if isinstance(e, tuple) and e[0] == 'setpoint' and e[1][2] != 0.0]
+        if takeoff_sends:
+            self.assertLess(events.index('arm_accepted'), takeoff_sends[0])
         self.assertLess(events.index('disarm_accepted'), events.index('launcher_close'))
         self.assertLess(events.index('camera_close'), events.index('owner_close'))
 

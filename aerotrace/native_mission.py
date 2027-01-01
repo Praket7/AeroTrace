@@ -30,6 +30,12 @@ def _utc_now():
     return datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
 
 
+def _error_text(exc):
+    cause = exc.__cause__
+    text = f'{type(exc).__name__}: {exc}'
+    return text + (f'; caused by {type(cause).__name__}: {cause}' if cause is not None else '')
+
+
 def _write_durable_json(path, value):
     """Atomically replace a JSON evidence file and sync file plus directory."""
     path = Path(path)
@@ -181,6 +187,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                        mavlink_port=DEFAULT_PX4_TELEMETRY_PORT, dialect='common', takeoff_height_m=0.6,
                        takeoff_timeout_s=20.0, middle_duration_s=2.0,
                        landing_timeout_s=25.0, stale_after_s=0.5,
+                       heartbeat_timeout_s=10.0,
                        owner_factory=None, camera_factory=None, telemetry_factory=None,
                        recorder_factory=None, launcher_factory=None, monotonic=time.monotonic,
                        sleep=time.sleep, utc_now=_utc_now):
@@ -211,7 +218,8 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                         (takeoff_timeout_s, 'takeoff_timeout_s'),
                         (middle_duration_s, 'middle_duration_s'),
                         (landing_timeout_s, 'landing_timeout_s'),
-                        (stale_after_s, 'stale_after_s')):
+                        (stale_after_s, 'stale_after_s'),
+                        (heartbeat_timeout_s, 'heartbeat_timeout_s')):
         if type(value) not in (int, float) or value <= 0:
             raise ValueError(name + ' must be positive')
     owner_factory = owner_factory or OwnedSITL
@@ -234,7 +242,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
     camera = telemetry = recorder = launcher = runner = None
     evidence = {'status': 'incomplete', 'simulation_only': True, 'phases': [],
                 'observed_transitions': [],
-                'mode_ack': None, 'mode_observation': None, 'arm_ack': None,
+                'mode_ack': None, 'mode_observation': None, 'heartbeat': None, 'arm_ack': None,
                 'disarm_ack': None, 'decisions': [], 'sent_setpoints': []}
     started = utc_now()
     try:
@@ -287,6 +295,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                 max_frame_age_ns=int(stale_after_s * 1_000_000_000), max_speed_m_s=0.5)
         else:
             visual_controller = None
+        evidence['heartbeat'] = launcher.wait_valid_heartbeat(timeout=heartbeat_timeout_s)
         runner = SITLMissionRunner(launcher, visual_controller,
             clock_mapper=lambda clock, stamp: calibration.map_time(clock, stamp),
             velocity_transform=calibration.transform,
@@ -409,18 +418,18 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         active_error = sys.exc_info()[1]
         had_primary_error = active_error is not None
         if active_error is not None:
-            evidence['primary_error'] = f'{type(active_error).__name__}: {active_error}'
+            evidence['primary_error'] = _error_text(active_error)
             evidence['status'] = 'incomplete'
         cleanup_errors = []
         if runner is not None:
             try:
                 runner.close()
             except Exception as exc:
-                cleanup_errors.append(f'runner: {type(exc).__name__}: {exc}')
+                cleanup_errors.append('runner: ' + _error_text(exc))
                 try:
                     launcher.close()
                 except Exception as nested:
-                    cleanup_errors.append(f'launcher: {type(nested).__name__}: {nested}')
+                    cleanup_errors.append('launcher: ' + _error_text(nested))
             evidence['sent_setpoints'] = list(runner.sent_setpoints)
         elif launcher is not None:
             try:
@@ -437,22 +446,27 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                 telemetry.close()
             except Exception as exc:
                 cleanup_errors.append(f'telemetry: {type(exc).__name__}: {exc}')
+        recorder_closed = False
         if recorder is not None:
             try:
                 recorder.close(utc_now())
+                recorder_closed = True
             except Exception as exc:
-                cleanup_errors.append(f'recorder close: {type(exc).__name__}: {exc}')
+                cleanup_errors.append('recorder close: ' + _error_text(exc))
             run_path = Path(recorder.path)
             try:
+                if not recorder_closed:
+                    raise RuntimeError('recorder did not close successfully')
                 verify_run_manifest(run_path / 'manifest.json')
                 events_path = run_path / 'events.jsonl'
-                if events_path.is_file():
-                    recorded_frames = {row['frame_id'] for row in
-                        (json.loads(line) for line in events_path.read_text(encoding='utf-8').splitlines())
-                        if row.get('kind') == 'camera' and isinstance(row.get('frame_id'), str)}
-                    unrecorded = {row['input_frame_id'] for row in evidence['decisions']}
-                    if not unrecorded.issubset(recorded_frames):
-                        raise ValueError('mission action references a frame absent from camera recording')
+                if not events_path.is_file():
+                    raise FileNotFoundError('required events.jsonl artifact is missing')
+                recorded_frames = {row['frame_id'] for row in
+                    (json.loads(line) for line in events_path.read_text(encoding='utf-8').splitlines())
+                    if row.get('kind') == 'camera' and isinstance(row.get('frame_id'), str)}
+                unrecorded = {row['input_frame_id'] for row in evidence['decisions']}
+                if not unrecorded.issubset(recorded_frames):
+                    raise ValueError('mission action references a frame absent from camera recording')
                 evidence['manifest_verified'] = True
             except Exception as exc:
                 evidence['manifest_verified'] = False
@@ -462,6 +476,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         except Exception as exc:
             cleanup_errors.append(f'owned SITL: {type(exc).__name__}: {exc}')
         if recorder is not None:
+            evidence['recording_path'] = str(recorder.path)
             if cleanup_errors:
                 evidence['status'] = 'incomplete'
             evidence['cleanup_errors'] = cleanup_errors

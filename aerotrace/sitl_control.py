@@ -106,6 +106,33 @@ class MissionLauncher:
                 if ((packet.custom_mode >> 16) & 0xff) == 6:
                     return 'offboard_reported'
 
+    def wait_valid_heartbeat(self, timeout=10.0):
+        """Require a PX4 heartbeat from the pinned vehicle before priming setpoints."""
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        if type(timeout) not in (int, float) or not 0 < timeout <= 60:
+            raise ValueError('heartbeat timeout must be in (0, 60] seconds')
+        from pymavlink.dialects.v20 import common as mavlink
+        parser = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        parser.robust_parsing = True
+        deadline = self._clock() + timeout
+        while True:
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                raise TimeoutError('timed out waiting for PX4 heartbeat from system 1 component 1')
+            self._transport.settimeout(remaining)
+            try:
+                chunk = self._transport.recv(4096)
+            except socket.timeout as exc:
+                raise TimeoutError('timed out waiting for PX4 heartbeat from system 1 component 1') from exc
+            for byte in chunk:
+                packet = parser.parse_char(bytes((byte,)))
+                if (packet is not None and packet.get_type() == 'HEARTBEAT'
+                        and packet.get_header().srcSystem == 1
+                        and packet.get_header().srcComponent == 1
+                        and packet.autopilot == mavlink.MAV_AUTOPILOT_PX4):
+                    return 'px4_heartbeat_valid'
+
     def enter_offboard(self):
         """Request PX4 Offboard and return only after its matching accepted ACK."""
         if self._closed:
@@ -329,6 +356,7 @@ class SITLMissionRunner:
         self._thread = None
         self._target = (0.0, 0.0, 0.0)
         self._error = None
+        self._sender_error = None
         self._last_input = None
         self._last_sim_ns = None
         self._last_send = None
@@ -365,6 +393,7 @@ class SITLMissionRunner:
                                                                if self.decisions else None)})
             except Exception as exc:
                 self._error = exc
+                self._sender_error = exc
                 self._stop.set()
                 return
             self._stop.wait(self.period_s)
@@ -483,13 +512,17 @@ class SITLMissionRunner:
 
     def close(self):
         self._stop.set()
+        sender_error = self._sender_error
         if self._thread is not None:
             self._thread.join(timeout=max(1.0, self.period_s * 4))
             if self._thread.is_alive():
                 raise TimeoutError('setpoint sender did not stop')
             self._thread = None
+        sender_error = self._sender_error or sender_error
         self._zero()
         self.launcher.close()
+        if sender_error is not None:
+            raise RuntimeError('setpoint sender failed') from sender_error
 
     def __enter__(self):
         return self.start()
