@@ -38,6 +38,25 @@ try {
     label.style.left = `${(point.x + 1) * 50}%`;
     label.style.top = `${(1 - point.y) * 50}%`;
   }
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let down;
+  renderer.domElement.addEventListener('pointerdown', event => { down = [event.clientX, event.clientY]; });
+  renderer.domElement.addEventListener('pointerup', event => {
+    if (!down || Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 4) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(scene.children, false).find(item => description.objects.some(object => object.id === item.object.name));
+    if (hit) window.dispatchEvent(new CustomEvent('scene-pick', {detail: {id: hit.object.name}}));
+  });
+  window.addEventListener('scene-selection', event => {
+    for (const object of description.objects) {
+      const mesh = scene.getObjectByName(object.id);
+      mesh.material.emissive.setHex(object.id === event.detail.id ? 0x22636a : 0x000000);
+    }
+    render();
+  });
   controls.addEventListener('change', render);
   new ResizeObserver(render).observe(host);
   render();

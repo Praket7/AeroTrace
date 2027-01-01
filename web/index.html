@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="workstation.js" defer></script>
   <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+  <script type="module" src="scene-hierarchy.mjs"></script>
   <script type="module" src="observer.mjs"></script>
   <script type="module" src="policy-camera.mjs"></script>
 </head>
@@ -26,10 +27,11 @@
       <div class="panel-heading"><h2>Scene</h2><span>HIERARCHY</span></div>
       <div class="scene-content">
         <p class="section-label">WORKSPACE</p>
-        <div class="tree-selected"><span class="tree-arrow">⌄</span><span class="tree-icon">◇</span> Courtyard <span class="tree-tag">SCENE</span></div>
-        <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">□</span> Environment</div>
-        <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">◇</span> Vehicle</div>
-        <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">○</span> Policy camera</div>
+        <details open><summary>Courtyard objects</summary>
+          <p id="scene-hierarchy-status" role="status">Loading scene objects…</p>
+          <table class="scene-table"><caption>Select an object by stable ID</caption><thead><tr><th scope="col">Object ID</th></tr></thead><tbody id="scene-objects"></tbody></table>
+        </details>
+        <section class="scene-properties" aria-labelledby="scene-properties-title"><h3 id="scene-properties-title">Selected object</h3><div id="scene-properties" aria-live="polite">No object selected.</div></section>
         <div class="scene-note"><span class="note-icon">i</span><p>Canonical scene with a synthetic vehicle pose. No simulator is connected.</p></div>
       </div>
       <div class="panel-footer"><span>SCENE SOURCE</span><strong>industrial-courtyard-v1</strong></div>
