@@ -99,7 +99,9 @@ class MissionLauncher:
                 packet = parser.parse_char(bytes((byte,)))
                 if packet is None or packet.get_type() != 'HEARTBEAT':
                     continue
-                if packet.get_header().srcSystem != 1:
+                if (packet.get_header().srcSystem != 1
+                        or packet.get_header().srcComponent != 1
+                        or packet.autopilot != mavlink.MAV_AUTOPILOT_PX4):
                     continue
                 if ((packet.custom_mode >> 16) & 0xff) == 6:
                     return 'offboard_reported'
@@ -132,7 +134,8 @@ class MissionLauncher:
                 packet = parser.parse_char(bytes((byte,)))
                 if packet is None or packet.get_type() != 'COMMAND_ACK':
                     continue
-                if packet.command != command:
+                if (packet.command != command or packet.get_header().srcSystem != 1
+                        or packet.get_header().srcComponent != 1):
                     continue
                 if packet.result != mavlink.MAV_RESULT_ACCEPTED:
                     raise RuntimeError(f'PX4 rejected set-mode command: result {packet.result}')
@@ -175,6 +178,7 @@ class SetpointLifecycle:
         self._last_time = None
         self._first_send = None
         self._last_send = None
+        self._started_at = None
         self._deadline = None
         self._accepted = False
         self._offboard = False
@@ -255,3 +259,166 @@ class SetpointLifecycle:
         if self.state != 'failed':
             self.state = 'stopped'
             self.events.append((now, 'stopped'))
+
+
+class SITLMissionRunner:
+    """Bounded threaded setpoint stream with fail-closed frame provenance.
+
+    The caller supplies a clock mapper ``(clock_name, source_ns) -> sim_ns``
+    and a named FrameTransform from ``body_frd`` to ``local_ned``. Native
+    camera timestamps and PX4 timestamps are never compared directly.
+    """
+
+    def __init__(self, launcher, controller, *, clock_mapper, velocity_transform,
+                 period_s=0.05, stale_after_ns=250_000_000):
+        import threading
+        from aerotrace.frame_transform import FrameTransform
+        if not callable(clock_mapper):
+            raise ValueError('an explicit clock mapper is required')
+        if (not isinstance(velocity_transform, FrameTransform)
+                or velocity_transform.source_frame != 'body_frd'
+                or velocity_transform.target_frame != 'local_ned'):
+            raise ValueError('an explicit body_frd to local_ned transform is required')
+        if type(period_s) not in (int, float) or not 0.02 <= period_s <= 0.2:
+            raise ValueError('period_s must be between 0.02 and 0.2 seconds')
+        if type(stale_after_ns) is not int or stale_after_ns <= 0:
+            raise ValueError('stale_after_ns must be positive')
+        self.launcher, self.controller = launcher, controller
+        self.clock_mapper, self.velocity_transform = clock_mapper, velocity_transform
+        self.period_s, self.stale_after_ns = float(period_s), stale_after_ns
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._target = (0.0, 0.0, 0.0)
+        self._error = None
+        self._last_input = None
+        self._last_sim_ns = None
+        self._last_send = None
+        self.decisions = []
+
+    def start(self):
+        import threading
+        if self._thread is not None:
+            raise RuntimeError('runner already started')
+        self._thread = threading.Thread(target=self._send_loop, name='sitl-setpoints', daemon=True)
+        self._started_at = time.monotonic()
+        self._thread.start()
+        return self
+
+    def _send_loop(self):
+        import time
+        while not self._stop.is_set():
+            with self._lock:
+                target = self._target
+                last_input = self._last_input
+            if (last_input is not None and
+                    time.monotonic() - last_input > self.stale_after_ns / 1_000_000_000):
+                self._error = TimeoutError('camera or telemetry input became stale')
+                self._stop.set()
+                return
+            try:
+                self.launcher.send_velocity_setpoint(*target)
+                self._last_send = time.monotonic()
+            except Exception as exc:
+                self._error = exc
+                self._stop.set()
+                return
+            self._stop.wait(self.period_s)
+
+    def update(self, frame, *, now_source_ns, now_clock, telemetry_fresh=True):
+        """Apply one policy frame; return its ID and source-clock provenance."""
+        import time
+        if self._error is not None:
+            raise RuntimeError('setpoint transmission failed') from self._error
+        if self._thread is None or self._stop.is_set():
+            raise RuntimeError('runner is not streaming')
+        if type(telemetry_fresh) is not bool or not telemetry_fresh:
+            self._fail_closed('telemetry is stale or unavailable')
+            raise RuntimeError('telemetry is stale or unavailable')
+        frame_id = getattr(frame, 'frame_id', None)
+        source_clock = getattr(frame, 'source_clock', None)
+        stamp = getattr(frame, 'source_time_ns', None)
+        if not isinstance(frame_id, str) or not frame_id.strip():
+            self._fail_closed('camera frame ID is unavailable')
+            raise RuntimeError('camera frame ID is unavailable')
+        if not isinstance(source_clock, str) or type(stamp) is not int:
+            self._fail_closed('camera source clock metadata is unavailable')
+            raise RuntimeError('camera source clock metadata is unavailable')
+        try:
+            capture_sim_ns = self.clock_mapper(source_clock, stamp)
+            now_sim_ns = self.clock_mapper(now_clock, now_source_ns)
+        except Exception as exc:
+            self._fail_closed('camera clock mapping is unavailable')
+            raise RuntimeError('camera clock mapping is unavailable') from exc
+        if (type(capture_sim_ns) is not int or type(now_sim_ns) is not int
+                or capture_sim_ns < 0 or now_sim_ns < capture_sim_ns
+                or now_sim_ns - capture_sim_ns > self.stale_after_ns):
+            self._fail_closed('camera frame is stale or clock mapping invalid')
+            raise RuntimeError('camera frame is stale or clock mapping invalid')
+        from dataclasses import replace
+        policy_frame = replace(frame, source_time_ns=capture_sim_ns,
+                               source_clock='mapped_simulation_clock')
+        command = self.controller.update(policy_frame, now_ns=now_sim_ns)
+        vector = (command.forward_m_s, command.right_m_s, 0.0)
+        origin = self.velocity_transform.transform_point((0, 0, 0))
+        endpoint = self.velocity_transform.transform_point(vector)
+        target = tuple(endpoint[i] - origin[i] for i in range(3))
+        if command.status != 'tracking':
+            target = (0.0, 0.0, 0.0)
+        with self._lock:
+            self._target = target
+        self._last_input = time.monotonic()
+        self._last_sim_ns = now_sim_ns
+        decision = {'input_frame_id': frame_id, 'source_clock': source_clock,
+                    'source_time_ns': stamp, 'mapped_sim_time_ns': capture_sim_ns,
+                    'velocity_m_s': list(target), 'status': command.status,
+                    'reference_frame': 'local_ned'}
+        self.decisions.append(decision)
+        return decision
+
+    def activate(self):
+        """Keep the independent stream running through ACK and mode checks."""
+        import time
+        if self._thread is None:
+            raise RuntimeError('runner is not streaming')
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() - self._started_at < 1.1:
+            if self._error is not None or self._stop.is_set():
+                raise RuntimeError('setpoint stream failed before mode request') from self._error
+            if time.monotonic() >= deadline:
+                self._fail_closed('setpoint priming deadline expired')
+                raise TimeoutError('setpoint priming deadline expired')
+            time.sleep(min(self.period_s, 0.02))
+        result = self.launcher.enter_offboard()
+        if result != 'offboard_requested':
+            raise RuntimeError('mode command was not accepted')
+        mode = self.launcher.wait_reported_offboard()
+        if mode != 'offboard_reported':
+            raise RuntimeError('PX4 did not independently report Offboard')
+        return mode
+
+    def _zero(self):
+        with self._lock:
+            self._target = (0.0, 0.0, 0.0)
+
+    def _fail_closed(self, reason):
+        self._zero()
+        if self._error is None:
+            self._error = RuntimeError(reason)
+        self._stop.set()
+
+    def close(self):
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=max(1.0, self.period_s * 4))
+            if self._thread.is_alive():
+                raise TimeoutError('setpoint sender did not stop')
+            self._thread = None
+        self._zero()
+        self.launcher.close()
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *_exc):
+        self.close()

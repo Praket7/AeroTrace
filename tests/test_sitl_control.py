@@ -185,5 +185,82 @@ class MissionLauncherTests(unittest.TestCase):
         self.assertTrue(transport.closed)
 
 
+class SITLMissionRunnerTests(unittest.TestCase):
+    class Launcher:
+        def __init__(self, fail=False):
+            self.sent = []
+            self.closed = False
+            self.fail = fail
+
+        def send_velocity_setpoint(self, *value):
+            if self.fail:
+                raise OSError('dropped send')
+            self.sent.append(value)
+
+        def close(self):
+            self.closed = True
+
+    class Controller:
+        class Command:
+            forward_m_s, right_m_s, status = .2, -.1, 'tracking'
+
+        def update(self, _frame, *, now_ns):
+            return self.Command()
+
+    @staticmethod
+    def setup_runner(fail=False):
+        from aerotrace.frame_transform import FrameTransform
+        from aerotrace.sitl_control import SITLMissionRunner
+        from aerotrace.gazebo_camera import CameraFrame
+        transform = FrameTransform('body_frd', 'local_ned', 'body', 'px4',
+                                   ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0, 0, 0))
+        frame = CameraFrame('/cam', 1, 1, 1, 'mono8', b'\0', 100,
+                            'gazebo_clock', '2027-01-01T00:00:00Z', 'synthetic_fixture', 'f-7')
+        launcher = SITLMissionRunnerTests.Launcher(fail)
+        runner = SITLMissionRunner(launcher, SITLMissionRunnerTests.Controller(),
+                                   clock_mapper=lambda _clock, stamp: stamp,
+                                   velocity_transform=transform, period_s=.02)
+        return runner, launcher, frame
+
+    def test_frame_id_and_clocks_are_retained_for_policy_decision(self):
+        runner, _, frame = self.setup_runner()
+        runner.start()
+        try:
+            decision = runner.update(frame, now_source_ns=120, now_clock='gazebo_clock')
+            self.assertEqual(decision['input_frame_id'], 'f-7')
+            self.assertEqual(decision['source_time_ns'], 100)
+            self.assertEqual(decision['reference_frame'], 'local_ned')
+        finally:
+            runner.close()
+
+    def test_stale_or_unmapped_input_stops_and_fails_closed(self):
+        runner, _, frame = self.setup_runner()
+        runner.start()
+        try:
+            with self.assertRaisesRegex(RuntimeError, 'stale'):
+                runner.update(frame, now_source_ns=300_000_200, now_clock='gazebo_clock')
+        finally:
+            runner.close()
+        runner, _, frame = self.setup_runner()
+        runner.start()
+        try:
+            runner.clock_mapper = lambda *_: None
+            with self.assertRaisesRegex(RuntimeError, 'clock mapping'):
+                runner.update(frame, now_source_ns=120, now_clock='gazebo_clock')
+        finally:
+            runner.close()
+
+    def test_dropped_send_is_reported_and_cleanup_closes_transport(self):
+        runner, launcher, _ = self.setup_runner(fail=True)
+        runner.start()
+        import time
+        time.sleep(.04)
+        with self.assertRaisesRegex(RuntimeError, 'transmission failed'):
+            runner.update(self.setup_runner()[2], now_source_ns=120,
+                          now_clock='gazebo_clock')
+        runner.close()
+        self.assertTrue(launcher.closed)
+
+
 if __name__ == '__main__':
     unittest.main()

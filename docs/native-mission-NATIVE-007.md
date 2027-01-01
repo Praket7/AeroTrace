@@ -2,10 +2,12 @@
 
 ## Result
 
-Partial: the project now has a loopback-only MAVLink velocity-setpoint sender
-and an independent reported-mode observer, with focused encoding and safety
-tests. No new mission was launched in this work block, and no run manifest or
-browser replay was captured. Live acceptance remains pending.
+Partial: the project now has a loopback-only periodic setpoint runner that
+keeps streaming through priming, matching command ACK and independent reported
+Offboard observation. It binds policy decisions to frame IDs and source clocks
+and requires caller-provided clock and coordinate transforms. Focused fixture
+checks pass. No new mission was launched in this work block, and no run
+manifest or browser replay was captured. Live acceptance remains pending.
 
 ## Evidence captured
 
@@ -31,12 +33,15 @@ frame, and a per-axis 0.5 m/s bound. `wait_reported_offboard()` independently
 waits for a PX4 system-1 HEARTBEAT whose custom main-mode field is Offboard.
 Both methods use the existing fixed `127.0.0.1:14540` to
 `127.0.0.1:14580` connected UDP transport; there is no alternate endpoint.
-The caller still owns scheduling, lifecycle priming, the command ACK, telemetry
-capture, camera/policy association, and cleanup. `SITLVisualController` emits
-bounded proposals from supplied frames but this change does not connect the
-capture stream to a complete closed-loop runner. `record_native_streams.py`
-records camera and position streams and explicitly reports policy input as
-unavailable.
+`SITLMissionRunner` owns bounded periodic scheduling, primes for more than one
+second, and keeps the stream running while `MissionLauncher` waits for the mode
+ACK and reported Offboard heartbeat. It requires an explicit clock mapper and
+`body_frd`-to-`local_ned` transform, records the policy input frame ID and
+source clock/time with each decision, and fails closed for stale frames,
+missing IDs, missing mappings, stale telemetry reports, send errors, and
+cleanup. The host caller still has to connect native capture to `update()` and
+provide mapping/calibration evidence; `record_native_streams.py` currently
+records streams separately and reports policy input unavailable.
 
 The task supplied host context says PX4 was built and native camera,
 `LOCAL_POSITION_NED`, and `HEARTBEAT` were observed in
@@ -70,10 +75,12 @@ until those artifacts and observations exist.
 
 ## Focused check
 
-`python -m unittest tests.test_sitl_control -v` passed 11 tests. New fixtures
-decode the emitted local-NED velocity message, verify the speed limit, and
-confirm reported Offboard is derived from a PX4-source HEARTBEAT. These are
-protocol-shape tests, not evidence of delivery to a live PX4 process.
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tests python3 -m unittest -v
+tests.test_sitl_control tests.test_sitl_visual_controller
+tests.test_native_capture` passed 23 tests. Fixtures cover setpoint encoding,
+ACK rejection/unrelated ACK handling, mode timeout and reporting, stale and
+unmapped policy input, dropped sends, and cleanup. These are protocol-shape
+tests, not evidence of delivery to a live PX4 process.
 
 ## References
 
