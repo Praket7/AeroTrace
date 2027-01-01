@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "status": "planned observer captures; no renderer output validated",
+  "scene_manifest": "scene/manifests/courtyard.json",
+  "scene_id": "industrial-courtyard-v1",
+  "frame": "right-handed: +X east, +Y north, +Z up",
+  "units": "m",
+  "camera_convention": "look from eye_m toward target_m; up_world defines image up after orthogonalization",
+  "renderer_settings": {
+    "projection": "perspective",
+    "width_px": 1280,
+    "height_px": 720,
+    "vertical_fov_deg": 60,
+    "near_clip_m": 0.1,
+    "far_clip_m": 150,
+    "lighting": "courtyard scene default; renderer-dependent",
+    "exposure": "renderer default; not calibrated",
+    "shadows": "enabled where supported; renderer-dependent",
+    "color_output": "renderer default; not color-calibrated"
+  },
+  "views": [
+    {"view_id": "establishing", "up_world": [0, 0, 1], "purpose": "Courtyard overview and planned mission area"},
+    {"view_id": "low_approach", "up_world": [0, 0, 1], "purpose": "Ground, pad and building parallax"},
+    {"view_id": "facade", "up_world": [0, 0, 1], "purpose": "Facade depth and attachments"},
+    {"view_id": "downward_pad", "up_world": [0, 1, 0], "purpose": "Pad dimensions and orientation"},
+    {"view_id": "shadowed", "up_world": [0, 0, 1], "purpose": "High-contrast lighting review candidate"}
+  ]
+}
