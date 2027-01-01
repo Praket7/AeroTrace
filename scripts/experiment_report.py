@@ -13,8 +13,8 @@ from aerotrace.bundle import BundleError, import_bundle
 from aerotrace.telemetry_stream import read_records
 
 
-def report(directory):
-    manifest, artifacts = import_bundle(directory)
+def report(directory, *, verified_bundle=None):
+    manifest, artifacts = verified_bundle if verified_bundle is not None else import_bundle(directory)
     path = manifest.get('artifacts', {}).get('telemetry')
     if path not in artifacts:
         raise BundleError('manifest telemetry artifact is missing from inventory')
