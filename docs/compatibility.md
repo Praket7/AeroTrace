@@ -30,6 +30,29 @@ it does not create the `.venv` described by the current main-branch macOS guide.
 The selected profile therefore pins the host Python interpreter to 3.10.18 and
 uses the tag's own requirements file.
 
+## Python and dependency reproducibility
+
+`environment.json` declares Python 3.10.18 for the compatibility profile. Put
+that interpreter's `python3` first on `PATH` before running the PX4 setup helper,
+and use the same interpreter for preflight. Check `python3 --version` and
+`command -v python3` in that shell. The preflight checks its own interpreter,
+not the interpreter used in an earlier setup invocation. Fixture mode checks
+only the fixture and deliberately does not check the host environment.
+
+AeroTrace's current scripts, package and tests use the Python standard library;
+there is no third-party Python dependency to install for them. This is not a
+fully reproducible PX4 installation: the tagged [PX4 requirements file](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/Tools/setup/requirements.txt)
+contains unversioned and range-constrained packages, with transitive dependencies
+also unresolved. The [setup helper](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/Tools/setup/macos.sh)
+installs `future` separately and uses pip's user installation for the requirements;
+it also installs Homebrew formulas without locking their versions. Pip, its
+package index, package artifacts, the interpreter build, Homebrew formulas and
+native transitive dependencies are not pinned by this repository. A fresh setup
+can therefore resolve differently even with the same PX4 tag. No clean pinned
+installation has been validated. After a successful setup on the supported host,
+capture the resolved package and native tool versions and create and validate a
+platform-specific lock before claiming reproducible installation.
+
 ## Executable checks
 
 From this repository:
@@ -38,7 +61,7 @@ From this repository:
 python3 scripts/preflight.py --px4-dir /path/to/PX4-Autopilot
 ```
 
-The check verifies the documented OS/architecture baseline, `gz sim --versions`
+The check verifies the exact declared Python release running preflight, the documented OS/architecture baseline, `gz sim --versions`
 major version, exact PX4 tag and commit, and that PX4 exposes the SITL make
 target. It does not launch a simulator. Once the pinned camera model is running,
 list its actual topics, then pass one image topic and one telemetry topic:
@@ -132,3 +155,16 @@ The checks use the Gazebo Harmonic message definitions for
 and [Odometry](https://github.com/gazebosim/gz-msgs/blob/gz-msgs10/proto/gz/msgs/odometry.proto),
 and the [Pose definition](https://github.com/gazebosim/gz-msgs/blob/gz-msgs10/proto/gz/msgs/pose.proto).
 The installed `gz topic --help` documents JSON output and topic info.
+
+## SUP-002 verification (2026-12-31)
+
+- `python3 -m unittest discover -s tests -v` — PASS, 14 tests. The Python
+  check's matching and mismatch paths are exercised with a test manifest; the
+  mismatch makes normal preflight return a nonzero status.
+- `python3 scripts/preflight.py --fixture fixtures/preflight-synthetic.json` —
+  PASS, synthetic fixture only.
+- `python3 scripts/preflight.py` — exit 1: Python 3.15.3 differs from 3.10.18;
+  host is outside the documented baseline, Gazebo reports 8.16.0, and no PX4
+  checkout was supplied. Python 3.10.18 and a clean PX4 setup were not validated
+  in this work block. The dependency limitations and next step are above.
+- `git diff --check` — PASS.

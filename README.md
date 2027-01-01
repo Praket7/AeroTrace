@@ -25,6 +25,9 @@ are generated concepts and contain illustrative data.
 
 ## Development
 
+The declared compatibility-profile interpreter is Python 3.10.18. The current
+repository code and tests use only its standard library; PX4 and native setup
+dependencies are not fully pinned. See [setup limitations](docs/compatibility.md#python-and-dependency-reproducibility).
 Run the standard-library checks with `python3 -m unittest discover -s tests -v`.
 Run `python3 scripts/preflight.py --px4-dir /path/to/PX4-Autopilot` for local
 compatibility checks. Fixture mode is synthetic and never counts as live proof.

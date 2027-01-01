@@ -24,6 +24,14 @@ def run(args, timeout=12):
         return 127, str(exc)
 
 
+def check_python():
+    expected = MANIFEST["python"]
+    actual = ".".join(str(part) for part in sys.version_info[:3])
+    ok = actual == expected and sys.version_info.releaselevel == "final"
+    print(f"{'PASS' if ok else 'FAIL'} Python: {platform.python_version()}; expected {expected} (preflight interpreter)")
+    return ok
+
+
 def check_host():
     system, arch = platform.system(), platform.machine()
     version = platform.mac_ver()[0]
@@ -159,7 +167,7 @@ def main():
     args = parser.parse_args()
     if args.fixture:
         return 0 if check_fixture(args.fixture) else 1
-    checks = [check_host(), check_gazebo(), check_px4(args.px4_dir)]
+    checks = [check_python(), check_host(), check_gazebo(), check_px4(args.px4_dir)]
     if args.live:
         checks.append(check_live(args.camera_topic, args.telemetry_topic))
     return 0 if all(checks) else 1

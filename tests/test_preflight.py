@@ -33,6 +33,24 @@ class LivePreflightTests(unittest.TestCase):
         self.camera = '{"width": 2, "height": 1, "step": 2, "data": "AAE="}'
         self.telemetry = '{"pose": {"position": {}, "orientation": {"w": 1}}}'
 
+    def test_python_version_check_and_mismatch_fails_preflight(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        expected = self.preflight.MANIFEST["python"]
+        with patch.dict(self.preflight.MANIFEST, {"python": self.preflight.platform.python_version()}):
+            self.assertTrue(self.preflight.check_python())
+        output = StringIO()
+        with patch.dict(self.preflight.MANIFEST, {"python": "0.0.0"}), \
+             patch.object(self.preflight, "check_host", return_value=True), \
+             patch.object(self.preflight, "check_gazebo", return_value=True), \
+             patch.object(self.preflight, "check_px4", return_value=True), \
+             patch.object(sys, "argv", ["preflight.py"]), redirect_stdout(output):
+            self.assertEqual(self.preflight.main(), 1)
+        self.assertIn("FAIL Python:", output.getvalue())
+        self.assertIn("expected 0.0.0", output.getvalue())
+        self.assertEqual(self.preflight.MANIFEST["python"], expected)
+
     def run_live(self, camera_type="gz.msgs.Image", telemetry_type="gz.msgs.Odometry",
                  camera_payload=None, telemetry_payload=None):
         from unittest.mock import patch
