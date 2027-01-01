@@ -23,6 +23,7 @@ class PolicyProcess:
         self._pending = None
         self._stale = False
         self._closed = False
+        self._state = 'idle'
         self._clock_ns = clock_ns
         self._timings = []
         self._measurement_overhead_ns = 0
@@ -69,6 +70,7 @@ class PolicyProcess:
                                        self._limits, self._clock_ns)
         self._pending = (request_id, future, scheduled_at_ns, deadline_ns, submitted_ns)
         self._stale = False
+        self._state = 'running'
         return request_id
 
     def supersede(self):
@@ -77,6 +79,10 @@ class PolicyProcess:
             return None
         request_id = self._pending[0]
         self._stale = True
+        self._state = 'recovering'
+        # Cancellation can stop work that has not started. A running subprocess
+        # is bounded by run_plugin's wall timeout and its eventual result is stale.
+        self._pending[1].cancel()
         return request_id
 
     def poll(self):
@@ -89,6 +95,7 @@ class PolicyProcess:
         self._pending = None
         if self._stale:
             self._stale = False
+            self._state = 'idle'
             return None
         try:
             result, error, started_ns, finished_ns, worker_overhead_ns = future.result()
@@ -106,13 +113,22 @@ class PolicyProcess:
                 'observed_at_ns': now_ns,
             }
             self._timings.append(record)
+            self._state = 'recovering' if isinstance(error, TimeoutError) else 'idle'
+            # Timeout/error responses carry no command; callers must submit a
+            # fresh request before leaving recovery.
             return request_id, result, error
         except Exception as exc:
+            self._state = 'recovering'
             return request_id, None, exc
 
     @property
     def busy(self):
         return self._pending is not None
+
+    @property
+    def state(self):
+        """Lifecycle state: idle, running, or recovering after invalidation/failure."""
+        return self._state
 
     @property
     def timing_records(self):

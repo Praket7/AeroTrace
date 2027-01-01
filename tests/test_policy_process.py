@@ -3,6 +3,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from aerotrace.policy_process import PolicyProcess
 
@@ -50,12 +51,47 @@ class PolicyProcessTest(unittest.TestCase):
         try:
             self.path.write_text('import time\ndef policy(request):\n time.sleep(2)\n')
             request_id = process.submit(self.request)
+            self.assertEqual(process.state, 'running')
             self.assertEqual(process.supersede(), request_id)
+            self.assertEqual(process.state, 'recovering')
             self.assertIsNone(self.wait(process))  # Superseded completion is discarded.
             process.submit(self.request)
             result = self.wait(process)
             self.assertIsNotNone(result[2])
             self.assertEqual(type(result[2]).__name__, 'TimeoutError')
+            self.assertIsNone(result[1])  # No previous command is available for reuse.
+            self.assertEqual(process.state, 'recovering')
+            process.submit(self.request)
+            result = self.wait(process)
+            self.assertIsNone(result[1])
+            self.assertEqual(type(result[2]).__name__, 'TimeoutError')
+            self.assertEqual(process.state, 'recovering')
+        finally:
+            process.close()
+
+    def test_late_reply_is_discarded_then_fresh_result_recovers(self):
+        process = self.launch()
+
+        def delayed(path, manifest, request, *args, **kwargs):
+            if request['frame']['frame_id'] == 'late':
+                time.sleep(.12)
+            return {'version': 1, 'velocity_ned_m_s': {'x': 0, 'y': 0, 'z': 0}, 'diagnostics': {}}
+
+        try:
+            with patch('aerotrace.policy_process.run_plugin', side_effect=delayed):
+                late_request = dict(self.request, frame=dict(self.request['frame'], frame_id='late'))
+                process.submit(late_request)
+                request_id = process.supersede()
+                self.assertEqual(process.state, 'recovering')
+                self.assertIsNone(self.wait(process))
+                self.assertIsNone(process.poll())
+                fresh_id = process.submit(self.request)
+                self.assertGreater(fresh_id, request_id)
+                result = self.wait(process)
+                self.assertEqual(result[0], fresh_id)
+                self.assertIsNone(result[2])
+                self.assertEqual(result[1]['velocity_ned_m_s'], {'x': 0, 'y': 0, 'z': 0})
+                self.assertEqual(process.state, 'idle')
         finally:
             process.close()
 
