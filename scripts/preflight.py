@@ -74,7 +74,7 @@ def check_build_tools():
         print(f"{'PASS' if found else 'FAIL'} build tool {name}: {first_line} (command: `{ ' '.join(command) }`)")
         passed &= found
     if not passed:
-        print("  Action: run `./Tools/setup/macos.sh --sim-tools` from the pinned PX4 checkout, then verify the missing command(s) with the commands printed above")
+        print("  Action: from the pinned PX4 checkout, install the simulator formula first (`brew tap PX4/px4 && brew install px4-sim`), then run `./Tools/setup/macos.sh --sim-tools`; verify the missing command(s) above")
     return passed
 
 
@@ -84,6 +84,9 @@ def check_px4(path):
         return False
     repo = Path(path).expanduser()
     code, revision = run(["git", "-C", str(repo), "describe", "--tags", "--exact-match"])
+    if not (repo / "Makefile").is_file():
+        print(f"BLOCKED PX4 checkout: Makefile not found at {repo}; provide a complete v1.16.0 checkout (see docs/compatibility.md#clean-setup)")
+        return False
     code_commit, commit = run(["git", "-C", str(repo), "rev-parse", "HEAD"])
     code_target, _ = run(["make", "-C", str(repo), "-n",
                           MANIFEST["px4"]["sitl_target"],

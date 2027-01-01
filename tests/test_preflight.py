@@ -64,7 +64,18 @@ class LivePreflightTests(unittest.TestCase):
         report = output.getvalue()
         self.assertIn("cmake version 4.5.1", report)
         self.assertIn("FAIL build tool ninja", report)
+        self.assertIn("brew install px4-sim", report)
         self.assertIn("./Tools/setup/macos.sh --sim-tools", report)
+
+    def test_missing_px4_path_stops_with_specific_blocker(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        output = StringIO()
+        with redirect_stdout(output):
+            self.assertFalse(self.preflight.check_px4("/definitely/missing/PX4-Autopilot"))
+        report = output.getvalue()
+        self.assertIn("BLOCKED PX4 checkout: Makefile not found", report)
+        self.assertNotIn("fatal: cannot change", report)
 
     def test_gazebo_reports_full_installed_patch_version(self):
         from contextlib import redirect_stdout
