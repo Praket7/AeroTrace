@@ -17,7 +17,8 @@ def main(argv=None):
     parser.add_argument('--manifest', required=True, help='validated AeroTrace run manifest JSON')
     parser.add_argument('--output-root', required=True)
     parser.add_argument('--camera-topic', required=True)
-    parser.add_argument('--mavlink-port', type=int, default=14555)
+    parser.add_argument('--mavlink-port', type=int, default=14550,
+                        help='local loopback PX4 telemetry listener (default: pinned GCS stream 14550)')
     parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect')
     parser.add_argument('--readiness-timeout', type=float, default=30.0, help='seconds')
     parser.add_argument('--stale-after', type=float, default=1.0, help='stream freshness threshold in seconds')

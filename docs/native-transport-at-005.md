@@ -12,7 +12,8 @@ The files `camera.pbtxt`, `pose.pbtxt`, and `launch.log` are private native evid
 
 `aerotrace.gazebo_camera.CameraStream` checks the discovered publisher type and receives JSON image messages, validating dimensions, encoding, bytes and the Gazebo source timestamp. `aerotrace.telemetry.MavlinkTelemetryReceiver` binds to loopback and maps only MAVLink 2 `LOCAL_POSITION_NED`, retaining packet source IDs, boot milliseconds, NED metres and velocity in metres per second. `aerotrace.gazebo_pose.read_once` accepts only `gz.msgs.Pose_V` and requires a populated named pose, finite position and a unit quaternion. Thus the observed 57-byte header-only sample returns unavailable instead of fabricating vehicle pose. The smoke command probes all three streams and emits metadata only.
 
-With the local SITL already running and configured to emit MAVLink 2 to UDP port 14540, run:
+With the local SITL already running and configured to emit its normal MAVLink 2
+GCS stream to loopback UDP port 14550, run:
 
 ```sh
 PYTHONPATH=. python3 scripts/native_transport_smoke.py --duration 10

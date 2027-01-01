@@ -17,6 +17,12 @@ no live camera or telemetry messages have been proven. See
 and replay integration are not yet delivered. Reference images
 are generated concepts and contain illustrative data.
 
+Native mission telemetry now defaults to PX4's documented loopback GCS UDP
+port 14550, separate from the fixed 14540/14580 control transport. The focused
+loopback test verifies that the two sockets route telemetry and a matching
+control ACK independently. This does not validate a host PX4/Gazebo mission;
+see [native mission endpoint assumptions and checks](docs/native-mission-harness.md).
+
 ### Private native observation capture
 
 On a supported host with the pinned PX4 checkout, capture read-only raw

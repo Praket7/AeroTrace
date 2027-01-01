@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from aerotrace.native_mission import run_native_capture, run_native_mission
+from aerotrace.native_mission import (DEFAULT_PX4_TELEMETRY_PORT, run_native_capture,
+                                      run_native_mission)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,6 +93,13 @@ class NativeCliLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'calibration file is required'):
             self.run_it(calibration_path=self.root / 'missing.json')
         self.assertEqual(self.events, [])
+    def test_control_port_conflict_rejected_before_process_start(self):
+        for port in (14540, 14580):
+            with self.subTest(port=port), self.assertRaisesRegex(ValueError, 'conflicts'):
+                self.run_it(mavlink_port=port)
+            self.assertEqual(self.events, [])
+    def test_default_telemetry_port_matches_pinned_px4_gcs_stream(self):
+        self.assertEqual(DEFAULT_PX4_TELEMETRY_PORT, 14550)
     def test_stream_failure_closes_owned_process(self):
         class BrokenCamera(FakeCamera):
             def receive(self, timeout=0): raise OSError('camera disconnected')

@@ -14,6 +14,7 @@ from aerotrace.live_recorder import LiveRecorder
 from aerotrace.native_capture import NativeCaptureSession
 from aerotrace.native_workstation import NativeWorkstation
 from aerotrace.telemetry import MavlinkTelemetryReceiver
+from aerotrace.native_mission import validate_telemetry_port
 
 
 def utc_now():
@@ -25,7 +26,7 @@ def main():
     parser.add_argument('--manifest', required=True, help='observed, validated run manifest JSON')
     parser.add_argument('--output-root', required=True)
     parser.add_argument('--camera-topic', required=True)
-    parser.add_argument('--mavlink-port', type=int, default=14555)
+    parser.add_argument('--mavlink-port', type=int, default=14550)
     parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect')
     parser.add_argument('--system', type=int)
     parser.add_argument('--component', type=int)
@@ -33,6 +34,10 @@ def main():
     parser.add_argument('--duration', type=float, default=0, help='seconds; zero records until interrupted')
     parser.add_argument('--http-port', type=int, default=8765, help='loopback workstation HTTP port; 0 selects an available port')
     args = parser.parse_args()
+    try:
+        validate_telemetry_port(args.mavlink_port)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.duration < 0 or args.stale_after <= 0 or not 0 <= args.http_port <= 65535:
         parser.error('--duration must be nonnegative, --stale-after positive, and --http-port in 0..65535')
     with open(args.manifest, encoding='utf-8') as stream:

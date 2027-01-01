@@ -54,26 +54,38 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$AEROTRACE_ROOT" python3 \
 The fixture manifest in this example is synthetic metadata and does not make
 the resulting host run a fixture or a physical flight. Replace it with the
 host's validated run manifest before using the command as acceptance evidence.
-This checkout's automated transport tests use injected owners, camera,
-telemetry and launcher objects; they establish ordering, opt-in rejection,
-cleanup and evidence linkage only. No successful native host flight bundle has
-been captured in this work block. Keep the PX4 checkout read-only from this
-worker. `scripts/sitl_supervisor.py` remains a launch supervisor, not a mission
+Most automated transport tests use injected owners, camera, telemetry and
+launcher objects; they establish ordering, opt-in rejection, cleanup and
+evidence linkage. A real loopback UDP test binds separate 14550 telemetry and
+14540/14580 control sockets and checks telemetry reception plus a matching
+Offboard ACK. No successful native host flight bundle has been captured in
+this work block. Keep the PX4 checkout read-only from this worker.
+`scripts/sitl_supervisor.py` remains a launch supervisor, not a mission
 acceptance command.
+
+## MAVLink endpoint assumptions
+
+The pinned PX4 v1.16.0 Gazebo SITL launch uses separate MAVLink paths. The
+normal GCS telemetry stream sends to loopback UDP `14550`; the offboard control
+transport in this harness remains fixed at local `127.0.0.1:14540` to PX4
+`127.0.0.1:14580`. The telemetry receiver defaults to `14550` and rejects
+either control port before SITL starts. Mission telemetry and capture CLIs
+accept `--mavlink-port` for a deliberately reconfigured local PX4 endpoint;
+changing the receiver alone does not reconfigure PX4, so the matching PX4
+MAVLink output must also be configured to send to that port. This
+single-instance assumption follows the [PX4 v1.16 Gazebo simulation
+documentation](https://docs.px4.io/v1.16/en/sim_gazebo_gz/) and the [PX4 v1.16
+simulation port table](https://docs.px4.io/v1.16/en/simulation/). No remote or
+physical endpoint is supported.
 
 ## Focused verification
 
-`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m unittest -v
-tests.test_run_native_cli tests.test_native_mission` passed (10 tests).
-
-Full Python discovery: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3
--m unittest discover -s tests -q` ran 407 tests, with 5 skipped, 2 failures and
-1 error. The failures are the public asset provenance checks because the four
-tracked Three.js build inputs under `node_modules/three` are absent in this
-checkout. The error is `test_telemetry.MavlinkReceiverTests.test_zero_timeout_polls_available_loopback_datagram`, where the restricted environment did
-not return the loopback datagram. These environment failures are outside this
-mission increment; rerun full discovery after dependencies and loopback socket
-access are available.
-passed (22 tests). `git diff --check` passed.
-Tests use constructed packets/processes and do not establish host simulator
-behavior.
+Focused verification: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3
+-m unittest -v tests.test_run_native_cli tests.test_native_mission
+tests.test_sitl_control` passed (32 tests), including the local two-socket
+loopback test. Initial full discovery found missing Three.js build inputs;
+after `npm ci --ignore-scripts --no-audit --no-fund`, full discovery with
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3 -m unittest discover -s
+tests -q` passed (457 tests, 6 skipped). `git diff --check` passed. The
+automated tests do not establish host PX4/Gazebo mission behavior; actual host
+mission acceptance remains pending.

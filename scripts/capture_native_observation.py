@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aerotrace.gazebo_camera import CameraStream
-from aerotrace.native_mission import OwnedSITL
+from aerotrace.native_mission import OwnedSITL, validate_telemetry_port
 from aerotrace.native_observation import JsonTopicReader, NativeMavlinkReader, NativeObservationRecorder
 
 
@@ -15,14 +15,19 @@ def main(argv=None):
     p.add_argument('--px4-dir', required=True, type=Path)
     p.add_argument('--camera-topic', default='/world/default/model/x500_mono_cam_0/link/camera_link/sensor/imager/image')
     p.add_argument('--clock-topic', default='/world/default/clock')
-    p.add_argument('--mavlink-port', type=int, default=14540)
+    p.add_argument('--mavlink-port', type=int, default=14550,
+                   help='local loopback PX4 telemetry output port (default: 14550)')
     p.add_argument('--dialect', default='common')
     p.add_argument('--duration', type=float, default=10)
     p.add_argument('--output', required=True, type=Path, help='new private JSON evidence path; never overwrite')
     p.add_argument('--log', type=Path, help='optional private SITL log path')
     a = p.parse_args(argv)
-    if not 1 <= a.mavlink_port <= 65535 or not 0.1 <= a.duration <= 60:
-        p.error('MAVLink port must be 1..65535 and duration 0.1..60 seconds')
+    try:
+        validate_telemetry_port(a.mavlink_port)
+    except ValueError as exc:
+        p.error(str(exc))
+    if not 0.1 <= a.duration <= 60:
+        p.error('duration must be 0.1..60 seconds')
     owner = OwnedSITL(a.px4_dir, log_path=a.log)
     camera = CameraStream(a.camera_topic)
     clock = JsonTopicReader(a.clock_topic, 'gz.msgs.Clock')

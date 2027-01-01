@@ -13,6 +13,19 @@ import uuid
 from datetime import datetime, timezone
 
 
+DEFAULT_PX4_TELEMETRY_PORT = 14550
+CONTROL_SOCKET_PORTS = frozenset((14540, 14580))
+
+
+def validate_telemetry_port(port):
+    """Validate the local PX4 telemetry listener before SITL is launched."""
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError('MAVLink telemetry port must be an integer in 1..65535')
+    if port in CONTROL_SOCKET_PORTS:
+        raise ValueError('MAVLink telemetry port conflicts with fixed control socket port')
+    return port
+
+
 def _utc_now():
     return datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
 
@@ -55,7 +68,7 @@ def _fresh_attitude_transform(attitude, now_monotonic_s, stale_after_s):
 
 
 def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
-                       camera_topic, mavlink_port=14555, dialect='common',
+                       camera_topic, mavlink_port=DEFAULT_PX4_TELEMETRY_PORT, dialect='common',
                        readiness_timeout_s=30.0, stale_after_s=1.0,
                        owner_factory=None, camera_factory=None,
                        telemetry_factory=None, recorder_factory=None,
@@ -80,8 +93,7 @@ def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
     validate_manifest(manifest)
     if not camera_topic or not camera_topic.startswith('/'):
         raise ValueError('an absolute local Gazebo camera topic is required')
-    if not 1 <= mavlink_port <= 65535:
-        raise ValueError('MAVLink port must be in 1..65535')
+    validate_telemetry_port(mavlink_port)
     if readiness_timeout_s <= 0:
         raise ValueError('readiness timeout must be positive')
     owner_factory = owner_factory or OwnedSITL
@@ -166,7 +178,7 @@ def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
 
 def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                        camera_topic, simulation_opt_in=False, middle_phase='hold',
-                       mavlink_port=14555, dialect='common', takeoff_height_m=0.6,
+                       mavlink_port=DEFAULT_PX4_TELEMETRY_PORT, dialect='common', takeoff_height_m=0.6,
                        takeoff_timeout_s=20.0, middle_duration_s=2.0,
                        landing_timeout_s=25.0, stale_after_s=0.5,
                        owner_factory=None, camera_factory=None, telemetry_factory=None,
@@ -194,6 +206,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
     validate_manifest(manifest)
     if not camera_topic or not camera_topic.startswith('/'):
         raise ValueError('an absolute local Gazebo camera topic is required')
+    validate_telemetry_port(mavlink_port)
     for value, name in ((takeoff_height_m, 'takeoff_height_m'),
                         (takeoff_timeout_s, 'takeoff_timeout_s'),
                         (middle_duration_s, 'middle_duration_s'),

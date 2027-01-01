@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from aerotrace.gazebo_camera import CameraStream
 from aerotrace.gazebo_pose import read_once as read_pose_once
 from aerotrace.telemetry import MavlinkTelemetryReceiver
+from aerotrace.native_mission import validate_telemetry_port
 
 
 CAMERA_TOPIC = "/world/default/model/x500_mono_cam_0/link/camera_link/sensor/imager/image"
@@ -19,14 +20,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--camera-topic", default=CAMERA_TOPIC)
     parser.add_argument("--pose-topic", default=POSE_TOPIC)
-    parser.add_argument("--mavlink-port", type=int, default=14540,
-                        help="loopback PX4 UDP output port (the observed local setup uses 14540)")
+    parser.add_argument("--mavlink-port", type=int, default=14550,
+                        help="loopback PX4 GCS telemetry output port (default: 14550)")
     parser.add_argument("--duration", type=float, default=10.0,
                         help="bounded observation window, 0.1 to 60 seconds")
     parser.add_argument("--source-system", type=int, default=1)
     args = parser.parse_args(argv)
     if not 0.1 <= args.duration <= 60:
         parser.error("--duration must be between 0.1 and 60 seconds")
+    try:
+        validate_telemetry_port(args.mavlink_port)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     camera = CameraStream(args.camera_topic, capacity=1, timeout_s=3).start()
     try:

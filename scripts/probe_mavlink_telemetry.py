@@ -8,7 +8,7 @@ from aerotrace.telemetry import MavlinkTelemetryReceiver
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', type=int, default=14555)
+    parser.add_argument('--port', type=int, default=14550)
     parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect, e.g. common')
     parser.add_argument('--timeout', type=float, default=10.0)
     parser.add_argument('--system', type=int)

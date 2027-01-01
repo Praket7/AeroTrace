@@ -25,7 +25,7 @@ python scripts/record_native_streams.py \
   --manifest /path/to/observed-manifest.json \
   --output-root /path/to/runs \
   --camera-topic /world/service-yard/model/x500_mono_cam_0/link/camera_link/sensor/imager/image \
-  --dialect common --mavlink-port 14555 --duration 20
+  --dialect common --mavlink-port 14550 --duration 20
 ```
 
 Manifest fields remain caller supplied and must describe the actual PX4,

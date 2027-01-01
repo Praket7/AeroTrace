@@ -1,4 +1,6 @@
 import unittest
+import socket
+import threading
 from unittest.mock import patch
 
 from aerotrace.sitl_control import LOCAL_ENDPOINT, SITL_ENDPOINT, open_control_transport
@@ -126,6 +128,56 @@ class MissionLauncherTests(unittest.TestCase):
             self.assertEqual(len(transport.sent), 1)
             self.assertEqual(launcher.transition(MissionEvent.TARGET_ACQUIRED), MissionState.APPROACH)
         self.assertTrue(transport.closed)
+
+    def test_real_loopback_control_ack_and_telemetry_use_separate_sockets(self):
+        """Exercise only local UDP endpoints; no SITL or physical endpoint is used."""
+        from aerotrace.sitl_control import MissionLauncher, open_control_transport
+        from aerotrace.telemetry import MavlinkTelemetryReceiver
+        from pymavlink.dialects.v20 import common as mavlink
+
+        telemetry = None
+        simulator = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        control = None
+        try:
+            simulator.bind(('127.0.0.1', 14580))
+            simulator.settimeout(1.0)
+            telemetry = MavlinkTelemetryReceiver(14550, source_system=1, source_component=1)
+            control = open_control_transport()
+        except OSError as exc:
+            for item in (simulator, sender, control):
+                if item is not None:
+                    item.close()
+            if telemetry is not None:
+                telemetry.close()
+            self.skipTest(f'loopback UDP unavailable in this environment: {exc}')
+
+        def acknowledge():
+            request, client = simulator.recvfrom(4096)
+            self.assertTrue(request)
+            encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+            simulator.sendto(mavlink.MAVLink_command_ack_message(176, 0).pack(encoder), client)
+
+        thread = threading.Thread(target=acknowledge, daemon=True)
+        thread.start()
+        telemetry_encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        telemetry_packet = mavlink.MAVLink_local_position_ned_message(
+            20, 1.0, 2.0, -3.0, 0.1, 0.2, 0.3).pack(telemetry_encoder)
+        sender.sendto(telemetry_packet, ('127.0.0.1', 14550))
+        try:
+            with MissionLauncher(control, ack_timeout=1.0) as launcher:
+                self.assertEqual(launcher.enter_offboard(), 'offboard_requested')
+            sample = telemetry.recv(timeout=1.0)
+            self.assertIsNotNone(sample)
+            self.assertEqual(sample.status, 'available')
+            self.assertEqual(sample.sample.position_m, (1.0, 2.0, -3.0))
+            self.assertNotEqual(telemetry.address[1], 14540)
+            thread.join(timeout=1.0)
+            self.assertFalse(thread.is_alive())
+        finally:
+            telemetry.close()
+            simulator.close()
+            sender.close()
 
     def test_velocity_setpoint_is_encoded_and_bounded(self):
         from aerotrace.sitl_control import MissionLauncher
