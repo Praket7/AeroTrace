@@ -12,7 +12,7 @@ body{background:var(--st-bg);color:var(--st-text);font-family:-apple-system,Blin
 .studio-scenario{display:flex;align-items:center;gap:7px;color:var(--st-muted);font-size:11px}
 .studio-scenario select,.studio-speed select{background:#1c2224;border:1px solid var(--st-line);border-radius:3px;color:#e3eced;padding:5px 8px;font:inherit}
 [data-icon] svg{display:block;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.studio-shell{display:grid;grid-template-columns:72px 222px minmax(0,1fr) 370px;grid-template-rows:minmax(0,1fr) 245px;gap:6px;padding:7px 7px 8px;height:calc(100dvh - 50px);min-height:680px;background:#101416}
+.studio-shell{display:grid;grid-template-columns:72px 222px minmax(0,1fr) 370px;grid-template-rows:minmax(0,1fr) 245px;gap:6px;padding:7px 7px 8px;height:calc(100dvh - 50px);min-height:0;background:#101416}
 .studio-card{border:1px solid var(--st-line);background:var(--st-panel);border-radius:4px;min-width:0;min-height:0;overflow:hidden}
 .studio-rail{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding-top:2px}
 .studio-rail button{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:10px;color:#c4cdd0;border-left:2px solid transparent}
@@ -23,7 +23,7 @@ body{background:var(--st-bg);color:var(--st-text);font-family:-apple-system,Blin
 .studio-bar>span{color:var(--st-muted);font-size:11px}
 .studio-bar-spacer{flex:1}
 .studio-tree{display:flex;flex-direction:column}
-.studio-tree-content{overflow:auto;padding:10px 7px;font-size:12px}
+.studio-tree-content{flex:1;min-height:0;overflow:auto;padding:10px 7px;font-size:12px}
 .studio-tree-content button,.studio-tree summary,.tree-root{display:flex;align-items:center;gap:8px;min-height:29px;width:100%;text-align:left}
 .studio-tree-content button{padding:4px 7px 4px 26px;border-radius:3px;color:#cbd5d8}
 .studio-tree-content button:hover,.studio-topnav button:hover,.studio-rail button:hover{background:#263034;color:#e9f5f6}

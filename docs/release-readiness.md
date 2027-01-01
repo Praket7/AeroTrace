@@ -1,5 +1,19 @@
 # First-release readiness (AT-100)
 
+# Browser responsive validation (AT-167, partial; 2027-01-01)
+
+Constrained the desktop studio grid to the viewport and made the scene tree
+content and inspector scroll independently. `node
+tests/browser/responsive-grid.mjs` passed static CSS assertions for the desktop
+track, shell height, scroll areas and narrow layout rule. A real-browser attempt
+at 1600 × 1000 and 390 × 844 used the installed Google Chrome executable via
+Playwright, but Chrome exited with SIGABRT at launch; no screenshot or rendered
+canvas measurement was produced. The pinned `three` package is also missing
+from `node_modules` (`build-public.mjs` fails looking for
+`node_modules/three/build/three.module.js`), preventing observer initialization.
+Rendered desktop and narrow layout, screenshot review, and a nonzero bounded
+WebGL canvas remain unverified. See [workstation shell](workstation-shell.md).
+
 ## Browser accessibility and alignment states (AT-166, partial; 2027-01-01)
 
 The workstation now gives keyboard focus a 3 px high-lightness outline with offset on buttons, selects, inputs, summaries, links and the preview canvas. The low-contrast scene tree count text was raised from `#89989d` to `#aab7bb`; the Investigation alignment message is a polite status region. Browser assertions were added for the named seek slider, status role, visible focus treatment, fresh alignment, missing mapping, stale age and reset-boundary reason. This covers the requested synthetic UI states only. These changes follow the keyboard focus, status and contrast criteria in [WCAG 2.2](https://www.w3.org/TR/WCAG22/), and do not establish a complete WCAG conformance audit.
