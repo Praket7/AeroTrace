@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,40 @@ SCRIPT = ROOT / 'scripts/experiment_report.py'
 
 
 class ReportTests(unittest.TestCase):
+    def test_paired_plots_link_points_and_preserve_missing_values(self):
+        pair = {'pair_id': 'pair-1'}
+        pair['baseline'] = {'run_id': 'base-1', 'evidence': '#base-1',
+                            'trajectory_error_m': 0.4, 'policy_latency_ms': None, 'outcome': 'success'}
+        pair['treatment'] = {'run_id': 'treat-1', 'evidence': '#treat-1',
+                             'trajectory_error_m': 0.8, 'policy_latency_ms': 12.5, 'outcome': None}
+        with tempfile.TemporaryDirectory() as tmp:
+            source, output = Path(tmp) / 'paired.json', Path(tmp) / 'paired.html'
+            source.write_text(json.dumps({'schema_version': 1, 'pairs': [pair]}))
+            subprocess.run([sys.executable, str(SCRIPT), str(BUNDLE), str(output),
+                            '--paired-json', str(source)], check=True)
+            text = output.read_text()
+        self.assertIn('Trajectory error (m)', text)
+        self.assertIn('Policy latency (ms)', text)
+        self.assertIn('Mission outcome', text)
+        self.assertIn('href="#base-1"', text)
+        self.assertIn('href="#treat-1"', text)
+        self.assertIn('id="base-1"', text)
+        self.assertIn('Missing values are omitted, not imputed', text)
+        self.assertEqual(text.count('<circle '), 4)
+
+    def test_paired_report_rejects_unsafe_evidence_without_output(self):
+        pair = {'pair_id': 'pair-1'}
+        for role, run in (('baseline', 'base'), ('treatment', 'treat')):
+            pair[role] = {'run_id': run, 'evidence': 'javascript:alert(1)',
+                          'trajectory_error_m': 0, 'policy_latency_ms': 1, 'outcome': 'success'}
+        with tempfile.TemporaryDirectory() as tmp:
+            source, output = Path(tmp) / 'paired.json', Path(tmp) / 'report.html'
+            source.write_text(json.dumps({'schema_version': 1, 'pairs': [pair]}))
+            result = subprocess.run([sys.executable, str(SCRIPT), str(BUNDLE), str(output),
+                                     '--paired-json', str(source)], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+
     def test_regeneration_and_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
             first, second = Path(tmp) / 'a.html', Path(tmp) / 'b.html'

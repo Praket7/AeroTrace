@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Experiment report plots (AT-177, partial; 2027-01-01)
+
+Added paired baseline/treatment SVG plots for caller-supplied trajectory error (m), policy latency (ms), and mission outcome. Each plotted point links to its declared run evidence URL or local evidence anchor. Missing measurements remain unplotted; no interpolation or outcome inference is performed. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_experiment_report` passed 4 focused tests, covering deterministic single-run export, corrupted bundle rejection, paired point links/missing values, and rejection of unsafe evidence links without output. Inputs are hand-authored test data. The paired path does not derive metrics from verified bundles or verify evidence contents/pair comparability, so no recorded pair or P0-07 acceptance is established. See [experiment report](experiment-report.md).
+
 # Investigation bookmarks (AT-169, partial; 2027-01-01)
 
 Added local timestamped notes/bookmarks at the exact synthetic investigation cursor, stable IDs, explicit fixture provenance, schema-versioned JSON import/export, and privacy filtering through a strict field allowlist. `node tests/web/investigation-bookmarks.test.mjs`, `node tests/web/investigation.test.mjs`, and `node tests/browser/playback.mjs` passed. The tests use in-memory storage and do not exercise rendered browser persistence, download or file-picker behavior. Bookmarks remain local to the browser site unless exported; they do not annotate recorded runs. Details and primary sources: [investigation bookmarks](investigation-bookmarks.md).

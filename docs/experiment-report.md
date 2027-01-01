@@ -4,6 +4,14 @@
 
 The bundled example is hand-authored synthetic data, not a recorded or simulated flight or policy execution. It supplies one run, so the report cannot establish baseline/treatment differences, repeatability, flight outcomes, collision clearance, dropped-frame counts, or physical fidelity. The report does not infer missing values. It does not render plots or collect raw image bytes; its metric table and embedded manifest are self-contained for the declared scope. It is not a general comparison report and does not close P0-07 or P0-08. Next connect paired recorded runs, explicit metric definitions, failures and missing telemetry, and plots to a report with independently verified cross-references.
 
+## Paired measurement plots (AT-177, partial)
+
+The exporter accepts an optional `--paired-json FILE` input with schema version 1 and a nonempty `pairs` list. Each pair has a unique `pair_id`; each `baseline` and `treatment` arm declares a run ID, evidence URL or local `#fragment`, `trajectory_error_m`, `policy_latency_ms`, and `outcome` (`success`, `failure`, or `null`). The self-contained HTML draws three SVG plots and makes each available point link to its arm's declared evidence. Null values are omitted and never interpolated or converted into outcomes. The outcome plot maps success/failure to 1/0.
+
+This input path validates field shape, finite nonnegative numeric metrics, outcome labels, and safe evidence URL forms. It does not ingest those metrics from bundles, validate evidence contents, calculate trajectory error/latency, verify that runs are actually matched, or authenticate evidence. The plot's run ID/evidence association is therefore caller-supplied. The standalone fixture in `tests/test_experiment_report.py` checks plot presence, point links, explicit missing values, and rejection without output for unsafe links. It is constructed test data, not recorded or simulated evidence, and does not satisfy P0-07.
+
+Evidence recorded 2027-01-01: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_experiment_report` passed 4 tests, including the existing verified-bundle report and corruption rejection. Next connect typed metrics and their provenance to verified paired bundles and establish run/metric references before claiming experiment results.
+
 Evidence recorded 2027-01-01 07:52 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_experiment_report.py' -v` passed 2 tests, including byte-identical regeneration and rejection of a changed artifact without writing a report. The corresponding `test_synthetic_bundle_fixture.py` command passed 1 test and `test_bundle.py` passed 6 tests. These checks use synthetic fixtures.
 
 ## Portable report and annotations (AT-099)
