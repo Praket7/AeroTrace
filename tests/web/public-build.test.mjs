@@ -19,7 +19,7 @@ const assets = ['web/studio.mjs', 'web/studio.css', 'web/reference-courtyard.mjs
   'fixtures/telemetry-inspector-synthetic.json', 'tests/fixtures/synthetic_run/telemetry.jsonl',
   'node_modules/three/build/three.module.js', 'node_modules/three/build/three.core.js',
   'node_modules/three/examples/jsm/controls/OrbitControls.js', 'node_modules/three/LICENSE',
-  'docs/motion-regression.md', 'docs/projection-calibration.md', 'docs/baseline-mission.md', 'docs/PRD.md'];
+  'docs/motion-regression.md', 'docs/projection-calibration.md', 'docs/baseline-mission.md', 'docs/public-demo-bundle.md', 'docs/PRD.md'];
 
 test('static build serves its local dependencies and reports missing scene data', async () => {
   const server = createServer(async (req, res) => {
