@@ -48,3 +48,46 @@ def project_points(points_world_m, *, position_world_m, right_world, down_world,
             raise ValueError('projected coordinates must be finite')
         result.append((u, v))
     return result
+
+
+def project_calibrated_points(points_world_m, *, calibration, position_world_m,
+                             right_world, down_world, forward_world,
+                             image_size_px=None):
+    """Project through an imported v1 calibration, including Brown-Conrady distortion.
+
+    ``calibration`` is the document returned by ``load_calibration``. Its
+    intrinsics and distortion are tied to the configured image resolution;
+    optional ``image_size_px`` checks the incoming image dimensions exactly.
+    """
+    try:
+        image = calibration['image']
+        intrinsics = calibration['intrinsics']
+        distortion = calibration['distortion']
+        width, height = image['width_px'], image['height_px']
+        model, coeffs = distortion['model'], distortion['coefficients']
+        if image_size_px is not None and tuple(image_size_px) != (width, height):
+            raise ValueError('image resolution does not match calibration')
+        if model != 'opencv_brown_conrady_5' or len(coeffs) != 5:
+            raise ValueError('unsupported calibration distortion')
+        k1, k2, p1, p2, k3 = map(float, coeffs)
+        fx, fy, cx, cy = (intrinsics[key] for key in ('fx_px', 'fy_px', 'cx_px', 'cy_px'))
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        if isinstance(exc, ValueError):
+            raise
+        raise ValueError('invalid calibration document') from exc
+    ideal = project_points(points_world_m, position_world_m=position_world_m,
+                           right_world=right_world, down_world=down_world,
+                           forward_world=forward_world, fx_px=fx, fy_px=fy,
+                           cx_px=cx, cy_px=cy)
+    result = []
+    for u, v in ideal:
+        x, y = (u - cx) / fx, (v - cy) / fy
+        r2 = x*x + y*y
+        radial = 1 + k1*r2 + k2*r2*r2 + k3*r2*r2*r2
+        xd = x*radial + 2*p1*x*y + p2*(r2 + 2*x*x)
+        yd = y*radial + p1*(r2 + 2*y*y) + 2*p2*x*y
+        pixel = (fx*xd + cx, fy*yd + cy)
+        if not all(math.isfinite(value) for value in pixel):
+            raise ValueError('projected coordinates must be finite')
+        result.append(pixel)
+    return result

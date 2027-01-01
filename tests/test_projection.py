@@ -2,12 +2,39 @@ import json
 from pathlib import Path
 import unittest
 
-from aerotrace.projection import project_points
+from aerotrace.projection import project_calibrated_points, project_points
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_calibrated_distortion_against_independent_analytic_case(self):
+        calibration = {
+            'image': {'width_px': 640, 'height_px': 480},
+            'intrinsics': {'fx_px': 100, 'fy_px': 200, 'cx_px': 50, 'cy_px': 40},
+            'distortion': {'model': 'opencv_brown_conrady_5',
+                           'coefficients': [0.1, 0, 0.01, -0.02, 0]},
+        }
+        actual = project_calibrated_points(
+            [(0.5, 0.25, 1)], calibration=calibration, position_world_m=(0, 0, 0),
+            right_world=(1, 0, 0), down_world=(0, 1, 0), forward_world=(0, 0, 1),
+            image_size_px=(640, 480))
+        # Hand-derived normalized point: r2=.3125, xd=.501875, yd=.2571875.
+        self.assertAlmostEqual(actual[0][0], 100.1875)
+        self.assertAlmostEqual(actual[0][1], 91.4375)
+
+    def test_calibrated_projection_resolution_and_zero_distortion(self):
+        calibration = {
+            'image': {'width_px': 640, 'height_px': 480},
+            'intrinsics': {'fx_px': 100, 'fy_px': 200, 'cx_px': 50, 'cy_px': 40},
+            'distortion': {'model': 'opencv_brown_conrady_5', 'coefficients': [0, 0, 0, 0, 0]},
+        }
+        kwargs = dict(calibration=calibration, position_world_m=(0, 0, 0),
+                      right_world=(1, 0, 0), down_world=(0, 1, 0), forward_world=(0, 0, 1))
+        self.assertEqual(project_calibrated_points([(0.5, 0.25, 1)], **kwargs), [(100, 90)])
+        with self.assertRaisesRegex(ValueError, 'resolution'):
+            project_calibrated_points([(0.5, 0.25, 1)], image_size_px=(320, 240), **kwargs)
+
     def setUp(self):
         scene = json.loads((ROOT / 'scene/manifests/courtyard.json').read_text())
         pad = next(o for o in scene['objects'] if o['id'] == 'pad')
