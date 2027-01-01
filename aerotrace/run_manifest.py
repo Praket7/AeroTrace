@@ -27,7 +27,7 @@ def validate_manifest(manifest):
             raise ManifestError(f"{name} must be a nonempty string")
 
     root = obj(manifest, "manifest")
-    if root.get("schema_version") != 1 or isinstance(root.get("schema_version"), bool):
+    if type(root.get("schema_version")) is not int or root["schema_version"] != 1:
         raise ManifestError("schema_version must be 1")
     for key in ("run_id", "code_revision"):
         string(root.get(key), key)

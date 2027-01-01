@@ -51,6 +51,13 @@ class RunManifestTests(unittest.TestCase):
                     write_manifest(path, data)
                 self.assertFalse(path.exists())
 
+    def test_schema_version_requires_integer(self):
+        for value in (1.0, True, "1"):
+            data = example()
+            data["schema_version"] = value
+            with self.subTest(value=value), self.assertRaises(ManifestError):
+                validate_manifest(data)
+
     def test_scene_hash_is_of_exact_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "scene"
