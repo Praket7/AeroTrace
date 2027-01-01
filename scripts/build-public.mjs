@@ -4,32 +4,12 @@ import { dirname, resolve } from 'node:path';
 import { scanPublicTree } from './public-privacy.mjs';
 import { writeBuildManifest } from './build-manifest.mjs';
 
-// Keep the source URL layout so the same static files work below any URL prefix.
-const files = [
-  'scene/reference-materials/manifest.json',
-  'scene/reference-materials/courtyard_weathering.jpg',
-  'scene/reference-materials/concrete_floor_diffuse.jpg',
-  'scene/reference-materials/concrete_floor_nor_gl.jpg',
-  'scene/reference-materials/concrete_floor_rough.jpg',
-  'scene/reference-materials/concrete_diffuse.jpg',
-  'scene/reference-materials/concrete_nor_gl.jpg',
-  'scene/reference-materials/concrete_rough.jpg',
-  'scene/reference-materials/asphalt_01_diffuse.jpg',
-  'scene/reference-materials/asphalt_01_nor_gl.jpg',
-  'scene/reference-materials/asphalt_01_rough.jpg',
-
-  'scene/material-swatches/concrete-base-color.png',
-  'fixtures/policy-camera-delivered.json',
-  'fixtures/telemetry-inspector-synthetic.json',
-  'fixtures/ulog-summary-synthetic.json',
-  'tests/fixtures/synthetic_run/telemetry.jsonl',
-  'node_modules/three/build/three.module.js',
-  'node_modules/three/build/three.core.js',
-  'node_modules/three/examples/jsm/controls/OrbitControls.js',
-  'node_modules/three/LICENSE',
-  'docs/motion-regression.md', 'docs/projection-calibration.md',
-  'docs/baseline-mission.md', 'docs/PRD.md', 'docs/reference-workstation.md'
-];
+// The provenance manifest is also the build's explicit file allowlist. This
+// keeps the rights gate and the copied files from drifting apart.
+const publicAssets = JSON.parse(await (await import('node:fs/promises')).readFile(
+  'scene/manifests/public-assets.json', 'utf8'));
+const files = publicAssets.files.map(asset => asset.path)
+  .filter(path => !publicAssets.recursive.some(directory => path.startsWith(`${directory}/`)));
 const output = resolve('dist/public');
 const packageJson = JSON.parse(await (await import('node:fs/promises')).readFile('package.json', 'utf8'));
 const expectedNode = packageJson.engines.node;
@@ -45,7 +25,9 @@ execFileSync('python3', ['scripts/validate_assets.py'], {stdio: 'inherit'});
 await Promise.all([stat('web/index.html'), ...files.map(file => stat(file))]);
 await rm(output, {recursive: true, force: true});
 await mkdir(output, {recursive: true});
-await cp('web', `${output}/web`, {recursive: true});
+for (const directory of publicAssets.recursive) {
+  await cp(directory, `${output}/${directory}`, {recursive: true});
+}
 for (const file of files) {
   const destination = `${output}/${file}`;
   await mkdir(dirname(destination), {recursive: true});

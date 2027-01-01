@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "recursive": [
+    "web"
+  ],
+  "files": [
+    {
+      "path": "docs/PRD.md",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "e02a2900cf5613b9c963718eb606eababfadf97f060c10ad5a6d939a0bed2977"
+    },
+    {
+      "path": "docs/baseline-mission.md",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "f4b5fda9d02458d5bc9f6eab69795cfc08ed8e3a9c2266189e1ac8c8f29fdaa1"
+    },
+    {
+      "path": "docs/motion-regression.md",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "2e0df1669750542ccc19dbf79bc97d57ebb7beed9c96d48fa6d2209688a06d04"
+    },
+    {
+      "path": "docs/projection-calibration.md",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "ff8affedab49def4852bf908047056ff03f17c7e26cbed363b0d41bad44d2472"
+    },
+    {
+      "path": "docs/reference-workstation.md",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "4b2e1cc0863fa18a97a984bfa12544375381b4f76bba317706c146e19187a3fb"
+    },
+    {
+      "path": "fixtures/policy-camera-delivered.json",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "a71436f4f3903a1aed6a06fd67722d955dd641c6ec3e3a13ad32bb24f69d4ef5"
+    },
+    {
+      "path": "fixtures/telemetry-inspector-synthetic.json",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "3405a8f064577dbf6c64bca10b8428efd8c0f5b3da8e380accd0e01017b2baed"
+    },
+    {
+      "path": "fixtures/ulog-summary-synthetic.json",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "3937cf49253c1f4449694d4bf7fc70b93b65f116b966997edd96986926841b3e"
+    },
+    {
+      "path": "node_modules/three/LICENSE",
+      "origin": "third-party dependency",
+      "source": "three.js 0.180.0 package; license copied from installed package",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "source_url": "https://github.com/mrdoob/three.js/tree/r180",
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    {
+      "path": "node_modules/three/build/three.core.js",
+      "origin": "third-party dependency",
+      "source": "three.js 0.180.0 package; license copied from installed package",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "source_url": "https://github.com/mrdoob/three.js/tree/r180",
+      "sha256": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20"
+    },
+    {
+      "path": "node_modules/three/build/three.module.js",
+      "origin": "third-party dependency",
+      "source": "three.js 0.180.0 package; license copied from installed package",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "source_url": "https://github.com/mrdoob/three.js/tree/r180",
+      "sha256": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a"
+    },
+    {
+      "path": "node_modules/three/examples/jsm/controls/OrbitControls.js",
+      "origin": "third-party dependency",
+      "source": "three.js 0.180.0 package; license copied from installed package",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "source_url": "https://github.com/mrdoob/three.js/tree/r180",
+      "sha256": "b97879c748170baadeb3fb84cea1ffdf4674e283dc06042f34e2acb95a76042c"
+    },
+    {
+      "path": "scene/material-swatches/concrete-base-color.png",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "79547b2e0c00f400b4a74592a8493cd2d80b8bb5fbe2693693b853ce64fdf713"
+    },
+    {
+      "path": "scene/reference-materials/asphalt_01_diffuse.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_diff_1k.jpg",
+      "processing": "Grayscale conversion and lightening for neutral daylight rendering.",
+      "original_file_hash": "99b6f6bdfbd09279f3f550ac9593336df541aa2319537566eeb3e737d8512010",
+      "sha256": "327c8c7397227a01190595ff8e2d1a7c48af348a676dec0a285ecb8b1f9158f0"
+    },
+    {
+      "path": "scene/reference-materials/asphalt_01_nor_gl.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_nor_gl_1k.jpg",
+      "processing": "Checked-in 1K map; no additional processing recorded.",
+      "sha256": "b745fd20cfb775ae907786ff0ffe200cedf73f3a6ef4e60c637b85b08e0a4f9a"
+    },
+    {
+      "path": "scene/reference-materials/asphalt_01_rough.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_rough_1k.jpg",
+      "processing": "Checked-in 1K map; no additional processing recorded.",
+      "sha256": "147891957807bb03cc565c9daa8a16a4af7713449a0f475c638f78f833ad0646"
+    },
+    {
+      "path": "scene/reference-materials/concrete_diffuse.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_diff_1k.jpg",
+      "processing": "Grayscale conversion and lightening for neutral daylight rendering.",
+      "original_file_hash": "046c0e2aebe31e6043a6bc074e779f6a345f1d823d0ca1c69446c5cabadefa8a",
+      "sha256": "e2185c1d4ad9c5055afd399e6cb5eb764937769b93f5eeba25a3915eb7487dea"
+    },
+    {
+      "path": "scene/reference-materials/concrete_floor_diffuse.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor/concrete_floor_diff_1k.jpg",
+      "processing": "Grayscale conversion and lightening for neutral daylight rendering.",
+      "original_file_hash": "5e06d0fb226f671470f59bf7798954b6965c9ed56dd45084dfd012e15737e444",
+      "sha256": "e8cd6ab68aea9e2bfbad949bdb5fbf7b0bd53861b35c5161658f858278215f50"
+    },
+    {
+      "path": "scene/reference-materials/concrete_floor_nor_gl.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor/concrete_floor_nor_gl_1k.jpg",
+      "processing": "Checked-in 1K map; no additional processing recorded.",
+      "sha256": "5a403c176361193b785198ab363d3dc3755773ca5b023f19e05874e50caea302"
+    },
+    {
+      "path": "scene/reference-materials/concrete_floor_rough.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor/concrete_floor_rough_1k.jpg",
+      "processing": "Checked-in 1K map; no additional processing recorded.",
+      "sha256": "342110e685c07af2c56194662a796b2ab4f2a4d992a9745b8fc55943414faead"
+    },
+    {
+      "path": "scene/reference-materials/concrete_nor_gl.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg",
+      "processing": "Checked-in 1K map; no additional processing recorded.",
+      "sha256": "298a0e93040c9d76d239a894bdf28a9787755ea5f22baa068ffa8075369ee428"
+    },
+    {
+      "path": "scene/reference-materials/concrete_rough.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_rough_1k.jpg",
+      "processing": "Checked-in 1K map; no additional processing recorded.",
+      "sha256": "0dc74e17295160cf2fc214bf22a57fddc68f261e2cbacebb706f5b3fa5d07458"
+    },
+    {
+      "path": "scene/reference-materials/courtyard_weathering.jpg",
+      "origin": "Poly Haven CC0 texture or derivative",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "CC0",
+      "redistribution": "permitted",
+      "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor/concrete_floor_diff_1k.jpg",
+      "processing": "Generated by scripts/generate-courtyard-weathering.py from the CC0 concrete_floor diffuse map; seeded weathering overlay.",
+      "sha256": "670779f906792f1c1ade48507899f4c8271e74ab7b897c13164bc37927ab1bed",
+      "original_file_hash": "5e06d0fb226f671470f59bf7798954b6965c9ed56dd45084dfd012e15737e444"
+    },
+    {
+      "path": "scene/reference-materials/manifest.json",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "f00e8bd648477a7375f88922fdf824d7326654b948f64d4f47ce90f6a27f81ff"
+    },
+    {
+      "path": "tests/fixtures/synthetic_run/telemetry.jsonl",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "fd598bda8145c5ff93069411ee6ad124611b2aea1e0b399f466963d4687df8c5"
+    },
+    {
+      "path": "web/comparison.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "42b99f7fb6a7d082720d0c872d09da078a08cc7def642a6c962a041fe7fd0e47"
+    },
+    {
+      "path": "web/demo-data.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "9605453bcbd6000da1f6eb4076f869476c2f0a78a3c63e1d2b9d406e2248612c"
+    },
+    {
+      "path": "web/demo.html",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "7c3be20a5ce8464867de10653ac0af7a98e980cc502176d0215538e186c23056"
+    },
+    {
+      "path": "web/demo.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "33dfdbe8479655ab7a86a56108bbea51ab156d159264aa95af41b676f9981f64"
+    },
+    {
+      "path": "web/flow-view.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "33da7a769156f90c824c7110b0a13ec1ade9332724a55b0c1e89524916fe7774"
+    },
+    {
+      "path": "web/flow.html",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "23c324deeec64d60493c292cdefa9f5a2abe2b3670f03d4ea62dedd535270eec"
+    },
+    {
+      "path": "web/index.html",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "4ac203b7ee5d6f12339df9a36454beb21f78c84039ca9aec619220ed07c37255"
+    },
+    {
+      "path": "web/investigation.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "737d7ea79f392a22ecbd49644b2b897a9cd38f0fc41b4f0ff90c32cee4cb125b"
+    },
+    {
+      "path": "web/metric-texture.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "66c014a46bf9cd602e4d5f70d5c63d3d312e5b5697ea81f84205cea5998a578b"
+    },
+    {
+      "path": "web/native-workstation.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "b99fc1cf8a94009c3e96ee717a5922774944eb56e44e6f0ec88d9cfe2cc78780"
+    },
+    {
+      "path": "web/observer-quality.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "1d4ed08b3ce8a1fa03681607644231d6cab17d4d467ea2673d93298ab0472ca8"
+    },
+    {
+      "path": "web/observer-scene.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "a7f8a1ed66943e7ca91d1b7f29be208e47ab0ddb32fcace3740facca7a83c6cd"
+    },
+    {
+      "path": "web/observer.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "96eb38455d8b8fa0a55a3212c9facc2676bd13e7e9a51b0d57ff4ba1bf815359"
+    },
+    {
+      "path": "web/optical-flow.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "d10e450f513f775dfdd28a76e46a10728b83ce4b497e198dc34611b0a63ab21a"
+    },
+    {
+      "path": "web/playback.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "1521cc2928a957926dddab537f0ebe98bd37349ae7ecbb32259684a3a5c10c69"
+    },
+    {
+      "path": "web/policy-camera.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "480958a4e3dbe3f7f816af9ae511ecdfe479402e94cb3d9992c8199ac48b8c41"
+    },
+    {
+      "path": "web/public/scenes/courtyard-low-sun.json",
+      "origin": "repository-generated",
+      "source": "scripts/build_scene.py low-sun variant from scene/manifests/courtyard.json",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "d6bf4518327c87abb3f545a018d2f9fbf0903595fe69bbdb022ca765a09ac5cd"
+    },
+    {
+      "path": "web/public/scenes/courtyard.json",
+      "origin": "repository-generated",
+      "source": "scripts/build_scene.py from scene/manifests/courtyard.json",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "4f2389be0dd255ac2d9aedd06f24727420b1e295cf55efd1d704ca956b8cce93"
+    },
+    {
+      "path": "web/public/scenes/service-yard.json",
+      "origin": "repository-generated",
+      "source": "scripts/build_scene.py --service-yard from scene/manifests/service-yard.json",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "136b4a69cef843431499f41f3370451df8123bc4709c1a009b3922694d5e0b8f"
+    },
+    {
+      "path": "web/reference-courtyard.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "63a41548df043ef3bfd283af0505207d8348360275093318fd79ae5e6f86e11e"
+    },
+    {
+      "path": "web/scene-hierarchy.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "1be77a16a2d8a17154ce2caee940d81fe00a1026bac427080013239e643b0650"
+    },
+    {
+      "path": "web/studio.css",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "2d208d8ee70cdc1cd02b1af17f7b432b3232d99040dab50771a1ce137c044d4f"
+    },
+    {
+      "path": "web/studio.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "db8d21c9a5452c24f20cd8da873b5ca63f4287c6fe384e837dd2c0444dc1bf68"
+    },
+    {
+      "path": "web/styles.css",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "75cd9bb4730c64ffef7e68369fa7e5023081a5f095b670fb6453b4ea65968385"
+    },
+    {
+      "path": "web/telemetry-inspector.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "aa32d063c86190744d2f42ed7fbf5c7260196f6da8648af445ab3a7f2a70ac7c"
+    },
+    {
+      "path": "web/timeline.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "53b9de9925b6847585e2a460cbb9aa9283da39cd0abbef0f6014c33f87063b8d"
+    },
+    {
+      "path": "web/ulog-inspector.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "246733a9da90aa36b5c2ff9616074b9a7f6940171b29e4eb4074b395b848e2d4"
+    },
+    {
+      "path": "web/workstation.js",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "d94c3f161d772fad0fe77976db11894ff99c9a9d1e545786392bab721998e321"
+    }
+  ],
+  "exclusions": [
+    {
+      "path": "docs/visual-references/*.png",
+      "reason": "Internal AI-generated reference concepts with unknown redistribution terms; not copied to public output."
+    },
+    {
+      "path": "scene/fixtures/texture-audit/*.png",
+      "reason": "Internal CPU projection fixtures; not used by the public build."
+    },
+    {
+      "path": "scene/worlds/*.sdf",
+      "reason": "Internal Gazebo authoring outputs; browser JSON scenes in web/public/scenes are the shipped counterparts."
+    },
+    {
+      "path": "scene/reference-materials/*",
+      "reason": "Only explicitly listed observer textures and their provenance manifest are shipped."
+    }
+  ]
+}

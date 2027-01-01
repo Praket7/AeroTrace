@@ -31,6 +31,51 @@ build host.
 
 ## Evidence and limits
 
+### AT-183 asset provenance repair (2027-01-01)
+
+`scene/manifests/public-assets.json` is the public build inventory and explicit
+copy allowlist. It records all 28 files recursively copied from `web/` and all
+25 individually copied files, including source, license, redistribution status
+and current SHA-256. The validator rejects unlisted files inside recursive
+build inputs, missing or unknown licenses, unconfirmed redistribution, and
+modified bytes. The build consumes the same manifest for its explicit copy
+list, so adding a copied file without provenance fails before output is
+replaced.
+
+The courtyard SDF generator check passed against the checked-in source before
+its stale historical digest was refreshed. The service-yard and low-sun SDF
+files are not public build inputs; their browser JSON counterparts are generated
+from the scene manifests. The nine Poly Haven maps retain the source URLs,
+CC0 scope, processed-output hashes and source hashes where supplied by
+`scene/reference-materials/manifest.json`. Poly Haven states the asset license
+at [Poly Haven license](https://polyhaven.com/en/license); the Three.js source
+and its copied license are recorded at the [Three.js r180 source](https://github.com/mrdoob/three.js/tree/r180).
+
+The three generated concept PNGs in `docs/visual-references/` remain internal
+reference material because redistribution is unverified. The CPU texture audit
+images in `scene/fixtures/texture-audit/` and Gazebo SDF authoring outputs are
+also excluded from this public build. The exclusion list is in the public asset
+manifest. It is not a claim that those excluded files are distributable.
+
+Commands run in this checkout:
+
+```text
+npm ci                                      # passed; lockfile install
+python3 scripts/validate_assets.py          # passed; 0 issues
+python3 -m unittest tests.test_asset_provenance tests.test_texture_audit  # passed; 9 tests
+python3 scripts/build_scene.py --check      # passed
+python3 scripts/build_calibration.py --check # passed
+python3 scripts/build_material_swatches.py --check # passed
+npm run build                               # passed; dist/public created
+```
+
+An additional combined run including `tests.test_service_yard` exposed an
+existing failure in that test's `invalid Gazebo validation camera` fixture.
+It is outside this provenance repair; no service-yard implementation or test
+was changed. The texture audit tests pass but emit NumPy divide-by-zero and
+overflow warnings for rays outside their fixture planes. This repair does not
+claim browser rendering or physical simulator validation.
+
 ### AT-186 deployment reproducibility (2027-01-01)
 
 Pinned the package release to `0.1.0`, Node to `24.19.0`, npm to `11.17.0`,

@@ -1,4 +1,5 @@
 import hashlib
+import json
 import subprocess
 import sys
 import tempfile
@@ -8,50 +9,54 @@ from pathlib import Path
 from scripts.validate_assets import validate
 
 
-class AssetProvenanceTests(unittest.TestCase):
+class PublicAssetProvenanceTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        (self.root / 'scene').mkdir()
-        self.asset = self.root / 'scene/test.obj'
-        self.asset.write_bytes(b'geometry')
-        self.record = {'path': 'scene/test.obj', 'origin': 'repository-generated',
-                       'source_url': None, 'source_url_reason': 'Original geometry',
-                       'license': 'MIT', 'redistribution': 'permitted', 'units': 'm',
-                       'sha256': hashlib.sha256(b'geometry').hexdigest()}
+        (self.root / 'web').mkdir()
+        self.asset = self.root / 'web/app.js'
+        self.asset.write_bytes(b'public app')
+        self.record = {'path': 'web/app.js', 'origin': 'repository-authored',
+                       'source': 'AeroTrace repository; project LICENSE',
+                       'license': 'MIT', 'redistribution': 'permitted',
+                       'sha256': hashlib.sha256(b'public app').hexdigest()}
+        self.manifest = {'recursive': ['web'], 'files': [self.record]}
 
-    def check(self):
-        return validate(self.root, {'assets': [self.record]})
+    def test_valid_inventory_and_tampering(self):
+        self.assertEqual([], validate(self.root, self.manifest))
+        self.asset.write_bytes(b'tampered')
+        self.assertTrue(any('SHA-256 mismatch' in i for i in validate(self.root, self.manifest)))
 
-    def test_complete_and_changed_asset(self):
-        self.assertEqual([], self.check())
-        self.asset.write_bytes(b'changed')
-        self.assertTrue(any('SHA-256 mismatch' in issue for issue in self.check()))
+    def test_unknown_license_fails_closed(self):
+        self.record['license'] = 'unknown'
+        self.assertTrue(any('unknown license' in i for i in validate(self.root, self.manifest)))
+
+    def test_accidentally_packaged_unrecorded_restricted_file_fails(self):
+        (self.root / 'web/restricted-reference.png').write_bytes(b'private reference')
+        issues = validate(self.root, self.manifest)
+        self.assertTrue(any('restricted-reference.png: shipped file missing provenance record' in i
+                            for i in issues))
 
     def test_missing_and_duplicate_records(self):
-        self.assertTrue(any('missing provenance record' in i for i in validate(self.root, {'assets': []})))
-        self.assertTrue(any('duplicate' in i for i in validate(self.root, {'assets': [self.record, self.record]})))
+        missing = dict(self.record, path='web/missing.js')
+        self.assertTrue(any('build input missing' in i for i in validate(
+            self.root, {'recursive': ['web'], 'files': [missing]})))
+        self.assertTrue(any('duplicate record' in i for i in validate(
+            self.root, {'recursive': ['web'], 'files': [self.record, self.record]})))
 
-    def test_missing_required_fields_and_external_url(self):
-        self.record.update(origin='external', source_url=None, license=None,
-                           redistribution='unknown', units='', sha256='bad')
-        issues = ' '.join(self.check())
-        for text in ('source URL', 'license', 'redistribution', 'units', 'SHA-256', 'author', 'original_file_hash'):
-            self.assertIn(text, issues)
+    def test_shipped_manifest_passes_and_unknown_repository_inventory_is_not_public(self):
+        manifest = json.loads((Path(__file__).resolve().parents[1] /
+                               'scene/manifests/public-assets.json').read_text())
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual([], validate(root, manifest))
+        self.assertFalse(any(record['path'].startswith('docs/visual-references/')
+                             for record in manifest['files']))
 
-    def test_invalid_url_and_missing_asset(self):
-        self.record['source_url'] = 'file:///tmp/source'
-        self.assertTrue(any('invalid source URL' in i for i in self.check()))
-        self.asset.unlink()
-        self.assertTrue(any('asset missing' in i for i in self.check()))
-
-    def test_public_build_gate_fails_closed_on_unresolved_repository_inventory(self):
+    def test_public_build_gate_passes(self):
         result = subprocess.run([sys.executable, 'scripts/validate_assets.py'],
                                 capture_output=True, text=True)
-        self.assertNotEqual(0, result.returncode)
-        self.assertIn('missing or unapproved license', result.stdout)
-        self.assertIn('missing provenance record', result.stdout)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
 
 if __name__ == '__main__':
