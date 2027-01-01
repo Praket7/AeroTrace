@@ -54,12 +54,13 @@ class ImportTests(unittest.TestCase):
         # This reference is kept in the operations reference-data directory,
         # outside Git until its data-specific redistribution rights are clear.
         reference_dir = Path(__file__).resolve().parents[3] / 'reference-data'
-        manifest_path = reference_dir / 'manifest.json'
+        manifest_path = Path(__file__).resolve().parents[1] / 'reference-data' / 'manifest.json'
         sample_path = reference_dir / 'px4-pyulog-sample.ulg'
         if not manifest_path.exists() or not sample_path.exists():
             self.skipTest('external upstream reference sample is unavailable')
         manifest = json.loads(manifest_path.read_text())
-        self.assertEqual(manifest['source'], 'https://raw.githubusercontent.com/PX4/pyulog/07efc5ba91eea280fa48b6f8a061c9512c7b5c2b/test/sample.ulg')
+        manifest = manifest['assets'][0]
+        self.assertEqual(manifest['url'], 'https://raw.githubusercontent.com/PX4/pyulog/07efc5ba91eea280fa48b6f8a061c9512c7b5c2b/test/sample.ulg')
         self.assertEqual(manifest['sha256'], '81952e6059bc095717e7911c010e07f85749d6b04d332a5ffc51575a3fd0a558')
         sample = sample_path.read_bytes()
         self.assertEqual(hashlib.sha256(sample).hexdigest(), manifest['sha256'])

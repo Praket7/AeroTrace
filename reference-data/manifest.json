@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "id": "px4-pyulog-sample",
+      "filename": "px4-pyulog-sample.ulg",
+      "url": "https://raw.githubusercontent.com/PX4/pyulog/07efc5ba91eea280fa48b6f8a061c9512c7b5c2b/test/sample.ulg",
+      "sha256": "81952e6059bc095717e7911c010e07f85749d6b04d332a5ffc51575a3fd0a558",
+      "bytes": 4053364,
+      "attribution": "PX4/pyulog upstream test sample, pinned to commit 07efc5ba91eea280fa48b6f8a061c9512c7b5c2b",
+      "source_repository": "https://github.com/PX4/pyulog",
+      "rights_status": "unverified",
+      "rights_note": "Upstream repository licensing does not establish data-specific redistribution rights. Keep cached outside Git until rights are verified."
+    }
+  ]
+}

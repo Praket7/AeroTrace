@@ -139,3 +139,6 @@ A synthetic [declared reconstruction view envelope](docs/view-envelope.md) flags
 The [renderer comparison protocol](docs/renderer-comparison.md) includes a tested synthetic RGB frame-difference helper. Actual matched renderer captures, timing and closed-loop evaluation remain outstanding.
 
 The [physical reference protocol](docs/physical-reference-protocol.md) defines held-out measurements, uncertainty and operating-envelope reporting. Its tested scalar example is synthetic and makes no physical validation claim.
+# Reference data
+
+Pinned external test inputs and their cache procedure are documented in [reference-data.md](docs/reference-data.md). The pyulog upstream sample has unverified data-specific rights and is kept outside Git.
