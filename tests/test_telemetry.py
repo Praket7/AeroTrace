@@ -1,5 +1,6 @@
 import json
 import math
+import select
 import socket
 import time
 from pathlib import Path
@@ -78,6 +79,8 @@ class MavlinkReceiverTests(unittest.TestCase):
 
     def test_zero_timeout_polls_available_loopback_datagram(self):
         self.send_local(8)
+        readable, _, _ = select.select([self.receiver._socket], [], [], 1)
+        self.assertTrue(readable, 'loopback packet did not arrive before the poll')
         result = self.receiver.recv(timeout=0)
         self.assertEqual(result.status, 'available')
         self.assertEqual(result.sample.position_m, (1.0, 2.0, -3.0))

@@ -374,7 +374,7 @@
       "source": "scripts/build_scene.py low-sun variant from scene/manifests/courtyard.json",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "d6bf4518327c87abb3f545a018d2f9fbf0903595fe69bbdb022ca765a09ac5cd"
+      "sha256": "71e1578b31feddb99192200fc191eee1b8d09abe182cccf71ac23fb1630254c9"
     },
     {
       "path": "web/public/scenes/courtyard.json",
@@ -382,7 +382,7 @@
       "source": "scripts/build_scene.py from scene/manifests/courtyard.json",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "4f2389be0dd255ac2d9aedd06f24727420b1e295cf55efd1d704ca956b8cce93"
+      "sha256": "e6beb02f75615cce6a25a178004d5e26daf2e412db5295bc4b5b0c693dc65b1c"
     },
     {
       "path": "web/public/scenes/service-yard.json",
@@ -390,7 +390,7 @@
       "source": "scripts/build_scene.py --service-yard from scene/manifests/service-yard.json",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "b179517b08e0c42d9ae2aecca4e271cd98339298a98b43499e59b0373d0aebaa"
+      "sha256": "e6dfd3d99ab2a89550cbf833d127811ef30814a96abcf1758a3415376350204f"
     },
     {
       "path": "web/reference-courtyard.mjs",

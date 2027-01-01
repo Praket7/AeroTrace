@@ -1,5 +1,28 @@
 # First-release readiness (AT-100)
 
+## CI acceptance repair (REPAIR-CI-ACCEPT; 2027-01-01)
+
+Validated the current workflow locally with Node `v24.19.0` / npm `11.17.0`
+and CPython `3.11.15`. `npm ci --no-audit --no-fund` installed the lockfile
+successfully. `npm run build && node --test tests/web/*.test.mjs` passed after
+refreshing the three generated scene digests in
+`scene/manifests/public-assets.json`; all 21 web tests passed. The complete
+`tests/test_*.py` discovery passed all 436 tests (6 skipped) after updating
+the scenario output digest and synchronizing the loopback UDP zero-timeout
+test on socket readability. Both scene manifest checks and
+`tests.test_scene` passed (21 tests). `git diff --check` passed.
+
+Hosted evidence is still pending for these local repairs. The pushed commit
+`8569c34899414f7db0f57fab12455c3bf374a5f5` has run
+[53206630016](https://github.com/Praket7/AeroTrace/actions/runs/53206630016):
+`fast-unit` failed at `npm run build` because the same three scene digests
+were stale, and `scene-determinism (ubuntu-latest)` passed. At the last query,
+`scene-determinism (macos-latest)` remained queued; `browser`, `real-data`,
+and `native-integration` were explicitly skipped by their disabled opt-in
+conditions. This run does not include the uncommitted local repairs and cannot
+establish hosted green status for them. Recheck the complete workflow after the
+reviewed repair is pushed; do not treat local success as a hosted pass.
+
 ## Performance regression review (AT-198, partial; 2027-01-01)
 
 Compared the capped replay index with the AT-170 baseline on the available

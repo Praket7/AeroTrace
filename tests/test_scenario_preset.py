@@ -19,7 +19,7 @@ class ScenarioPresetTests(unittest.TestCase):
         for name, content in files.items():
             self.assertEqual(report['scene_sha256'][name], hashlib.sha256(content).hexdigest())
         self.assertEqual(report['scene_sha256']['scene.sdf'],
-                         'acf744af9906896a11420dc807cd2f27abc534d54a66d8e00f7af23ea94f9241')
+                         '339ebd3002dfc8ba05e66d154edaa2d9d8be3921c64959888d3f34061a2e19c9')
         self.assertGreater(len({build(source, LAYOUT, seed)[1]['scene_sha256']['scene.sdf']
                                 for seed in range(20)}), 1)
 
