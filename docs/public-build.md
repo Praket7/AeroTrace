@@ -43,3 +43,34 @@ browser with PX4 stopped, verify the missing-module and missing-fixture UI,
 and replace the synthetic fixtures with an integrated recorded replay before
 claiming the release gate. Linked evidence documents are included, but links
 inside those documents are not a complete offline documentation site.
+
+## Synthetic walkthrough (AT-075)
+
+The built `/web/demo.html` offers a guided, simulator-free synthetic fixture:
+play or scrub four baseline positions, orbit the simplified observer, inspect a
+static illustrative RGB image, and compare the baseline and perturbed fixture
+with shared or independent cursors. Positions are hand-authored in local NED
+metres and converted to the observer's ENU coordinates; the image is a separate
+4 × 3 synthetic fixture, not an observed or delivered policy frame. The delay,
+outcomes and comparison values are invented examples, not experimental evidence.
+No recording or physical validation is claimed. The walkthrough does not meet the
+PRD's prerecorded-flight release gate; an integrated recorded bundle with
+synchronized camera data remains necessary.
+
+On 2027-01-01 UTC, `npm ci --offline` failed because the Three.js tarball was not
+in the default cache; `npm ci --cache /tmp/aerotrace-at075-npm` and `npm run
+build` succeeded. `node --test tests/web/*.test.mjs
+ tests/browser/observer-quality.mjs tests/browser/observer-scene.mjs
+ tests/browser/panel-controls.cjs tests/browser/playback.mjs
+ tests/browser/policy-camera.mjs tests/browser/scene-hierarchy.mjs
+ tests/browser/telemetry-inspector.mjs tests/browser/timeline.mjs` passed 13
+tests, including the static server and existing comparison and scene checks.
+A local static server started, but a headless Chrome `--dump-dom` attempt
+exited 134 without output in this environment. Actual browser rendering,
+interaction, runtime network inspection and visitor access on a published host
+remain unverified. Next validate those on a browser-capable host, then replace
+the fixture with an actual recorded, timestamp-aligned bundle before claiming
+the public replay gate. Building requires npm locally; visitors to a hosted
+build do not need PX4 or npm.
+`node --test tests/web/demo.test.mjs` also passed the exact-sample selection and
+NED-to-ENU conversion check after the walkthrough was added.
