@@ -271,10 +271,19 @@ _PRIVACY_KEYS = {
     'gps', 'gps_position', 'global_position', 'geotag', 'geolocation', 'coordinates',
     'sys_uuid', 'system_uuid', 'uuid', 'serial', 'serial_number', 'device_id',
     'vehicle_id', 'hardware_id', 'board_id', 'product_id', 'user_id', 'email',
-    'pilot_name', 'operator_name', 'user_name', 'callsign',
+    'name', 'full_name', 'display_name', 'first_name', 'last_name',
+    'pilot', 'pilot_name', 'operator', 'operator_name', 'user', 'user_name',
+    'callsign', 'uid', 'user_id', 'account_id',
     'hostname', 'sys_name', 'vehicle_name', 'file_name', 'filename', 'path',
-    'source_path', 'metadata', 'custom_data',
+    'source_path', 'metadata', 'custom_data', 'credential', 'credentials',
+    'password', 'passwd', 'secret', 'token', 'access_token', 'refresh_token',
+    'api_key', 'apikey', 'private_key', 'authorization', 'auth',
 }
+
+_PRIVACY_PREFIXES = ('gps_', 'lat_', 'lon_', 'lng_', 'latitude_', 'longitude_',
+                     'name_', 'operator_', 'pilot_', 'user_', 'credential_',
+                     'secret_', 'token_', 'password_', 'private_key_', 'auth_',
+                     'path_', 'file_')
 
 
 def privacy_safe_export(value):
@@ -286,8 +295,9 @@ def privacy_safe_export(value):
         clean = {}
         for key, item in value.items():
             normalized = re.sub(r'[^a-z0-9]+', '_', str(key).lower()).strip('_')
-            if normalized in _PRIVACY_KEYS or normalized.startswith(
-                    ('gps_', 'lat_', 'lon_', 'lng_', 'latitude_', 'longitude_')):
+            if (normalized in _PRIVACY_KEYS or normalized.startswith(_PRIVACY_PREFIXES)
+                    or normalized.endswith(('_path', '_file', '_directory', '_latitude',
+                                            '_longitude', '_lat', '_lon', '_lng'))):
                 continue
             clean[key] = privacy_safe_export(item)
         return clean
@@ -296,6 +306,26 @@ def privacy_safe_export(value):
     if isinstance(value, tuple):
         return [privacy_safe_export(item) for item in value]
     return value
+
+
+def public_safe_bundle(recording):
+    """Wrap filtered data with policy and honest, non-anonymity attribution."""
+    return {
+        'format': 'aerotrace-public-safe-ulog-export',
+        'version': 1,
+        'redaction_policy': {
+            'recursive_key_filter': True,
+            'removed_categories': ['global coordinates and GPS', 'identity and account identifiers',
+                                   'credentials', 'source paths and metadata containers'],
+            'retained_local_position': 'PX4 local NED values may remain and can aid inference',
+            'limitations': 'Key-based filtering does not detect unknown aliases or identifying text in values; this is not an anonymity guarantee or sharing approval.',
+        },
+        'attribution': {
+            'recording_source': 'Not supplied; identify and verify recording attribution and redistribution rights before publication.',
+            'format_reference': 'PX4 ULog format documentation: https://docs.px4.io/main/en/dev_log/ulog_file_format',
+        },
+        'recording': privacy_safe_export(recording),
+    }
 
 
 def import_ulog(path):

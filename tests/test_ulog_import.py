@@ -14,7 +14,7 @@ from aerotrace.ulog_import import (RESET_COUNTERS, RESET_DELTAS, ULogImportError
                                    _require_explicit_clock_mapping,
                                    _state_transition_events,
                                    _validate_ulog_packet_stream, import_ulog,
-                                   privacy_safe_export)
+                                   privacy_safe_export, public_safe_bundle)
 
 
 class PrivacyExportTests(unittest.TestCase):
@@ -35,6 +35,28 @@ class PrivacyExportTests(unittest.TestCase):
             self.assertNotIn(marker, serialized)
         self.assertEqual(exported['samples'][0]['position_ned_m'], [1, 2, 3])
         self.assertEqual(exported['samples'][0]['timestamp_us'], 12)
+
+    def test_nested_aliases_credentials_and_private_paths_are_redacted(self):
+        source = {'nested': {'operator': 'Ada', 'uid': 'abc', 'name': 'airframe',
+                             'api_key': 'secret-key', 'auth_token': 'bearer-value',
+                             'private_path': '/private/flight.ulg',
+                             'home_latitude': 47.1, 'longitude_deg': -122.2},
+                  'safe': {'timestamp_us': 12, 'position_ned_m': [1, 2, 3]}}
+        exported = privacy_safe_export(source)
+        serialized = __import__('json').dumps(exported).lower()
+        for marker in ('ada', 'abc', 'airframe', 'secret-key', 'bearer-value',
+                       '/private/flight.ulg', '47.1', '-122.2', 'operator', 'uid',
+                       'name', 'api_key', 'auth_token', 'private_path', 'latitude'):
+            self.assertNotIn(marker, serialized)
+        self.assertEqual(exported['safe']['position_ned_m'], [1, 2, 3])
+
+    def test_public_bundle_states_policy_and_attribution_limits(self):
+        bundle = public_safe_bundle({'operator': 'Ada', 'timestamp_us': 12})
+        self.assertEqual(bundle['recording'], {'timestamp_us': 12})
+        self.assertTrue(bundle['redaction_policy']['recursive_key_filter'])
+        self.assertIn('not an anonymity guarantee', bundle['redaction_policy']['limitations'])
+        self.assertIn('Not supplied', bundle['attribution']['recording_source'])
+        self.assertIn('https://docs.px4.io/', bundle['attribution']['format_reference'])
 
 
 class ResetMappingTests(unittest.TestCase):
