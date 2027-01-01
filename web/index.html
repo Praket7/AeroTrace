@@ -6,22 +6,140 @@
   <meta name="color-scheme" content="dark">
   <title>AeroTrace Lab — Workstation</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio.mjs"></script>
   <script src="workstation.js" defer></script>
   <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
   <script type="module" src="scene-hierarchy.mjs"></script>
-  <script type="module" src="observer.mjs" onerror="document.getElementById('observer-message').textContent = 'Observer unavailable: application module or dependency could not be loaded.'"></script>
   <script type="module" src="policy-camera.mjs"></script>
   <script type="module" src="telemetry-inspector.mjs"></script>
   <script type="module" src="playback.mjs"></script>
   <script type="module" src="comparison.mjs"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./" aria-label="AeroTrace Lab home"><span class="brand-mark" aria-hidden="true">A</span><span>AeroTrace <b>Lab</b></span></a>
-    <div class="topbar-divider"></div><span class="workspace-name">Workstation</span>
-    <div class="topbar-right"><span class="status"><span class="status-dot" aria-hidden="true"></span>Disconnected</span><span class="clock">SIM TIME <strong id="sim-clock">—</strong></span></div>
+  <header class="studio-top">
+    <a class="studio-brand" href="#studio" aria-label="AeroTrace Lab simulation preview"><span class="studio-mark" aria-hidden="true"><svg viewBox="0 0 32 26"><path fill="currentColor" d="M1 15 31 1 12 23 16 13 1 15Zm13 9 4-11L31 1 22 23Z"/></svg></span><strong>AeroTrace Lab</strong></a>
+    <span class="studio-tagline">Drone Simulation &amp; AI Flight Debugging Workstation</span>
+    <nav class="studio-topnav" aria-label="Workstation sections">
+      <button class="is-active" data-studio-nav="simulation"><i data-icon="play"></i> Live simulation</button>
+      <button data-studio-nav="missions"><i data-icon="target"></i> Missions</button>
+      <button data-studio-nav="policies"><i data-icon="policy"></i> Policies (AI)</button>
+      <button data-studio-nav="logs"><i data-icon="file"></i> Logs</button>
+      <button data-studio-nav="analysis"><i data-icon="chart"></i> Analysis</button>
+      <button data-studio-nav="settings"><i data-icon="settings"></i> Settings</button>
+    </nav>
+    <label class="studio-scenario">Scenario
+      <select id="studio-scenario" aria-label="Scenario"><option value="courtyard">Industrial Inspection</option></select>
+    </label>
   </header>
-  <p style="padding:1rem">Explore the <a href="demo.html">synthetic interactive walkthrough</a> without a simulator.</p>
+  <main class="studio-shell" id="studio">
+    <nav class="studio-rail" aria-label="Workspace navigation">
+      <button data-studio-nav="overview"><i data-icon="home"></i><span>Overview</span></button>
+      <button class="is-active" data-studio-nav="simulation"><i data-icon="play"></i><span>Sim</span></button>
+      <button data-studio-nav="scenes"><i data-icon="layers"></i><span>Scenes</span></button>
+      <button data-studio-nav="drones"><i data-icon="drone"></i><span>Drones</span></button>
+      <button data-studio-nav="policies"><i data-icon="policy"></i><span>AI Policy</span></button>
+      <button data-studio-nav="analysis"><i data-icon="chart"></i><span>Analysis</span></button>
+      <button data-studio-nav="logs"><i data-icon="file"></i><span>Logs</span></button>
+    </nav>
+    <aside class="studio-tree studio-card" aria-label="Scene and mission">
+      <div class="studio-bar"><strong>Scene / Mission</strong><button class="studio-icon-btn" data-studio-nav="scenes" title="Open scene tools" aria-label="Open scene tools"><i data-icon="more"></i></button></div>
+      <div class="studio-tree-content">
+        <div class="tree-root"><i data-icon="folder"></i> Industrial_Inspection</div>
+        <details open><summary><i data-icon="folder"></i> Scene</summary>
+          <button data-focus="building"><i data-icon="cube"></i> plant_courtyard</button>
+          <button data-focus="ground"><i data-icon="terrain"></i> environment</button>
+          <button data-studio-nav="scenes"><i data-icon="layers"></i> assets <span class="tree-count">154</span></button>
+          <button data-focus="lighting"><i data-icon="sun"></i> lighting (daylight)</button>
+          <button data-focus="wind"><i data-icon="wind"></i> wind (preview)</button>
+        </details>
+        <details open><summary><i data-icon="target"></i> Mission</summary>
+          <button class="is-selected" data-focus="pad"><i data-icon="target"></i> inspect_pad</button>
+          <button data-studio-nav="missions"><i data-icon="route"></i> waypoints</button>
+          <button data-focus="pad"><i data-icon="check"></i> inspection area</button>
+          <button data-focus="pad"><i data-icon="landing"></i> landing (pad_01)</button>
+          <button data-studio-nav="analysis"><i data-icon="settings"></i> constraints</button>
+        </details>
+        <button class="tree-root-button" data-focus="drone"><i data-icon="drone"></i> Drone: AT-Q4</button>
+        <button class="tree-root-button" data-studio-nav="policies"><i data-icon="policy"></i> Policy: inspect_v3</button>
+      </div>
+    </aside>
+    <section class="studio-view studio-card" aria-label="Interactive 3D simulation preview">
+      <div class="studio-bar studio-view-bar"><strong><span class="studio-ring"></span> Live simulation</strong>
+        <span class="studio-separator"></span><span id="studio-time">t = 00:07:28.350</span>
+        <label class="studio-speed"> <select id="studio-speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option><option value="4">4.0×</option></select></label>
+        <span class="studio-bar-spacer"></span><span class="studio-preview-label">Preview · paused</span>
+      </div>
+      <div class="studio-stage" id="studio-stage">
+        <canvas id="studio-scene" aria-label="Interactive industrial courtyard preview"></canvas>
+        <div class="studio-tools" aria-label="Camera controls">
+          <button data-camera="orbit" class="is-active" title="Orbit camera" aria-label="Orbit camera"><i data-icon="cursor"></i></button>
+          <button data-camera="pan" title="Pan camera" aria-label="Pan camera"><i data-icon="hand"></i></button>
+          <button data-camera="focus" title="Focus selected object" aria-label="Focus selected object"><i data-icon="target"></i></button>
+          <button data-camera="reset" title="Reset view" aria-label="Reset view"><i data-icon="move"></i></button>
+          <button data-camera="expand" title="Fullscreen view" aria-label="Fullscreen view"><i data-icon="expand"></i></button>
+        </div>
+        <div class="studio-axis" aria-hidden="true"><span>X</span><span>Y</span><span>Z</span></div>
+        <span id="studio-scene-status" role="status">Loading courtyard…</span>
+      </div>
+    </section>
+    <aside class="studio-inspector" aria-label="Preview sensor and telemetry">
+      <section class="studio-card studio-camera-card">
+        <div class="studio-bar"><strong><i data-icon="camera"></i> Policy camera</strong><span>Downward · preview</span></div>
+        <canvas id="studio-camera" aria-label="Synthetic downward camera preview"></canvas>
+      </section>
+      <section class="studio-card studio-telemetry">
+        <div class="studio-bar"><strong><i data-icon="chart"></i> Telemetry</strong><span>AT-Q4</span></div>
+        <div class="telemetry-grid">
+          <div><small>t (sim preview)</small><b id="st-time">—</b></div><div><small>Altitude AGL [m]</small><b id="st-alt">—</b></div>
+          <div><small>Pos (x, y, z) [m] · ENU</small><b id="st-pos">—</b></div><div><small>Speed [m/s]</small><b id="st-speed">—</b></div>
+          <div><small>Vel (vx, vy, vz) [m/s]</small><b id="st-vel">—</b></div><div><small>Source</small><b>Preview</b></div>
+          <div><small>Attitude (roll, pitch, yaw) [°]</small><b id="st-att">—</b></div><div><small>Link</small><b>Local</b></div>
+        </div>
+      </section>
+      <section class="studio-card studio-policy">
+        <div class="studio-bar"><strong><i data-icon="policy"></i> AI Policy</strong><span>inspect_v3</span></div>
+        <div class="studio-policy-body"><p class="policy-state"><span></span> Preview · no model connected</p>
+          <dl><dt>Task</dt><dd>Industrial inspection (pad)</dd><dt>Phase</dt><dd>Illustrative hover</dd><dt>Action</dt><dd>—</dd><dt>Confidence</dt><dd>Unavailable</dd></dl>
+        </div>
+      </section>
+    </aside>
+    <section class="studio-timeline studio-card" aria-label="Synthetic preview timeline">
+      <div class="studio-bar"><strong><i data-icon="activity"></i> Timeline</strong><span>Run: inspect_pad_preview · 00:12:00</span><span class="studio-bar-spacer"></span><span>Synthetic preview</span></div>
+      <div class="studio-chart-row">
+        <div class="studio-tracks">
+          <label><input type="checkbox" data-track="alt" checked> pos_z [m]</label>
+          <label><input type="checkbox" data-track="vel" checked> vel_z [m/s]</label>
+          <label><input type="checkbox" data-track="yaw" checked> yaw [°]</label>
+          <label><input type="checkbox" data-track="conf" checked> policy_conf</label>
+          <label><input type="checkbox" data-track="battery" checked> battery [%]</label>
+        </div>
+        <div class="studio-chart"><canvas id="studio-plot" aria-label="Illustrative synthetic telemetry curves"></canvas><div id="studio-ticks"></div></div>
+      </div>
+      <div class="studio-transport">
+        <button data-transport="start" aria-label="Jump to start"><i data-icon="start"></i></button>
+        <button data-transport="back" aria-label="Step backward"><i data-icon="back"></i></button>
+        <button data-transport="play" id="studio-play" aria-label="Play preview"><i data-icon="play"></i></button>
+        <button data-transport="forward" aria-label="Step forward"><i data-icon="forward"></i></button>
+        <button data-transport="end" aria-label="Jump to end"><i data-icon="end"></i></button>
+        <span id="studio-cursor-time">00:07:28.350</span>
+        <input id="studio-scrub" type="range" min="0" max="720000" step="50" value="448350" aria-label="Preview simulation time">
+      </div>
+    </section>
+  </main>
+  <dialog id="studio-environment" class="studio-dialog">
+    <form method="dialog">
+      <div class="studio-bar"><strong>Preview environment</strong><button value="close" aria-label="Close environment settings">×</button></div>
+      <div class="studio-dialog-body">
+        <label>Daylight <select id="studio-lighting"><option value="daylight">Daylight</option><option value="overcast">Overcast</option><option value="late">Late afternoon</option></select></label>
+        <label>Illustrative wind [m/s] <input id="studio-wind" type="range" min="0" max="8" step=".1" value="2"><output id="studio-wind-value">2.0</output></label>
+        <p>These controls change the visual preview only. They do not configure PX4 or Gazebo.</p>
+        <button type="button" id="studio-environment-reset">Reset environment</button>
+      </div>
+    </form>
+  </dialog>
+  <details class="studio-legacy" id="studio-legacy"><summary>Open detailed tools and evidence</summary>
+  <span id="sim-clock" hidden></span>
   <main class="workspace">
     <div class="mobile-tabs" role="group" aria-label="Workspace panels">
       <button type="button" data-panel="scene" aria-expanded="false" aria-controls="scene-panel">Scene</button>
@@ -121,5 +239,6 @@
       </div>
     </section>
   </main>
+  </details>
 </body>
 </html>

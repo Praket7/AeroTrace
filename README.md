@@ -150,3 +150,7 @@ The [physical reference protocol](docs/physical-reference-protocol.md) defines h
 # Reference data
 
 Pinned external test inputs and their cache procedure are documented in [reference-data.md](docs/reference-data.md). The pyulog upstream sample has unverified data-specific rights and is kept outside Git.
+
+## Industrial workstation visual study
+
+The browser opens a reference-inspired interactive courtyard preview. Its synthetic data and native integration limitations are described in [the workstation guide](docs/reference-workstation.md).

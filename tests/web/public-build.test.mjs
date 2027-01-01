@@ -6,7 +6,11 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const root = resolve('dist/public');
-const assets = ['web/', 'web/styles.css', 'web/workstation.js', 'web/observer.mjs',
+const assets = ['web/studio.mjs', 'web/studio.css', 'web/reference-courtyard.mjs',
+  'scene/reference-materials/manifest.json', 'scene/reference-materials/courtyard_weathering.jpg',
+  'scene/reference-materials/concrete_floor_diffuse.jpg', 'scene/reference-materials/concrete_floor_nor_gl.jpg',
+  'scene/reference-materials/concrete_floor_rough.jpg', 'scene/reference-materials/asphalt_01_diffuse.jpg',
+  'scene/reference-materials/asphalt_01_nor_gl.jpg', 'scene/reference-materials/asphalt_01_rough.jpg', 'web/', 'web/styles.css', 'web/workstation.js', 'web/observer.mjs',
   'web/observer-scene.mjs', 'web/observer-quality.mjs', 'web/scene-hierarchy.mjs',
   'web/policy-camera.mjs', 'web/telemetry-inspector.mjs', 'web/playback.mjs',
   'web/timeline.mjs', 'web/investigation.mjs', 'web/comparison.mjs', 'web/ulog-inspector.mjs',
@@ -33,7 +37,8 @@ test('static build serves its local dependencies and reports missing scene data'
     assert.equal((await fetch(base + 'web/public/scenes/missing.json')).status, 404);
     const html = await (await fetch(base + 'web/')).text();
     assert.match(html, /SYNTHETIC/);
-    assert.match(html, /application module or dependency could not be loaded/);
+    assert.match(html, /Visual study|studio-scene-status/);
+    assert.match(html, /studio-legacy/);
     const status = {textContent: ''};
     const observer = {textContent: ''};
     globalThis.document = {getElementById: id => id === 'scene-hierarchy-status' ? status : observer};

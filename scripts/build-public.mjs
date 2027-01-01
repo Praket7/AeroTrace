@@ -3,6 +3,18 @@ import { dirname, resolve } from 'node:path';
 
 // Keep the source URL layout so the same static files work below any URL prefix.
 const files = [
+  'scene/reference-materials/manifest.json',
+  'scene/reference-materials/courtyard_weathering.jpg',
+  'scene/reference-materials/concrete_floor_diffuse.jpg',
+  'scene/reference-materials/concrete_floor_nor_gl.jpg',
+  'scene/reference-materials/concrete_floor_rough.jpg',
+  'scene/reference-materials/concrete_diffuse.jpg',
+  'scene/reference-materials/concrete_nor_gl.jpg',
+  'scene/reference-materials/concrete_rough.jpg',
+  'scene/reference-materials/asphalt_01_diffuse.jpg',
+  'scene/reference-materials/asphalt_01_nor_gl.jpg',
+  'scene/reference-materials/asphalt_01_rough.jpg',
+
   'scene/material-swatches/concrete-base-color.png',
   'fixtures/policy-camera-delivered.json',
   'fixtures/telemetry-inspector-synthetic.json',
@@ -13,7 +25,7 @@ const files = [
   'node_modules/three/examples/jsm/controls/OrbitControls.js',
   'node_modules/three/LICENSE',
   'docs/motion-regression.md', 'docs/projection-calibration.md',
-  'docs/baseline-mission.md', 'docs/PRD.md'
+  'docs/baseline-mission.md', 'docs/PRD.md', 'docs/reference-workstation.md'
 ];
 const output = resolve('dist/public');
 // Check inputs before removing the previous build.

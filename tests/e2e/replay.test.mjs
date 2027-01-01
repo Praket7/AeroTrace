@@ -32,6 +32,19 @@ test('synthetic workstation seek, frame states and comparison', async () => {
   const seek = async value => page.locator('#playback-seek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, value);
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'networkidle'});
+    await page.waitForFunction(() => document.querySelector('#studio-scene-status').textContent.includes('synthetic preview'));
+    await page.locator('#studio-scrub').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    assert.match(await page.locator('#studio-time').innerText(), /00:00:00\.000/);
+    await page.locator('[data-transport="forward"]').click();
+    assert.match(await page.locator('#studio-time').innerText(), /00:00:01\.000/);
+    await page.locator('[data-studio-nav="settings"]').click();
+    assert.equal(await page.locator('#studio-environment').isVisible(), true);
+    await page.locator('#studio-lighting').selectOption('overcast');
+    await page.locator('#studio-environment-reset').click();
+    assert.equal(await page.locator('#studio-lighting').inputValue(), 'daylight');
+    await page.locator('[aria-label="Close environment settings"]').click();
+    await page.locator('[data-camera="reset"]').click();
+    await page.locator('#studio-legacy > summary').click();
     await page.waitForFunction(() => document.querySelector('#investigation-time').textContent.includes('0.00'));
     await seek('2000');
     assert.match(await page.locator('#investigation-time').innerText(), /2\.00 s/);

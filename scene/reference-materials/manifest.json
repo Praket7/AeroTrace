@@ -1,0 +1,89 @@
+{
+  "license": "CC0",
+  "license_url": "https://polyhaven.com/en/license",
+  "assets": {
+    "concrete_floor": {
+      "source": "https://polyhaven.com/a/concrete_floor",
+      "maps": {
+        "Diffuse": {
+          "file": "concrete_floor_diffuse.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor/concrete_floor_diff_1k.jpg",
+          "sha256": "e8cd6ab68aea9e2bfbad949bdb5fbf7b0bd53861b35c5161658f858278215f50",
+          "bytes": 526139,
+          "source_sha256": "5e06d0fb226f671470f59bf7798954b6965c9ed56dd45084dfd012e15737e444",
+          "processing": "Grayscale conversion and lightening for neutral daylight rendering."
+        },
+        "nor_gl": {
+          "file": "concrete_floor_nor_gl.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor/concrete_floor_nor_gl_1k.jpg",
+          "sha256": "5a403c176361193b785198ab363d3dc3755773ca5b023f19e05874e50caea302",
+          "bytes": 883889
+        },
+        "Rough": {
+          "file": "concrete_floor_rough.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor/concrete_floor_rough_1k.jpg",
+          "sha256": "342110e685c07af2c56194662a796b2ab4f2a4d992a9745b8fc55943414faead",
+          "bytes": 503981
+        }
+      }
+    },
+    "concrete": {
+      "source": "https://polyhaven.com/a/concrete",
+      "maps": {
+        "Diffuse": {
+          "file": "concrete_diffuse.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_diff_1k.jpg",
+          "sha256": "e2185c1d4ad9c5055afd399e6cb5eb764937769b93f5eeba25a3915eb7487dea",
+          "bytes": 459863,
+          "source_sha256": "046c0e2aebe31e6043a6bc074e779f6a345f1d823d0ca1c69446c5cabadefa8a",
+          "processing": "Grayscale conversion and lightening for neutral daylight rendering."
+        },
+        "nor_gl": {
+          "file": "concrete_nor_gl.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg",
+          "sha256": "298a0e93040c9d76d239a894bdf28a9787755ea5f22baa068ffa8075369ee428",
+          "bytes": 114447
+        },
+        "Rough": {
+          "file": "concrete_rough.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_rough_1k.jpg",
+          "sha256": "0dc74e17295160cf2fc214bf22a57fddc68f261e2cbacebb706f5b3fa5d07458",
+          "bytes": 215714
+        }
+      }
+    },
+    "asphalt_01": {
+      "source": "https://polyhaven.com/a/asphalt_01",
+      "maps": {
+        "Diffuse": {
+          "file": "asphalt_01_diffuse.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_diff_1k.jpg",
+          "sha256": "327c8c7397227a01190595ff8e2d1a7c48af348a676dec0a285ecb8b1f9158f0",
+          "bytes": 386097,
+          "source_sha256": "99b6f6bdfbd09279f3f550ac9593336df541aa2319537566eeb3e737d8512010",
+          "processing": "Grayscale conversion and lightening for neutral daylight rendering."
+        },
+        "nor_gl": {
+          "file": "asphalt_01_nor_gl.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_nor_gl_1k.jpg",
+          "sha256": "b745fd20cfb775ae907786ff0ffe200cedf73f3a6ef4e60c637b85b08e0a4f9a",
+          "bytes": 1237059
+        },
+        "Rough": {
+          "file": "asphalt_01_rough.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_rough_1k.jpg",
+          "sha256": "147891957807bb03cc565c9daa8a16a4af7713449a0f475c638f78f833ad0646",
+          "bytes": 344964
+        }
+      }
+    }
+  },
+  "generated": {
+    "courtyard_weathering.jpg": {
+      "sha256": "670779f906792f1c1ade48507899f4c8271e74ab7b897c13164bc37927ab1bed",
+      "bytes": 1181744,
+      "generator": "scripts/generate-courtyard-weathering.py",
+      "input": "concrete_floor_diffuse.jpg"
+    }
+  }
+}
