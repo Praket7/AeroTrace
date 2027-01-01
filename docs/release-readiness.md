@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Visual reference review (AT-159, partial; 2027-01-01)
+
+Added `scripts/review_visual_references.py` to create side-by-side HTML comparisons for the five authored courtyard reference views and expected section 37.2 concept image. Missing captures and missing expected input are explicit; the page states that no visual approval is inferred. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_visual_reference_review` passed 2 focused tests using byte fixtures. There were no simulator or browser captures to review, so actual composition, full-resolution appearance, motion stability and observer-versus-policy agreement remain unassessed. Workflow and limitations: [visual reference review](visual-reference-review.md). The visual acceptance gate remains open pending real captures and human review.
+
 ## Renderer comparison capture (AT-158, partial; 2027-01-01)
 
 Documented the available matched-view contract and current capture blockers in [renderer comparison](renderer-comparison.md). The candidate camera settings are 1280 × 720, 60° vertical FOV, 0.1 m near clip and 150 m far clip over the five shared authored eye/target views. The daylight preset records the same intended light direction but explicitly retains different, uncalibrated Gazebo/browser intensity, exposure and shadow behavior. At 18:28 UTC, `gz topic -l` returned no topics; the project-local `three` dependency did not resolve. No native or browser image was captured, so no renderer difference is measured. `tests.test_renderer_comparison` only verifies declared metadata and known hand-authored RGB byte differences (including a synthetic 25 ns offset). The rendered behavior of both backends remains unverified, and the PRD renderer-comparison gate remains open.
