@@ -690,3 +690,14 @@ Unsupported command fields remain preserved without interpretation. Rights are
 unverified, so the log remains outside Git. This is decoder interoperability and
 descriptive estimator evidence, not independent ground truth, synchronized
 replay, physical validation or a passed release gate.
+
+## Held-out real reference assessment (AT-194, 2027-01-01)
+
+Assessed the official UZH-FPV dataset as a permitted real-flight reference
+candidate. Its authors describe laser-tracker pose references and CC BY-NC-SA
+3.0 terms, but the source has no AeroTrace policy mission outcome labels and
+some benchmark ground truth is withheld. The official host timed out; no
+sequence was obtained, hashed or evaluated. Therefore trajectory residuals and
+mission outcome/coverage metrics remain unavailable. The existing mission
+evaluator's 3 passing focused tests still cover only synthetic contract data.
+See [held-out mission evaluation](policy-mission-evaluation.md#independent-real-reference-source-assessment-at-194).
