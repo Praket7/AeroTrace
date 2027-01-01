@@ -611,3 +611,26 @@ checks report behavior without uninstalling or changing host dependencies. It
 does not establish a clean OS install, build-tool completeness, PX4 setup,
 browser rendering, or simulator launch. P0-01 remains open pending the supported
 macOS 15 setup and successful captured SITL launch described above.
+
+## Developer architecture guide (AT-190, 2027-01-01)
+
+Added [developer architecture guide](developer-architecture.md) describing the
+implemented native observation path from Gazebo camera and PX4 MAVLink
+receivers through `NativeCaptureSession` and `LiveRecorder` to the loopback
+`/api/native` browser poll. It distinguishes that path from the standalone
+policy conversion/process components and the fixture-backed replay UI. The
+guide records the missing native clock/calibration, policy delivery, setpoint,
+and recorded-run browser connections; it does not claim end-to-end live policy
+execution. Examples were checked against the CLI, endpoint handler and browser
+poll implementation. No new external technical claim was needed; standard
+library references point to Python's official queue and HTTP server docs.
+
+At 2027-01-01 20:46 UTC, `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tests
+python3 -m unittest -v tests.test_native_capture
+tests.test_recording_lifecycle tests.test_policy_camera
+tests.test_policy_process` passed 22 tests. `node --check
+web/native-workstation.mjs`, `node tests/browser/native-workstation.mjs` and
+`git diff --check` passed. These are component and constructed-fixture checks;
+they do not establish a running PX4/Gazebo stream, exact policy-input delivery,
+or browser replay of a captured recording. P0-03 through P0-06 remain open as
+described in the guide.
