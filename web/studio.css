@@ -32,7 +32,7 @@ body{background:var(--st-bg);color:var(--st-text);font-family:-apple-system,Blin
 .studio-tree-content summary:before{content:"›";font-size:14px;color:#91a3a9}
 .studio-tree-content details[open]>summary:before{content:"⌄"}
 .tree-root{padding:2px 4px 5px;color:#e0e8ea}
-.tree-count{margin-left:auto;color:#89989d;font-size:10px}
+.tree-count{margin-left:auto;color:#aab7bb;font-size:10px}
 .studio-tree-content .tree-root-button{padding-left:10px;margin-top:5px}
 .studio-view{display:flex;flex-direction:column;position:relative}
 .studio-view-bar{height:39px}
@@ -80,7 +80,8 @@ body{background:var(--st-bg);color:var(--st-text);font-family:-apple-system,Blin
 .studio-legacy .workspace{height:auto;min-height:600px;grid-template-rows:600px auto;grid-auto-rows:auto}
 .studio-legacy .scene-panel,.studio-legacy .inspector-panel{min-height:0;overflow:auto}
 .studio-legacy .viewport-canvas{min-height:300px}
-:where(.studio-top,.studio-shell) button:focus-visible,:where(.studio-top,.studio-shell) select:focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
+:where(.studio-top,.studio-shell,.studio-legacy) :is(button,select,input,summary,a,canvas):focus-visible{outline:3px solid #b7f6ff;outline-offset:2px;position:relative;z-index:2}
+:where(.studio-top,.studio-shell,.studio-legacy) :is(button,select,input,summary,a){min-height:32px}
 @media(max-width:1250px){.studio-tagline{display:none}.studio-shell{grid-template-columns:48px 175px minmax(0,1fr) 265px}.studio-top{gap:8px}.studio-topnav button{padding:0 5px}.studio-tracks{width:120px}}
 @media(max-width:900px){.studio-top{height:auto;min-height:48px;flex-wrap:wrap;padding:7px 10px;gap:8px}.studio-topnav{order:3;width:100%;overflow:auto;justify-content:flex-start;height:35px}.studio-scenario{margin-left:auto}.studio-shell{height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:auto;gap:6px}.studio-rail{display:none}.studio-view{grid-row:1;height:55vh;min-height:330px}.studio-tree{grid-row:2;max-height:250px}.studio-inspector{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.studio-policy{grid-column:1/-1}.studio-timeline{grid-column:1;height:200px}.studio-bar{gap:6px}.studio-preview-label{font-size:9px!important}}
 @media(max-width:520px){.studio-inspector{display:flex}.studio-tracks{width:85px;font-size:9px}.studio-topnav button{font-size:10px}.studio-scenario{font-size:0}.studio-view-bar .studio-separator,.studio-view-bar .studio-speed{display:none}.studio-transport{gap:3px}}
