@@ -1,5 +1,13 @@
 # First-release readiness (AT-100)
 
+## CI check partitions (AT-188, 2027-01-01)
+
+`.github/workflows/checks.yml` separates checks by runtime and evidence source. The `fast-unit` job runs Python unit tests and Node web tests that do not require generated `dist/public`. The build-dependent `public-build` web test is excluded because the current asset provenance gate intentionally blocks public artifact creation (see AT-183). The opt-in `browser` job requires repository variable `AEROTRACE_BROWSER_RUNNER=enabled`; it builds the public fixture and runs Playwright end-to-end tests with Chromium. It is skipped by default because no validated public artifact can currently be built. The opt-in `real-data` job runs the pinned ULog oracle on a self-hosted runner labeled `aerotrace-data`, only when repository variable `AEROTRACE_REAL_DATA_ORACLE` is `enabled`; configure `AEROTRACE_ULOG_ORACLE_PATH` to a permitted local copy matching `reference-data/manifest.json`. When disabled, GitHub reports this job skipped because no externally supplied oracle recording is available by default. The opt-in `native-integration` job requires repository variable `AEROTRACE_NATIVE_RUNNER=enabled`, a self-hosted runner labeled `aerotrace-native`, and `AEROTRACE_PX4_DIR`; it runs `scripts/preflight.py --live`. It is skipped by default because this checkout does not supply a supported PX4/Gazebo host or live data.
+
+These partitions reflect PRD section 23's separation of sensor, observer and combined profiling, section 26's distinction between static, motion and camera checks, and section 35's requirement to exercise core logic while preserving separate simulator and recorded-run evidence. A fixture passing does not satisfy a real-data or native acceptance gate. GitHub Actions conditional jobs use workflow expressions as documented in the [official workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
+
+Local focused verification at 2027-01-01 20:05 UTC: `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'` ran 389 tests (5 skipped), with 387 passing, one failure in `test_scenario_preset` (generated `scene.sdf` hashes differ), and one error in `test_service_yard` (invalid Gazebo validation camera). `node --test` on the nine fast web files passed 20 tests. The full web glob passed 20 and failed `public-build.test.mjs` because `dist/public/web/studio.mjs` was absent. The public build was not run because its existing provenance gate is known to reject 27 findings; this dependency is kept out of fast checks and browser checks are opt-in until an artifact can be built. These pre-existing failures mean the Python CI job currently reports failure and need separate fixes.
+
 ## Deployment reproducibility (AT-186, partial; 2027-01-01)
 
 Pinned release `0.1.0`, Node `24.19.0`, npm `11.17.0` and exact direct npm
@@ -208,17 +216,25 @@ The [three reference boards](visual-references/README.md) are generated concepts
 
 ## Reproduce the available checks
 
-From the repository root, with Python 3 and Node/npm installed:
+From the repository root, with Python 3 and Node/npm installed, run the fast partition:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
-npm ci --cache /tmp/aerotrace-at100-npm
-npm run build
-node --test tests/web/*.test.mjs
-python3 -m http.server 8000 --directory dist/public
+PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
+node --test tests/web/build-manifest.test.mjs tests/web/comparison.test.mjs tests/web/demo.test.mjs tests/web/investigation-bookmarks.test.mjs tests/web/investigation.test.mjs tests/web/optical-flow.test.mjs tests/web/public-privacy.test.mjs tests/web/reference-materials.test.mjs tests/web/ulog-inspector.test.mjs
 ```
 
-Open `http://localhost:8000/web/` or `/web/demo.html` for the labeled synthetic workstation. For browser-driven fixture screenshots, install the matching Playwright browser and run the commands in [replay browser test](replay-browser-test.md); they do not establish recorded-run acceptance. For an actual simulator attempt, use the separate [pinned setup and live preflight](compatibility.md#executable-checks); never substitute fixture output for live evidence.
+For browser integration, install dependencies and the matching browser, then build and run the browser partition:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run build
+node --test tests/e2e/*.test.mjs
+```
+
+For the optional real-data oracle, install `pyulog`, provide `AEROTRACE_ULOG_ORACLE_PATH` pointing to an authorized copy, and run `python3 -m unittest -v tests.test_ulog_oracle`. For native integration, use the pinned host instructions in [compatibility](compatibility.md#executable-checks) and run `python3 scripts/preflight.py --live --px4-dir "$PX4_DIR"`. Missing oracle data, browser binaries, or native host prerequisites are dependency skips/failures, not evidence of acceptance.
+
+Open `http://localhost:8000/web/` or `/web/demo.html` for the labeled synthetic workstation. Browser checks cover the fixture, not a recorded run. For an actual simulator attempt, use the separate [pinned setup and live preflight](compatibility.md#executable-checks); fixture output is not live evidence.
 
 On 2027-01-01 at 13:00 UTC, the Python command ran 212 tests successfully, with 3 skipped; its printed live pass/fail messages were mocked test cases. `npm ci` and the sequential build and web tests passed (8 tests). npm reported an unapproved optional `fsevents` install script. These checks did not launch a simulator or a browser, validate a recording, or inspect screenshots. Previous attempts and limitations are recorded in the linked documents.
 
