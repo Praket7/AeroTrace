@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export a verified bundle and notes, or validate and re-export an interchange file."""
+"""Export, annotate, or validate and re-export an experiment interchange file."""
 import argparse
 import json
 from pathlib import Path
@@ -21,6 +21,14 @@ def main():
     reimport = sub.add_parser('reimport')
     reimport.add_argument('input')
     reimport.add_argument('output')
+    annotate = sub.add_parser('annotate', help='append a review note to an existing export')
+    annotate.add_argument('input')
+    annotate.add_argument('output', help='new output file (must not exist)')
+    annotate.add_argument('--author', required=True)
+    annotate.add_argument('--text', required=True)
+    annotate.add_argument('--time', required=True, type=int, help='nonnegative timestamp in the specified unit')
+    annotate.add_argument('--unit', required=True, choices=('ns', 'us', 'ms', 's'))
+    annotate.add_argument('--clock', required=True, help='source clock domain')
     args = parser.parse_args()
     if args.command == 'export':
         verified_bundle = import_bundle(args.bundle)
@@ -31,6 +39,10 @@ def main():
                     'annotations': notes}
     else:
         document = loads(Path(args.input).read_text(encoding='utf-8'))
+        if args.command == 'annotate':
+            document['annotations'].append({'run_id': document['run_id'], 'author': args.author,
+                                            'text': args.text, 'time': {'value': args.time,
+                                            'unit': args.unit, 'clock': args.clock}})
     result = dumps(document)
     with open(args.output, 'x', encoding='utf-8', newline='\n') as output:
         output.write(result)

@@ -13,6 +13,31 @@ BUNDLE = ROOT / 'tests/fixtures/synthetic_run'
 
 
 class InterchangeTests(unittest.TestCase):
+    def test_append_notes_and_round_trip_escaping(self):
+        base = {'format': 'aerotrace-experiment-export', 'version': 1, 'run_id': 'run-1',
+                'report_html': '<p>report</p>', 'annotations': []}
+        note = 'café "quoted" \\ path\n<script>alert(1)</script> &'
+        with tempfile.TemporaryDirectory() as tmp:
+            source, first, second, copy = (Path(tmp) / name for name in ('in.json', 'one.json', 'two.json', 'copy.json'))
+            source.write_text(dumps(base), encoding='utf-8')
+            command = [sys.executable, str(SCRIPT), 'annotate']
+            subprocess.run(command + [str(source), str(first), '--author', 'A', '--text', note,
+                                      '--time', '123', '--unit', 'ms', '--clock', 'sim'], check=True)
+            subprocess.run(command + [str(first), str(second), '--author', 'B', '--text', 'next',
+                                      '--time', '124', '--unit', 'ms', '--clock', 'sim'], check=True)
+            subprocess.run([sys.executable, str(SCRIPT), 'reimport', str(second), str(copy)], check=True)
+            doc = loads(copy.read_text(encoding='utf-8'))
+            self.assertEqual(doc['annotations'][0], {'run_id': 'run-1', 'author': 'A', 'text': note,
+                                                     'time': {'value': 123, 'unit': 'ms', 'clock': 'sim'}})
+            self.assertEqual(doc['annotations'][1]['text'], 'next')
+            self.assertEqual(second.read_bytes(), copy.read_bytes())
+            self.assertEqual(loads(source.read_text(encoding='utf-8')), base)
+            bad = Path(tmp) / 'bad.json'
+            result = subprocess.run(command + [str(source), str(bad), '--author', 'A', '--text', 'x',
+                                              '--time', '-1', '--unit', 's', '--clock', 'sim'], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(bad.exists())
+
     def test_cli_round_trip(self):
         notes = [{'run_id': 'synthetic-fixture-001', 'author': 'Reviewer',
                   'text': 'Unicode: café <script> & "quoted"\nsecond line',
