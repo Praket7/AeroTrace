@@ -10,7 +10,7 @@ def image(part='complete', encoding='rgb8', pad=0, shift=0):
     pixels = bytearray([40] * (step*h))
     def rect(x0, y0, x1, y1):
         for y in range(y0, y1):
-            for x in range(x0+shift, x1+shift):
+            for x in range(max(0, x0+shift), min(w, x1+shift)):
                 i = y*step+x*channels
                 pixels[i:i+channels] = bytes([230]*channels)
     if part != 'absent':
@@ -23,7 +23,40 @@ def image(part='complete', encoding='rgb8', pad=0, shift=0):
     return CameraFrame('/camera', w, h, step, encoding, bytes(pixels), 0, 'synthetic', '2027-01-01T00:00:00Z', 'synthetic_fixture')
 
 
+def regression_corpus():
+    """Rights-cleared, deterministic adversarial cases authored from pixels."""
+    # These cases pin known detector limits as well as supported inputs. They
+    # are intentionally not photographs or samples from a flight dataset.
+    yield 'complete_center', image(), 'detection'
+    yield 'partial_outline', image('partial'), 'no_valid_marker'
+    yield 'empty_frame', image('absent'), 'no_valid_marker'
+    yield 'row_padding_and_shift', image(pad=5, shift=4), 'detection'
+    yield 'mono8', image(encoding='mono8'), 'detection'
+    yield 'border_clipped', image(shift=40), 'no_valid_marker'
+
+    # A bright colored decoy must not count as an all-channel bright marker.
+    frame = image('absent')
+    data = bytearray(frame.data)
+    for y in range(20, 80):
+        for x in range(25, 85):
+            i = y * frame.step_bytes + x * 3
+            data[i:i+3] = bytes((240, 20, 20))
+    yield 'saturated_color_decoy', CameraFrame(
+        frame.topic, frame.width_px, frame.height_px, frame.step_bytes,
+        frame.encoding, bytes(data), frame.source_time_ns, frame.source_clock,
+        frame.arrival_utc, frame.provenance, frame.frame_id), 'no_valid_marker'
+
+
 class MarkerTests(unittest.TestCase):
+    def test_deterministic_regression_corpus(self):
+        cases = list(regression_corpus())
+        self.assertEqual(len(cases), 7)
+        for case_id, frame, expected in cases:
+            with self.subTest(case_id=case_id):
+                result = detect_marker(frame)
+                actual = 'detection' if isinstance(result, Detection) else result.reason
+                self.assertEqual(actual, expected)
+
     def test_positive_formats_padding_and_translation(self):
         for encoding in ('rgb8', 'bgr8', 'mono8'):
             with self.subTest(encoding=encoding):
