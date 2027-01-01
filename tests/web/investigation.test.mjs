@@ -12,8 +12,8 @@ assert.match(formatAlignment(investigationAt(4000).alignments[0], 4000), /mapped
 assert.match(formatAlignment(investigationAt(8000).alignments[0], 8000), /Reset boundary.*new mapping segment/);
 assert.match(formatAlignment(investigationAt(6000).alignments[0], 6000), /STALE \(sample age 500000000 ns; limit 250000000 ns\)/);
 const elements = new Map();
-const doc = {getElementById(id) {
-  if (!elements.has(id)) elements.set(id, {hidden: false, textContent: '', getContext: () => ({createImageData: () => ({data: new Uint8ClampedArray(16)}), putImageData() {}})});
+const doc = {defaultView: {localStorage: {getItem: () => null, setItem() {}}}, createElement() { return {addEventListener() {}, setAttribute() {}, append() {}, click() {}}; }, getElementById(id) {
+  if (!elements.has(id)) elements.set(id, {hidden: false, textContent: '', value: '', addEventListener() {}, replaceChildren() {}, append() {}, getContext: () => ({createImageData: () => ({data: new Uint8ClampedArray(16)}), putImageData() {}})});
   return elements.get(id);
 }};
 const render = mountInvestigation(doc);

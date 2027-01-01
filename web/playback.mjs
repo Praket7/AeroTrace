@@ -55,6 +55,9 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null, s
   play.addEventListener('click', () => render(clock.state().playing ? clock.pause() : clock.play()));
   step.addEventListener('click', () => render(clock.step()));
   seek.addEventListener('input', () => render(clock.seek(Number(seek.value))));
+  doc.addEventListener('investigation-bookmark-seek', event => {
+    if (source === 'synthetic' && Number.isSafeInteger(event.detail?.cursorMs) && event.detail.cursorMs >= 0 && event.detail.cursorMs <= clock.state().durationMs) render(clock.seek(event.detail.cursorMs));
+  });
   speed.addEventListener('change', () => render(clock.setSpeed(Number(speed.value))));
   // Shortcuts only apply outside editable controls; native range and button keys remain intact.
   doc.addEventListener('keydown', event => {

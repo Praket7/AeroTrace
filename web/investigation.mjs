@@ -32,6 +32,46 @@ export function investigationAt(time, data = investigationFixture) {
   return data.find(item => item.time === time) ?? null;
 }
 
+export const bookmarkStorageKey = 'aerotrace.investigation-bookmarks.v1';
+export const bookmarkSchemaVersion = 1;
+
+function validTimestamp(value) {
+  return typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+}
+
+export function validateBookmarkArchive(value) {
+  if (!value || value.schemaVersion !== bookmarkSchemaVersion || value.kind !== 'aerotrace-investigation-bookmarks' ||
+      !validTimestamp(value.exportedAt) || !value.provenance || value.provenance.application !== 'AeroTrace' ||
+      !Array.isArray(value.bookmarks) || Object.keys(value).some(key => !['kind', 'schemaVersion', 'exportedAt', 'provenance', 'bookmarks'].includes(key)) ||
+      Object.keys(value.provenance).some(key => !['application', 'source', 'timestampMeaning'].includes(key))) throw new Error('Unsupported or malformed bookmark archive.');
+  const ids = new Set();
+  for (const entry of value.bookmarks) {
+    if (!entry || typeof entry.id !== 'string' || !entry.id || ids.has(entry.id) ||
+        !Number.isSafeInteger(entry.cursorMs) || entry.cursorMs < 0 || !validTimestamp(entry.createdAt) ||
+        !validTimestamp(entry.updatedAt) || typeof entry.note !== 'string' || entry.note.length > 2000 ||
+        typeof entry.source !== 'string' || !entry.source ||
+        Object.keys(entry).some(key => !['id', 'cursorMs', 'note', 'createdAt', 'updatedAt', 'source'].includes(key))) throw new Error('Invalid bookmark entry.');
+    ids.add(entry.id);
+  }
+  return value;
+}
+
+export function readBookmarks(storage) {
+  try {
+    const raw = storage.getItem(bookmarkStorageKey);
+    return raw ? validateBookmarkArchive(JSON.parse(raw)).bookmarks : [];
+  } catch (error) {
+    return {error: error instanceof Error ? error.message : 'Bookmark storage unavailable.'};
+  }
+}
+
+export function createBookmarkArchive(bookmarks, now = new Date()) {
+  return {kind: 'aerotrace-investigation-bookmarks', schemaVersion: bookmarkSchemaVersion,
+    exportedAt: now.toISOString(), provenance: {application: 'AeroTrace', source: 'local investigation workspace',
+      timestampMeaning: 'bookmark creation and update timestamps are UTC; cursorMs is fixture simulation time'}, bookmarks};
+}
+
 export function formatAlignment(alignment, cursorMs) {
   const source = `${alignment.sourceClock} ${alignment.sourceTimeNs} ns`;
   if (alignment.status === 'unsupported' || !Number.isSafeInteger(alignment.mappedTimeNs) ||
@@ -48,6 +88,49 @@ export function formatAlignment(alignment, cursorMs) {
 
 export function mountInvestigation(doc) {
   const get = id => doc.getElementById(`investigation-${id}`);
+  let storage;
+  try { storage = doc.defaultView?.localStorage; } catch { storage = null; }
+  let bookmarks = storage ? readBookmarks(storage) : {error: 'Local browser storage unavailable.'};
+  const list = () => Array.isArray(bookmarks) ? bookmarks : [];
+  const save = () => {
+    try { storage.setItem(bookmarkStorageKey, JSON.stringify(createBookmarkArchive(list()))); bookmarks = list(); renderBookmarks(); }
+    catch { get('bookmark-status').textContent = 'Could not save locally; check browser storage settings.'; }
+  };
+  function renderBookmarks() {
+    const host = get('bookmarks'); host.replaceChildren();
+    list().forEach(entry => {
+      const row = doc.createElement('div');
+      const jump = doc.createElement('button'); jump.type = 'button'; jump.textContent = `${(entry.cursorMs / 1000).toFixed(3)} s · ${entry.note || 'Bookmark'}`;
+      jump.addEventListener('click', () => doc.dispatchEvent(new CustomEvent('investigation-bookmark-seek', {detail: {cursorMs: entry.cursorMs}})));
+      const remove = doc.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', `Delete bookmark at ${(entry.cursorMs / 1000).toFixed(3)} seconds`);
+      remove.addEventListener('click', () => { bookmarks = list().filter(item => item.id !== entry.id); save(); });
+      row.append(jump, remove); host.append(row);
+    });
+  }
+  get('bookmark-add').addEventListener('click', () => {
+    if (!Array.isArray(bookmarks)) bookmarks = [];
+    const now = new Date().toISOString();
+    bookmarks = [...bookmarks, {id: globalThis.crypto?.randomUUID?.() ?? `bookmark-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      cursorMs: currentCursor, note: get('bookmark-note').value, createdAt: now, updatedAt: now, source: 'synthetic fixture'}];
+    get('bookmark-note').value = ''; save();
+  });
+  get('bookmark-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(createBookmarkArchive(list()), null, 2)], {type: 'application/json'});
+    const link = doc.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'aerotrace-investigation-bookmarks.json'; link.click(); URL.revokeObjectURL(link.href);
+  });
+  get('bookmark-import').addEventListener('change', async event => {
+    try {
+      const archive = validateBookmarkArchive(JSON.parse(await event.target.files[0].text()));
+      const merged = new Map(list().map(entry => [entry.id, entry]));
+      for (const entry of archive.bookmarks) merged.set(entry.id, entry);
+      bookmarks = [...merged.values()]; save(); get('bookmark-status').textContent = `Imported ${archive.bookmarks.length} local bookmarks.`;
+    } catch (error) { get('bookmark-status').textContent = `Import rejected: ${error.message}`; }
+    event.target.value = '';
+  });
+  let currentCursor = 0;
+  renderBookmarks();
+  if (!Array.isArray(bookmarks)) get('bookmark-status').textContent = `${bookmarks.error} Existing stored data was left untouched.`;
   function image(id, pixels) {
     const canvas = get(id), message = get(`${id}-missing`);
     canvas.hidden = !pixels; message.hidden = !!pixels;
@@ -58,6 +141,7 @@ export function mountInvestigation(doc) {
     ctx.putImageData(image, 0, 0);
   }
   return state => {
+    currentCursor = state.cursorMs;
     const item = investigationAt(state.cursorMs);
     get('time').textContent = `${(state.cursorMs / 1000).toFixed(2)} s simulation time`;
     image('original', item?.original); image('delivered', item?.delivered);
