@@ -243,3 +243,29 @@ Fresh install and package checks on Node v24.19.0 / npm 11.17.0:
 
 The package repair does not resolve those Python lifecycle errors or establish
 browser rendering, live simulation, or recorded-flight validation.
+
+### REPAIR-CI-HASHES hosted verification (2027-01-01)
+
+The three public browser-scene SHA-256 records in
+`scene/manifests/public-assets.json` were refreshed from the checked-in
+canonical generator outputs (`courtyard-low-sun.json`, `courtyard.json`, and
+`service-yard.json`). `python3 scripts/build_scene.py --check` and
+`python3 scripts/build_scene.py --service-yard --check` confirmed the generated
+files match their source manifests; the provenance gate then reported 0 issues.
+The change did not weaken validation or modify generated scene content.
+
+On Node v24.19.0 / npm 11.17.0, `npm ci --ignore-scripts --no-audit
+--no-fund`, `python3 scripts/validate_assets.py`, `npm run build`, and
+`node --test tests/web/*.test.mjs` passed (21 web tests). The full Python suite
+passed locally with pinned `requirements-test.txt` dependencies in a temporary
+virtual environment: 436 tests passed, 6 skipped. The available local Python
+was 3.10.18; CI uses Python 3.11.
+
+GitHub Checks run [53207198228](https://github.com/Praket7/AeroTrace/actions/runs/53207198228)
+for commit `4ecd1085e961164030fb823364fbc5ce9c69588f` completed successfully:
+`fast-unit` and `scene-determinism` passed on Ubuntu and macOS. Browser,
+real-data, and native-integration jobs were skipped by their configured
+conditions. The earlier failure [53206630016](https://github.com/Praket7/AeroTrace/actions/runs/53206630016)
+was for the preceding commit and is historical. This verifies CI and build
+input provenance; it does not establish browser rendering, deployment, or
+physical validation.
