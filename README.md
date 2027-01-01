@@ -45,3 +45,5 @@ The original [X500 observer mesh](scene/observer/x500-observer.obj) is a static,
 Asset provenance and rights gaps are tracked in the [asset inventory](scene/manifests/asset-provenance.json). Run `python3 scripts/validate_assets.py` to check shipped visual assets; it currently reports unresolved license and redistribution status for the three generated concept boards. See [provenance scope and evidence](docs/courtyard.md#asset-provenance-inventory-at-007).
 
 The [scene transform fixture](docs/courtyard.md#browser-and-gazebo-scene-transforms-at-008) compares exported box bounds and landmarks in the common Z-up world frame; it does not validate renderer output.
+
+A separate [calibration target](docs/courtyard.md#separate-calibration-target-at-009) provides metric corner coordinates and two ideal camera poses; its analytic projection checks are not rendered or physical camera validation.

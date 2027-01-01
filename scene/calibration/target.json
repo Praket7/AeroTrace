@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "units": "m",
+  "world_frame": "right-handed: +X east, +Y north, +Z up",
+  "target": {
+    "description": "Four-by-three checkerboard, 0.25 m squares; corners are outer surface corners in clockwise order viewed from +Z with +Y up.",
+    "square_size_m": 0.25,
+    "columns": 4,
+    "rows": 3,
+    "surface_z_m": 0.01,
+    "corners_world_m": [[-0.5, 0.375, 0.01], [0.5, 0.375, 0.01], [0.5, -0.375, 0.01], [-0.5, -0.375, 0.01]]
+  },
+  "camera_model": {"width_px": 640, "height_px": 480, "fx_px": 320, "fy_px": 320, "cx_px": 320, "cy_px": 240, "distortion": "none; ideal pinhole fixture"},
+  "camera_frame": "+x right, +y down, +z forward; basis vectors expressed in world frame",
+  "poses": [
+    {"id": "overhead", "position_world_m": [0, 0, 2.01], "right_world": [1, 0, 0], "down_world": [0, -1, 0], "forward_world": [0, 0, -1], "expected_corners_px": [[240, 180], [400, 180], [400, 300], [240, 300]]},
+    {"id": "overhead_yaw_180", "position_world_m": [0, 0, 2.01], "right_world": [-1, 0, 0], "down_world": [0, 1, 0], "forward_world": [0, 0, -1], "expected_corners_px": [[400, 300], [240, 300], [240, 180], [400, 180]]}
+  ]
+}
