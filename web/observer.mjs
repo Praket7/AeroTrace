@@ -14,6 +14,8 @@ try {
   const pose = JSON.parse((await poseResponse.text()).split('\n')[0]);
   const {scene, vehicle} = buildObserverScene(description, pose);
   const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMappingExposure = description.lighting.observer.exposure;
   const quality = document.getElementById('observer-quality');
   function applyQuality() {
     renderer.setPixelRatio(observerPixelRatio(quality.value, window.devicePixelRatio));

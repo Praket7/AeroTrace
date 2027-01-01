@@ -3847,5 +3847,49 @@
       5
     ],
     "description": "Authoring-only axis-aligned near-pad volume; not a vehicle or approved flight envelope."
+  },
+  "lighting": {
+    "preset": "daylight-v1",
+    "direction_world_enu": [
+      -0.5,
+      0.3,
+      -1.0
+    ],
+    "gazebo": {
+      "ambient_rgba": [
+        0.45,
+        0.45,
+        0.45,
+        1
+      ],
+      "background_rgba": [
+        0.65,
+        0.72,
+        0.78,
+        1
+      ],
+      "sun_diffuse_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1
+      ],
+      "sun_pose_m_rpy": [
+        0,
+        0,
+        20,
+        0,
+        0,
+        0
+      ],
+      "cast_shadows": true,
+      "exposure": "renderer default; not measured"
+    },
+    "observer": {
+      "sun_intensity": 2,
+      "ambient_intensity": 2,
+      "exposure": 1,
+      "tone_mapping": "none"
+    }
   }
 }

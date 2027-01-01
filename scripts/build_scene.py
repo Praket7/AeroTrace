@@ -26,6 +26,16 @@ def validate(data):
             or not vector(bounds.get('max'), 3)
             or any(lo >= hi for lo, hi in zip(bounds['min'], bounds['max']))):
         raise ValueError('invalid world bounds')
+    lighting = data['lighting']
+    direction = lighting.get('direction_world_enu')
+    gz = lighting['gazebo']
+    if (lighting.get('preset') != 'daylight-v1' or not vector(direction, 3)
+            or direction[2] >= 0 or not any(direction)
+            or not vector(gz.get('sun_pose_m_rpy'), 6)
+            or any(not vector(gz.get(k), 4) or any(x < 0 or x > 1 for x in gz[k])
+                   for k in ('ambient_rgba', 'background_rgba', 'sun_diffuse_rgba'))
+            or gz.get('cast_shadows') is not True):
+        raise ValueError('invalid daylight preset')
     assets = {a['id']: a for a in data['assets']}
     if len(assets) != len(data['assets']) or not assets:
         raise ValueError('duplicate or missing asset')
@@ -96,13 +106,16 @@ def generate(data):
     sdf = ET.Element('sdf', version='1.8')
     world = ET.SubElement(sdf, 'world', name=data['scene_id'])
     scene = ET.SubElement(world, 'scene')
-    ET.SubElement(scene, 'ambient').text = '0.45 0.45 0.45 1'
-    ET.SubElement(scene, 'background').text = '0.65 0.72 0.78 1'
+    lighting = data['lighting']
+    gz = lighting['gazebo']
+    values = lambda v: ' '.join(map(str, v))
+    ET.SubElement(scene, 'ambient').text = values(gz['ambient_rgba'])
+    ET.SubElement(scene, 'background').text = values(gz['background_rgba'])
     light = ET.SubElement(world, 'light', name='sun', type='directional')
-    ET.SubElement(light, 'pose').text = '0 0 20 0 0 0'
-    ET.SubElement(light, 'diffuse').text = '0.8 0.8 0.8 1'
-    ET.SubElement(light, 'direction').text = '-0.5 0.3 -1'
-    ET.SubElement(light, 'cast_shadows').text = 'true'
+    ET.SubElement(light, 'pose').text = values(gz['sun_pose_m_rpy'])
+    ET.SubElement(light, 'diffuse').text = values(gz['sun_diffuse_rgba'])
+    ET.SubElement(light, 'direction').text = values(lighting['direction_world_enu'])
+    ET.SubElement(light, 'cast_shadows').text = str(gz['cast_shadows']).lower()
     for obj in data['objects']:
         model = ET.SubElement(world, 'model', name=obj['id'])
         ET.SubElement(model, 'static').text = 'true'
@@ -124,7 +137,7 @@ def generate_browser(data):
     scene = {
         'schema_version': 1, 'scene_id': data['scene_id'],
         'units': data['units'], 'frame': data['frame'],
-        'geometry': 'centered axis-aligned boxes',
+        'geometry': 'centered axis-aligned boxes', 'lighting': data['lighting'],
         'objects': [{'id': o['id'], 'center_m': o['center_m'],
                      'size_m': o['size_m'], 'color': o['color']}
                     for o in data['objects']],

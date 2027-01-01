@@ -29,9 +29,9 @@ export function buildObserverScene(description, pose) {
   vehicle.position.fromArray(pose.measurements.position.value);
   vehicle.quaternion.fromArray(pose.measurements.orientation.value).normalize();
   scene.add(vehicle);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x55605a, 2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.position.set(-10,-15,25);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x55605a, description.lighting.observer.ambient_intensity));
+  const sun = new THREE.DirectionalLight(0xffffff, description.lighting.observer.sun_intensity);
+  sun.position.fromArray(description.lighting.direction_world_enu).multiplyScalar(-25);
   scene.add(sun);
   return {scene, vehicle};
 }

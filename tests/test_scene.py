@@ -12,6 +12,16 @@ class SceneTests(unittest.TestCase):
         self.data = json.loads(MANIFEST.read_text())
         self.objects = {o['id']: o for o in self.data['objects']}
 
+    def test_daylight_export_and_invalid_direction(self):
+        lighting = self.data['lighting']
+        root = ET.fromstring(generate(self.data))
+        direction = [float(x) for x in root.find('./world/light/direction').text.split()]
+        self.assertEqual(direction, lighting['direction_world_enu'])
+        self.assertEqual(json.loads(generate_browser(self.data))['lighting'], lighting)
+        broken = copy.deepcopy(self.data)
+        broken['lighting']['direction_world_enu'] = [0, 0, 1]
+        with self.assertRaises(ValueError): validate(broken)
+
     def test_provenance_rejects_unknown_license_and_asset(self):
         for change in ('license', 'asset'):
             data = copy.deepcopy(self.data)

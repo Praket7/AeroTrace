@@ -85,3 +85,5 @@ Procedural concrete, painted-steel, bare-metal and asphalt study maps and their 
 The [texture scale and UV audit](docs/texture-uv-audit.md) contains labeled CPU projection fixtures for proposed courtyard mappings; the scene's actual renderer integration and grazing-motion review remain open.
 
 The courtyard includes a preliminary localized wear study; its actual renderer views and visual acceptance remain open. See [courtyard documentation](docs/courtyard.md#localized-wear-study-at-065-partial).
+
+The partial [daylight preset](docs/daylight-preset.md) records a shared sun direction and renderer-specific ambient and exposure assumptions. Contact-shadow captures and renderer acceptance remain outstanding.
