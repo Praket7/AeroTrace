@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { investigationAt, mountInvestigation } from '../../web/investigation.mjs';
+import { formatAlignment, investigationAt, mountInvestigation } from '../../web/investigation.mjs';
 
 assert.equal(investigationAt(2000).captureId, 'fixture-capture-1');
 assert.equal(investigationAt(2001), null);
 assert.equal(investigationAt(6000).decision, undefined);
+assert.match(formatAlignment(investigationAt(2000).alignments[0], 2000), /source camera_device 1900000000 ns; mapped simulation 2000000000 ns; uncertainty ±2000000 ns; fresh/);
+assert.match(formatAlignment(investigationAt(4000).alignments[0], 4000), /mapped simulation time unavailable; uncertainty unavailable.*No validated mapping/);
+assert.match(formatAlignment(investigationAt(8000).alignments[0], 8000), /Reset boundary.*new mapping segment/);
+assert.match(formatAlignment(investigationAt(6000).alignments[0], 6000), /STALE \(sample age 500000000 ns; limit 250000000 ns\)/);
 const elements = new Map();
 const doc = {getElementById(id) {
   if (!elements.has(id)) elements.set(id, {hidden: false, textContent: '', getContext: () => ({createImageData: () => ({data: new Uint8ClampedArray(16)}), putImageData() {}})});
@@ -21,6 +25,8 @@ assert.equal(get('original').hidden, true);
 assert.match(get('decision').textContent, /No decision/);
 assert.match(get('estimated').textContent, /Unavailable/);
 assert.match(get('relationship').textContent, /unsupported/);
+assert.match(get('alignment').textContent, /STALE/);
 render({cursor: 2001});
 assert.match(get('event').textContent, /No event/);
+assert.match(get('alignment').textContent, /No source-to-simulation clock mapping/);
 console.log('investigation fixture and cursor rendering passed');

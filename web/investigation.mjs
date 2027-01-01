@@ -2,12 +2,36 @@
 export const investigationFixture = [
   {time: 2000, captureId: 'fixture-capture-1', deliveryId: 'fixture-delivery-1', captureTime: 1900, deliveryTime: 2000,
    original: [24, 64, 128, 220], delivered: [24, 64, 128, 220],
-   decision: 'Hold position', truePosition: [1, 2, -2], estimatedPosition: [1.1, 1.9, -2.1], event: 'Synthetic policy decision'},
-  {time: 6000, event: 'Synthetic perturbation'}
+   decision: 'Hold position', truePosition: [1, 2, -2], estimatedPosition: [1.1, 1.9, -2.1], event: 'Synthetic policy decision',
+   alignments: [{stream: 'Camera capture', sourceClock: 'camera_device', sourceTimeNs: 1_900_000_000,
+     mappedTimeNs: 2_000_000_000, uncertaintyNs: 2_000_000, maxAgeNs: 250_000_000}]},
+  {time: 4000, event: 'Synthetic sample with no paired clock anchors', alignments: [
+    {stream: 'Camera capture', sourceClock: 'camera_device', sourceTimeNs: 3_900_000_000,
+     status: 'unsupported', reason: 'No validated mapping for this source clock.'}]},
+  {time: 6000, event: 'Synthetic perturbation', alignments: [
+    {stream: 'Camera capture', sourceClock: 'camera_device', sourceTimeNs: 5_400_000_000,
+     mappedTimeNs: 5_500_000_000, uncertaintyNs: 2_000_000, maxAgeNs: 250_000_000}]},
+  {time: 8000, event: 'Synthetic source-clock reset', alignments: [
+    {stream: 'Camera capture', sourceClock: 'camera_device', sourceTimeNs: 500_000_000,
+     status: 'unsupported', reason: 'Reset boundary: a new mapping segment is required.'}]}
 ];
 
 export function investigationAt(time, data = investigationFixture) {
   return data.find(item => item.time === time) ?? null;
+}
+
+export function formatAlignment(alignment, cursorMs) {
+  const source = `${alignment.sourceClock} ${alignment.sourceTimeNs} ns`;
+  if (alignment.status === 'unsupported' || !Number.isSafeInteger(alignment.mappedTimeNs) ||
+      !Number.isSafeInteger(alignment.uncertaintyNs) || alignment.uncertaintyNs < 0) {
+    return `${alignment.stream}: source ${source}; mapped simulation time unavailable; uncertainty unavailable. ${alignment.reason ?? 'No validated mapping.'}`;
+  }
+  const mapped = alignment.mappedTimeNs;
+  const cursorNs = cursorMs * 1_000_000;
+  const ageNs = cursorNs - mapped;
+  const stale = Number.isFinite(alignment.maxAgeNs) && ageNs > alignment.maxAgeNs;
+  const status = ageNs < 0 ? 'mapped time is ahead of cursor' : stale ? `STALE (sample age ${ageNs} ns; limit ${alignment.maxAgeNs} ns)` : `fresh (sample age ${ageNs} ns)`;
+  return `${alignment.stream}: source ${source}; mapped simulation ${mapped} ns; uncertainty ±${alignment.uncertaintyNs} ns; ${status}.`;
 }
 
 export function mountInvestigation(doc) {
@@ -31,6 +55,9 @@ export function mountInvestigation(doc) {
     get('true').textContent = pose(item?.truePosition);
     get('estimated').textContent = pose(item?.estimatedPosition);
     get('event').textContent = item?.event ?? 'No event at this exact time.';
+    const alignment = item?.alignments?.map(value => formatAlignment(value, state.cursor)).join(' ') ??
+      'No source-to-simulation clock mapping at this exact time.';
+    get('alignment').textContent = alignment;
     get('relationship').textContent = item?.decision ? 'Fixture declares this delivery as the decision input. No recorded policy execution or measured pose relationship is established.' : 'Frame, decision and pose relationships are unsupported at this time.';
   };
 }
