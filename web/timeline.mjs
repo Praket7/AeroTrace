@@ -3,12 +3,16 @@ export const samples = [
   {time: 0, value: -1}, {time: 2000, value: -2}, {time: 4000, value: null},
   {time: 6000, value: -4}, {time: 8000, value: -3}, {time: 10000, value: -2}
 ];
-export const events = [{time: 2000, label: 'Synthetic policy decision'}, {time: 6000, label: 'Synthetic perturbation'}];
+export const events = [
+  {time: 2000, type: 'decision', label: 'Synthetic policy decision'},
+  {time: 5000, type: 'drop', label: 'Synthetic frame drop'},
+  {time: 6000, type: 'decision', label: 'Synthetic policy decision'},
+];
 // Independent fixture events, not detections from telemetry or a simulated flight.
 export const failureBookmarks = [
-  {time: 3000, label: 'Synthetic timeout'},
-  {time: 4000, label: 'Synthetic tracking loss'},
-  {time: 7000, label: 'Synthetic modeled collision'}
+  {time: 3000, type: 'failure', label: 'Synthetic timeout'},
+  {time: 4000, type: 'failure', label: 'Synthetic tracking loss'},
+  {time: 7000, type: 'failure', label: 'Synthetic modeled collision'}
 ];
 
 export function sampleAt(time, data = samples) {
@@ -46,6 +50,7 @@ export function mountTimeline(doc, seek, recording = null) {
   const svg = doc.getElementById('timeline-plot');
   const selected = doc.getElementById('timeline-selected');
   const cursor = doc.getElementById('timeline-cursor');
+  const allEvents = [...events, ...failureBookmarks].sort((a, b) => a.time - b.time);
   const ns = 'http://www.w3.org/2000/svg';
   const x = time => 20 + time / 10000 * 960;
   const y = value => 10 + (-value / 5) * 80;
@@ -62,7 +67,7 @@ export function mountTimeline(doc, seek, recording = null) {
     point.setAttribute('class', 'plot-point'); svg.insertBefore(point, cursor);
     previous = sample;
   }
-  for (const event of [...events, ...failureBookmarks]) {
+  for (const event of allEvents) {
     const marker = doc.createElementNS(ns, 'line');
     for (const [key, value] of Object.entries({x1:x(event.time), x2:x(event.time), y1:82, y2:98})) marker.setAttribute(key, value);
     marker.setAttribute('class', 'plot-event'); svg.insertBefore(marker, cursor);
@@ -73,13 +78,33 @@ export function mountTimeline(doc, seek, recording = null) {
     button.type = 'button'; button.textContent = `${(item.time / 1000).toFixed(1)} s · ${item.label}`;
     button.addEventListener('click', () => seek(item.time)); choices.appendChild(button);
   }
-  const bookmarks = doc.getElementById('failure-bookmarks');
-  for (const event of failureBookmarks) {
-    const button = doc.createElement('button');
-    button.type = 'button'; button.textContent = `${(event.time / 1000).toFixed(1)} s · ${event.label}`;
-    button.addEventListener('click', () => seek(event.time)); bookmarks.appendChild(button);
-  }
+  const eventList = doc.getElementById('failure-bookmarks');
+  const filters = [...doc.querySelectorAll('[data-event-filter]')];
+  const activeTypes = new Set(['failure', 'drop', 'decision']);
+  const paintEvents = () => {
+    eventList.replaceChildren();
+    for (const event of allEvents.filter(item => activeTypes.has(item.type))) {
+      const button = doc.createElement('button');
+      button.type = 'button'; button.dataset.eventTime = String(event.time);
+      button.textContent = `${(event.time / 1000).toFixed(3)} s · ${event.type} · ${event.label}`;
+      button.addEventListener('click', () => seek(event.time)); eventList.appendChild(button);
+    }
+  };
+  for (const filter of filters) filter.addEventListener('change', () => {
+    if (filter.checked) activeTypes.add(filter.value); else activeTypes.delete(filter.value);
+    paintEvents();
+  });
+  const jump = (direction, current = 0) => {
+    const target = direction > 0 ? allEvents.find(item => activeTypes.has(item.type) && item.time > current)
+      : [...allEvents].reverse().find(item => activeTypes.has(item.type) && item.time < current);
+    if (target) seek(target.time);
+  };
+  doc.getElementById('event-next').addEventListener('click', () => jump(1, lastCursor));
+  doc.getElementById('event-previous').addEventListener('click', () => jump(-1, lastCursor));
+  let lastCursor = 0;
+  paintEvents();
   return state => {
+    lastCursor = state.cursorMs;
     const pos = x(state.cursorMs); cursor.setAttribute('x1', pos); cursor.setAttribute('x2', pos);
     if (recording) {
       const views = recordedViewAt(state.cursorMs, recording.streams, recording.maxAge ?? Infinity);

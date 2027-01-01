@@ -5,3 +5,9 @@
 The existing page remains on its labeled synthetic fixture because the recorder artifacts do not yet share a verified simulation-time mapping: camera records retain source time and clock identity, policy records retain UTC timestamps, and telemetry records retain source fields. No automatic clock conversion or association is inferred here. The adapter is an integration seam for mapped recorded data, not proof of recorded-run playback. Segment markers must come from verified reset metadata. Camera images are selected as recorded payloads and are not interpolated.
 
 Evidence, 2027-01-01: `node tests/browser/timeline.mjs` passed constructed-data checks for stream selection, stale/missing streams, explicit gaps and reset boundaries. `node tests/browser/playback.mjs` passed playback boundary, clock, keyboard and control checks. No recorded bundle or native stream was available to exercise this path end to end.
+
+## Event navigation increment (AT-164)
+
+The synthetic timeline now filters failure, drop and policy-decision events, lists their simulation timestamps, and provides previous/next navigation over the enabled event types. Selecting an event seeks to its exact millisecond timestamp on the same simulation-time axis used by the timeline. Filters, event buttons and navigation use labeled native checkboxes and buttons, keeping them in the standard keyboard tab and activation path described by [W3C WCAG keyboard guidance](https://www.w3.org/WAI/WCAG22/Understanding/keyboard-accessible.html). The focused test verifies filter behavior, event timestamp/seek alignment, navigation ordering, and native button semantics; the existing playback test covers keyboard control behavior.
+
+Evidence, 2027-01-01: `node tests/browser/timeline.mjs` and `node tests/browser/playback.mjs` passed. Events remain hand-authored synthetic fixtures. No actual browser keyboard traversal, recorded event stream, or end-to-end timestamp mapping was available to verify.
