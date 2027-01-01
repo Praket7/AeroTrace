@@ -67,17 +67,45 @@ class NativePreparationTests(unittest.TestCase):
         result = shared_gazebo_clock(data)
         self.assertEqual(result['mapping'], 'shared_clock_identity')
         self.assertEqual(result['sample_count'], 5)
+        self.assertEqual(result['camera_excluded_before_clock_start_count'], 0)
+        self.assertEqual(result['camera_excluded_after_clock_end_count'], 0)
         self.assertEqual(result['uncertainty_ns'], None)
         self.assertIn('unquantified', result['uncertainty_semantics'])
         for mutate, message in [
             (lambda d: d.update(clock_domain='px4_boot_ms'), 'clock'),
-            (lambda d: d['samples']['camera'][-1].update(source_time_ns=701), 'outside'),
+            (lambda d: d['samples']['camera'][-1].update(source_time_ns=701), 'fewer than five'),
             (lambda d: d['samples']['camera'][2].update(source_clock='px4_boot_ms'), 'domain'),
             (lambda d: d['samples']['camera'][2].update(source_time_ns=200), 'monotonic'),
             (lambda d: d['clock_bounds'].update(last_observed_sim_time_ns=701), 'contradict'),
         ]:
             bad = __import__('copy').deepcopy(data); mutate(bad)
             with self.assertRaisesRegex(PreparationError, message): shared_gazebo_clock(bad)
+
+    def test_startup_transients_retain_only_observed_monotonic_intersection(self):
+        camera_times = [2_968_000_000, 5_300_000_000, 5_900_000_000,
+                        6_500_000_000, 7_100_000_000, 7_700_000_000, 8_100_000_000]
+        clock_times = [5_120_000_000, 6_000_000_000, 7_000_000_000, 8_144_000_000]
+        data = {'evidence_type': 'native_owned_sitl_observation', 'clock_domain': 'gazebo_sim_time_ns',
+            'attitude_source': 'PX4_ATTITUDE_QUATERNION', 'clock_pairs': [],
+            'clock_bounds': {'clock_topic': '/world/yard/clock', 'clock_message_type': 'gz.msgs.Clock',
+                'first_observed_sim_time_ns': clock_times[0], 'last_observed_sim_time_ns': clock_times[-1],
+                'sample_count': len(clock_times)},
+            'samples': {'gazebo_clock': [{'message_type': 'gz.msgs.Clock', 'sim_time_ns': t} for t in clock_times],
+                'camera': [{'message_type': 'gz.msgs.Image', 'source_clock': 'gazebo_sim_time_ns',
+                    'source_time_ns': t, 'provenance': 'gazebo_transport'} for t in camera_times]}}
+        result = shared_gazebo_clock(data)
+        self.assertEqual(result['observed_bounds_ns'], [5_120_000_000, 8_144_000_000])
+        self.assertEqual(result['sample_count'], 6)
+        self.assertEqual(result['camera_input_count'], 7)
+        self.assertEqual(result['camera_excluded_before_clock_start_count'], 1)
+        self.assertEqual(result['camera_excluded_after_clock_end_count'], 0)
+        self.assertIsNone(result['uncertainty_ns'])
+
+        bad = __import__('copy').deepcopy(data)
+        bad['samples']['gazebo_clock'] = bad['samples']['gazebo_clock'][:1]
+        bad['clock_bounds']['sample_count'] = 1
+        with self.assertRaisesRegex(PreparationError, 'at least two'):
+            shared_gazebo_clock(bad)
 
     def test_native_prepare_cli_accepts_sanitized_recorder_shape(self):
         data = {'evidence_type': 'native_owned_sitl_observation', 'clock_domain': 'gazebo_sim_time_ns',

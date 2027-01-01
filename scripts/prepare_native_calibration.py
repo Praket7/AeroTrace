@@ -45,7 +45,10 @@ def main(argv=None):
     print(json.dumps({'status': 'calibration_snapshot_written', 'output': str(args.output),
                       'clock_uncertainty_ns': clock.get('uncertainty_ns'),
                       'clock_uncertainty_semantics': clock.get('uncertainty_semantics', clock.get('interpretation')),
-                      'camera_samples': clock['sample_count'], 'raw_evidence_sha256': result['raw_evidence']['sha256']}, indent=2))
+                      'camera_samples': clock['sample_count'],
+                      'camera_excluded_before_clock_start': clock.get('camera_excluded_before_clock_start_count', 0),
+                      'camera_excluded_after_clock_end': clock.get('camera_excluded_after_clock_end_count', 0),
+                      'raw_evidence_sha256': result['raw_evidence']['sha256']}, indent=2))
     return 0
 
 

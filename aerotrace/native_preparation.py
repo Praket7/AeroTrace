@@ -20,8 +20,8 @@ def shared_gazebo_clock(data):
     if not isinstance(samples, dict) or not isinstance(bounds, dict):
         raise PreparationError('native camera samples and observed clock bounds are required')
     clocks, cameras = samples.get('gazebo_clock'), samples.get('camera')
-    if not isinstance(clocks, list) or not clocks or not isinstance(cameras, list) or len(cameras) < 5:
-        raise PreparationError('at least one observed Gazebo clock sample and five camera stamps are required')
+    if not isinstance(clocks, list) or len(clocks) < 2 or not isinstance(cameras, list) or len(cameras) < 5:
+        raise PreparationError('at least two observed Gazebo clock samples and five camera stamps are required')
     times = []
     for row in clocks:
         if not isinstance(row, dict) or row.get('message_type') != 'gz.msgs.Clock' or type(row.get('sim_time_ns')) is not int or row['sim_time_ns'] < 0:
@@ -43,12 +43,16 @@ def shared_gazebo_clock(data):
         camera_times.append(row['source_time_ns'])
     if any(b <= a for a, b in zip(camera_times, camera_times[1:])):
         raise PreparationError('camera acquisition stamps must be strictly monotonic')
-    if any(t < lo or t > hi for t in camera_times):
-        raise PreparationError('camera acquisition stamp falls outside observed Gazebo clock bounds')
+    retained = [t for t in camera_times if lo <= t <= hi]
+    if len(retained) < 5:
+        raise PreparationError('fewer than five camera stamps overlap observed Gazebo clock bounds')
     if data.get('clock_pairs') not in (None, []):
         raise PreparationError('shared-clock evidence cannot also claim independent clock pairs')
     return {'mapping': 'shared_clock_identity', 'source_clock': domain, 'offset_ns': 0,
-            'slope': 1.0, 'uncertainty_ns': None, 'sample_count': len(camera_times),
+            'slope': 1.0, 'uncertainty_ns': None, 'sample_count': len(retained),
+            'camera_input_count': len(camera_times),
+            'camera_excluded_before_clock_start_count': sum(t < lo for t in camera_times),
+            'camera_excluded_after_clock_end_count': sum(t > hi for t in camera_times),
             'clock_sample_count': len(times), 'observed_bounds_ns': [lo, hi],
             'uncertainty_semantics': 'unquantified; identity follows the declared shared Gazebo simulation-clock convention; observed clock bounds establish coverage only and do not measure timestamp error'}
 
