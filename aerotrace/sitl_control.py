@@ -60,18 +60,54 @@ class MissionLauncher:
         self._machine = None
         self._heartbeat_stop = threading.Event()
         self._heartbeat_thread = None
+        self._send_lock = threading.Lock()
+        self._receive_lock = threading.Lock()
         self.last_status_text = []
         from pymavlink.dialects.v20 import common as mavlink
         self._rx_parser = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
         self._rx_parser.robust_parsing = True
-        self._rx_packets = deque(maxlen=512)
+        self._rx_acks = deque()
+        self._rx_state = {}
+        self.discarded_packets = 0
+        self.discarded_by_type = {}
+
+    def _send(self, payload):
+        # Heartbeat and mission sends share one serialized transport writer.
+        with self._send_lock:
+            if self._closed:
+                raise RuntimeError('launcher is closed')
+            return self._transport.send(payload)
+
+    def _dispatch(self, packet):
+        kind = packet.get_type()
+        if kind == 'COMMAND_ACK':
+            # ACKs carry command identity; never overwrite or silently evict one.
+            if len(self._rx_acks) >= 64:
+                raise RuntimeError('MAVLink COMMAND_ACK backlog exceeded 64; refusing to lose acknowledgments')
+            self._rx_acks.append(packet)
+        elif kind in ('HEARTBEAT', 'STATUSTEXT', 'LOCAL_POSITION_NED', 'ESTIMATOR_STATUS'):
+            header = packet.get_header()
+            key = (header.srcSystem, header.srcComponent, kind)
+            self._rx_state[key] = packet
+        else:
+            self.discarded_packets += 1
+            self.discarded_by_type[kind] = self.discarded_by_type.get(kind, 0) + 1
 
     def _next_packet(self, deadline, predicate):
-        """Return the next matching packet while retaining unrelated messages."""
+        # Serialize every receive/parser operation, even if callers overlap.
+        with self._receive_lock:
+            return self._read_next_packet(deadline, predicate)
+
+    def _read_next_packet(self, deadline, predicate):
+        """Return a matching ACK or latest state sample; discard other traffic explicitly."""
         while True:
-            for index, packet in enumerate(self._rx_packets):
+            for index, packet in enumerate(self._rx_acks):
                 if predicate(packet):
-                    del self._rx_packets[index]
+                    del self._rx_acks[index]
+                    return packet
+            for key, packet in tuple(self._rx_state.items()):
+                if predicate(packet):
+                    del self._rx_state[key]
                     return packet
             remaining = deadline - self._clock()
             if remaining <= 0:
@@ -84,9 +120,7 @@ class MissionLauncher:
             for byte in chunk:
                 packet = self._rx_parser.parse_char(bytes((byte,)))
                 if packet is not None:
-                    if len(self._rx_packets) == self._rx_packets.maxlen:
-                        raise RuntimeError('MAVLink receive backlog exceeded 512 packets; refusing to drop unrelated messages')
-                    self._rx_packets.append(packet)
+                    self._dispatch(packet)
 
     @staticmethod
     def _is_px4(packet):
@@ -98,7 +132,7 @@ class MissionLauncher:
         encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
         request = mavlink.MAVLink_command_long_message(
             1, 1, command, 0, message_id, 50_000, 0, 0, 0, 0, 1)
-        self._transport.send(request.pack(encoder))
+        self._send(request.pack(encoder))
         while True:
             packet = self._next_packet(deadline, lambda item: (
                 self._is_px4(item) and item.get_type() in ('STATUSTEXT', 'COMMAND_ACK')
@@ -134,7 +168,10 @@ class MissionLauncher:
         def run():
             while not self._heartbeat_stop.is_set():
                 try:
-                    self._transport.send(payload)
+                    try:
+                        self._send(payload)
+                    except RuntimeError:
+                        return
                 except OSError:
                     return
                 self._heartbeat_stop.wait(interval_s)
@@ -210,7 +247,7 @@ class MissionLauncher:
             1, 1, mavlink.MAV_FRAME_LOCAL_NED, 0x0DC7,
             0.0, 0.0, 0.0, float(forward_m_s), float(right_m_s), float(down_m_s),
             0.0, 0.0, 0.0, 0.0, 0.0)
-        return self._transport.send(message.pack(encoder))
+        return self._send(message.pack(encoder))
 
     def wait_reported_offboard(self, timeout=2.0):
         """Wait for PX4 HEARTBEAT custom mode to report main mode OFFBOARD."""
@@ -256,7 +293,7 @@ class MissionLauncher:
         msg = mavlink.MAVLink_command_long_message(
             1, 1, command, 0, mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
             6, 0, 0, 0, 0, 0)
-        self._transport.send(msg.pack(encoder))
+        self._send(msg.pack(encoder))
         deadline = self._clock() + self.ack_timeout
         while True:
             packet = self._next_packet(deadline, lambda item: (
@@ -287,7 +324,7 @@ class MissionLauncher:
         encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
         message = mavlink.MAVLink_command_long_message(
             1, 1, command, 0, 1.0 if arm else 0.0, 0, 0, 0, 0, 0, 0)
-        self._transport.send(message.pack(encoder))
+        self._send(message.pack(encoder))
         deadline = self._clock() + self.ack_timeout
         while True:
             packet = self._next_packet(deadline, lambda item: (

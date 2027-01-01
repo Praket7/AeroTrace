@@ -103,9 +103,13 @@ Before arming, the local control client requests `LOCAL_POSITION_NED` (message
 `MAV_CMD_SET_MESSAGE_INTERVAL`, then requires matching PX4 system 1/component 1
 command acknowledgments. These requests use the configured local control
 socket (`127.0.0.1:14540` to PX4 `127.0.0.1:14580`), not the separate GCS
-telemetry listener on 14550. A bounded decoded-packet queue keeps heartbeats,
-unrelated command acknowledgments and other messages for later consumers while
-each request waits for its own matching ACK.
+telemetry listener on 14550. A serialized receive path routes command
+acknowledgments, heartbeats, status text, local position and estimator status.
+State messages are coalesced by source system, source component and type;
+command acknowledgments retain command identity in a bounded queue, and
+overflow fails explicitly instead of dropping an ACK. Other message types are
+discarded and counted in `discarded_packets` and `discarded_by_type`. Heartbeat,
+command and setpoint sends share a serialized writer.
 
 The gate requires a fresh finite local-NED position and velocity sample plus
 good attitude, horizontal and vertical velocity, absolute vertical position,
@@ -118,9 +122,10 @@ The flag meanings and interval parameters follow the [MAVLink common message
 and command definitions](https://mavlink.io/en/messages/common.html) and the
 PX4 v1.16 [EstimatorStatus definition](https://docs.px4.io/v1.16/en/msg_docs/EstimatorStatus).
 Automated constructed-packet tests verify stream requests, source identity,
-unrelated-message retention, healthy flags, AGL-only rejection, request denial,
-and timeout. This does not establish availability or prearm behavior on a
-running PX4/Gazebo host.
+unrelated traffic accounting, a 700-packet irrelevant burst while waiting for
+mode ACK and estimator samples, ACK overflow failure, healthy flags, AGL-only
+rejection, request denial and timeout. This does not establish availability or
+prearm behavior on a running PX4/Gazebo host.
 
 On 2027-01-01, `PYTHONDONTWRITEBYTECODE=1
 PYTHONPATH=.:tests python3 -m unittest discover -s tests -p 'test_*.py' -q`
@@ -131,3 +136,19 @@ standalone rerun passed all 21 tests. Live preflight did not qualify this host:
 Darwin 27.3.1 is outside the documented macOS 15 profile, Ninja and a supplied
 PX4 checkout are absent, and live topic names were not supplied. No host
 simulation result is claimed.
+
+## MAVLink dispatch repair
+
+On 2027-01-01, the MissionLauncher dispatch repair passed 25 focused
+`tests.test_sitl_control` tests. Full Python discovery passed 466 tests with 6
+skipped after installing the locked web build inputs with `npm ci
+--ignore-scripts --no-audit --no-fund`; the initial run failed only because
+those `node_modules/three` build inputs were absent. `npm run build`, all 21
+`tests/web/*.test.mjs` tests and `git diff --check` passed. The burst test
+parsed 700 unrelated `SYS_STATUS` messages ahead of delayed mode/estimator
+responses, preserved command-matched acknowledgments, and verified all 700
+unrelated packets were counted. ACK queue overflow was verified to raise
+explicitly. These are constructed-packet and local-loopback checks. A hosted
+CI run was not available from this checkout. The local machine has Gazebo CLI
+`gz`, but no configured PX4 checkout or Ninja, so a bounded simulation-only
+host mission could not be launched; no live or physical behavior is claimed.

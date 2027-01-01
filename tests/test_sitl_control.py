@@ -129,6 +129,36 @@ class MissionLauncherTests(unittest.TestCase):
             self.assertEqual(launcher.transition(MissionEvent.TARGET_ACQUIRED), MissionState.APPROACH)
         self.assertTrue(transport.closed)
 
+    def test_sustained_unrelated_traffic_does_not_block_matching_ack_or_estimator(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        noise = mavlink.MAVLink_sys_status_message(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+        flags = (mavlink.ESTIMATOR_ATTITUDE | mavlink.ESTIMATOR_VELOCITY_HORIZ |
+                 mavlink.ESTIMATOR_VELOCITY_VERT | mavlink.ESTIMATOR_POS_HORIZ_REL |
+                 mavlink.ESTIMATOR_POS_VERT_ABS)
+        burst = b''.join(noise.pack(encoder) for _ in range(700))
+        burst += self.ack(400, mavlink.MAV_RESULT_ACCEPTED)
+        burst += self.ack(176, mavlink.MAV_RESULT_ACCEPTED)
+        burst += self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_ACCEPTED) * 2
+        burst += mavlink.MAVLink_local_position_ned_message(300, 1, 2, -3, .1, .2, .3).pack(encoder)
+        burst += mavlink.MAVLink_estimator_status_message(300, flags, 0, 0, 0, 0, 0, 0, 0, 0).pack(encoder)
+        packets = [burst]
+        with MissionLauncher(self.FakeTransport(packets)) as launcher:
+            self.assertEqual(launcher.enter_offboard(), 'offboard_requested')
+            readiness = launcher.wait_prearm_readiness((1, 2, -3), timeout=1)
+            self.assertEqual(readiness['estimator_flags'], flags)
+            self.assertEqual(launcher.discarded_packets, 700)
+            self.assertEqual(launcher.discarded_by_type, {'SYS_STATUS': 700})
+
+    def test_ack_overflow_fails_explicitly_instead_of_dropping(self):
+        from aerotrace.sitl_control import MissionLauncher
+        with MissionLauncher(self.FakeTransport()) as launcher:
+            for _ in range(64):
+                launcher._dispatch(type('Ack', (), {'get_type': lambda self: 'COMMAND_ACK'})())
+            with self.assertRaisesRegex(RuntimeError, 'refusing to lose acknowledgments'):
+                launcher._dispatch(type('Ack', (), {'get_type': lambda self: 'COMMAND_ACK'})())
+
     def test_wait_valid_heartbeat_rejects_wrong_source_and_autopilot(self):
         from aerotrace.sitl_control import MissionLauncher
         from pymavlink.dialects.v20 import common as mavlink
@@ -168,8 +198,8 @@ class MissionLauncherTests(unittest.TestCase):
             self.assertAlmostEqual(actual, expected, places=6)
         self.assertEqual(readiness['source_system'], 1)
         self.assertEqual(readiness['time_boot_ms'], 120)
-        self.assertEqual([packet.get_type() for packet in launcher._rx_packets],
-                         ['HEARTBEAT', 'COMMAND_ACK'])
+        self.assertEqual([packet.get_type() for packet in launcher._rx_acks], ['COMMAND_ACK'])
+        self.assertIn((1, 1, 'HEARTBEAT'), launcher._rx_state)
         launcher.close()
         commands = [packet for raw in transport.sent
                     for packet in (mavlink.MAVLink(None).parse_buffer(raw) or [])
