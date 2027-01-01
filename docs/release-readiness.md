@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Renderer comparison capture (AT-158, partial; 2027-01-01)
+
+Documented the available matched-view contract and current capture blockers in [renderer comparison](renderer-comparison.md). The candidate camera settings are 1280 × 720, 60° vertical FOV, 0.1 m near clip and 150 m far clip over the five shared authored eye/target views. The daylight preset records the same intended light direction but explicitly retains different, uncalibrated Gazebo/browser intensity, exposure and shadow behavior. At 18:28 UTC, `gz topic -l` returned no topics; the project-local `three` dependency did not resolve. No native or browser image was captured, so no renderer difference is measured. `tests.test_renderer_comparison` only verifies declared metadata and known hand-authored RGB byte differences (including a synthetic 25 ns offset). The rendered behavior of both backends remains unverified, and the PRD renderer-comparison gate remains open.
+
 ## Seeded scene variation (AT-157, partial; 2027-01-01)
 
 Added `seeded_variant(data, seed)` to `scripts/build_scene.py`. The versioned `courtyard-variation-v1` algorithm accepts signed 64-bit integer seeds and applies independently generated XY offsets bounded to ±0.25 m to decorative objects. Collision objects and material-region geometry stay fixed. Every result passes the existing world-bound and authoring clearance-fixture checks; a variant that intersects that fixture is rejected. The variant record carries the seed, exact offsets, an SHA-256 over canonical asset provenance records, and an SHA-256 over the canonical generated scene input. Browser exports preserve that record. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_scene` passed 20 tests, including same-seed replay, different-seed variation, offset bounds, stable hashes, invalid seed rejection and invalid clearance rejection.
