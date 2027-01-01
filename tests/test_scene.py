@@ -5,7 +5,9 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_scene import BROWSER_OUTPUT, LOW_SUN_BROWSER_OUTPUT, MANIFEST, OUTPUT, debug_report, generate, generate_browser, low_sun_variant, validate
+from scripts.build_scene import (BROWSER_OUTPUT, LOW_SUN_BROWSER_OUTPUT, MANIFEST, OUTPUT,
+                                 asset_provenance_hash, debug_report, generate, generate_browser,
+                                 low_sun_variant, seeded_variant, validate)
 from scripts.project_scene_landmarks import project
 
 class SceneTests(unittest.TestCase):
@@ -69,6 +71,34 @@ class SceneTests(unittest.TestCase):
 
     def test_low_sun_browser_export_is_current(self):
         self.assertEqual(LOW_SUN_BROWSER_OUTPUT.read_text(), generate_browser(low_sun_variant(self.data)))
+
+    def test_seeded_variants_repeat_with_bounded_offsets_and_stable_asset_hash(self):
+        first = seeded_variant(self.data, 157)
+        repeated = seeded_variant(self.data, 157)
+        other = seeded_variant(self.data, 158)
+        self.assertEqual(first, repeated)
+        self.assertNotEqual(first['variation']['object_offsets'], other['variation']['object_offsets'])
+        self.assertEqual(first['variation']['asset_provenance_sha256'], asset_provenance_hash(self.data))
+        self.assertEqual(first['variation']['scene_sha256'], repeated['variation']['scene_sha256'])
+        self.assertEqual(json.loads(generate_browser(first))['variation'], first['variation'])
+        base = {obj['id']: obj for obj in self.data['objects']}
+        for obj in first['objects']:
+            if base[obj['id']]['collision'] or obj['id'] in {'courtyard', 'service_lane', 'gravel_border'}:
+                self.assertEqual(obj['center_m'], base[obj['id']]['center_m'])
+            else:
+                for before, after in zip(base[obj['id']]['center_m'], obj['center_m']):
+                    self.assertLessEqual(abs(after - before), 0.25)
+        self.assertEqual(generate(first), generate(repeated))
+
+    def test_seeded_variant_rejects_invalid_seed_and_clearance_collision(self):
+        for seed in (True, 1.5, 2**63):
+            with self.assertRaisesRegex(ValueError, 'signed 64-bit'):
+                seeded_variant(self.data, seed)
+        data = copy.deepcopy(self.data)
+        obj = next(item for item in data['objects'] if item['id'] == 'pad')
+        obj['center_m'] = [7, 0, 3]
+        with self.assertRaisesRegex(ValueError, 'clearance fixture intersects'):
+            seeded_variant(data, 1)
 
     def test_provenance_rejects_unknown_license_and_asset(self):
         for change in ('license', 'asset'):

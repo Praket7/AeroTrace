@@ -5,6 +5,8 @@ import copy
 import json
 import math
 import html
+import hashlib
+import random
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -15,6 +17,45 @@ BROWSER_OUTPUT = ROOT / 'web/public/scenes/courtyard.json'
 LOW_SUN_OUTPUT = ROOT / 'scene/worlds/courtyard-low-sun.sdf'
 LOW_SUN_BROWSER_OUTPUT = ROOT / 'web/public/scenes/courtyard-low-sun.json'
 LOW_SUN_DIRECTION = [-0.5, 0.3, -0.15]
+VARIANT_SCHEMA = 'courtyard-variation-v1'
+VARIANT_OFFSET_BOUND_M = 0.25
+
+def asset_provenance_hash(data):
+    """Hash canonical asset records, independent of JSON whitespace/order."""
+    records = sorted(data['assets'], key=lambda item: item['id'])
+    payload = json.dumps(records, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+    return hashlib.sha256(payload).hexdigest()
+
+def _canonical_hash(value):
+    payload = json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+    return hashlib.sha256(payload).hexdigest()
+
+def seeded_variant(data, seed):
+    """Apply deterministic, bounded layout jitter to decorative objects only."""
+    if type(seed) is not int or not -(2**63) <= seed < 2**63:
+        raise ValueError('seed must be a signed 64-bit integer')
+    variant = copy.deepcopy(data)
+    rng = random.Random(f'{VARIANT_SCHEMA}:{seed}')
+    changes = []
+    fixed_ids = {region['id'] for region in variant.get('ground_regions', [])}
+    for obj in variant['objects']:
+        if obj['collision'] or obj['id'] in fixed_ids:
+            continue
+        offset = [round(rng.uniform(-VARIANT_OFFSET_BOUND_M, VARIANT_OFFSET_BOUND_M), 6)
+                  for _ in range(2)] + [0.0]
+        obj['center_m'] = [round(value + delta, 6)
+                           for value, delta in zip(obj['center_m'], offset)]
+        changes.append({'id': obj['id'], 'offset_m': offset})
+    validate(variant)
+    scene_hash = _canonical_hash(variant)
+    variant['variation'] = {
+        'schema': VARIANT_SCHEMA, 'seed': seed,
+        'offset_bound_m': VARIANT_OFFSET_BOUND_M,
+        'asset_provenance_sha256': asset_provenance_hash(data),
+        'scene_sha256': scene_hash,
+        'object_offsets': changes,
+    }
+    return variant
 
 def validate(data):
     if data['units'] != 'm' or data['frame'] != 'right-handed: +X east, +Y north, +Z up':
@@ -203,6 +244,7 @@ def generate_browser(data):
                               'cy': camera['height_px'] / 2},
         },
         'landmarks': landmarks['landmarks'],
+        **({'variation': data['variation']} if 'variation' in data else {}),
         'objects': [{'id': o['id'], 'center_m': o['center_m'],
                      'size_m': o['size_m'], 'color': o['color']}
                     for o in data['objects']],
