@@ -2,7 +2,11 @@
 
 This increment adds safety primitives used by the forthcoming end-to-end native
 mission runner. `OwnedSITL` owns only the pinned `make px4_sitl
-gz_x500_mono_cam` process group it starts and reaps that group on close.
+gz_x500_mono_cam` process group it starts and reaps that group on close. Each
+launch receives a unique `GZ_PARTITION` and `AEROTRACE_OWNER_ID`; cleanup sends
+signals only to the process group created by that `Popen` session. PX4 stdin
+remains a pipe for shell interaction. No system-wide process-name cleanup is
+used, so unrelated simulator processes are outside the ownership boundary.
 `require_loopback_identity` accepts only loopback traffic from PX4 system 1,
 component 1. `load_calibration` requires a versioned clock offset and a named,
 validated `body_frd` to `local_ned` transform; it never supplies identity
@@ -22,8 +26,10 @@ clock/frame calibration, waits for Offboard ACK and observed mode, and requires
 arm/disarm ACKs. It runs bounded local-NED takeoff, hold or waypoint, and
 landing phases; each phase decision carries the delivered camera frame ID.
 Setpoint sends and ACK/mode evidence are written to
-`native-mission-evidence.json`. Recorder shutdown and `verify_run_manifest`
-must both succeed for a successful return. This is simulated-only behavior.
+`native-mission-evidence.json`. After the recorder closes, the mission verifies
+the closed manifest and persists the verification result and any primary or
+cleanup errors in the evidence file. Failed attempts also write evidence when
+a recorder was created. This is simulated-only behavior.
 
 Use a prepared host shell with the PX4 v1.16.0 checkout, its supported Gazebo
 Harmonic setup, and the environment's pymavlink/Qt dependencies. Set these
@@ -57,7 +63,16 @@ acceptance command.
 ## Focused verification
 
 `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m unittest -v
-tests.test_native_mission tests.test_sitl_control tests.test_native_capture`
+tests.test_run_native_cli tests.test_native_mission` passed (10 tests).
+
+Full Python discovery: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3
+-m unittest discover -s tests -q` ran 407 tests, with 5 skipped, 2 failures and
+1 error. The failures are the public asset provenance checks because the four
+tracked Three.js build inputs under `node_modules/three` are absent in this
+checkout. The error is `test_telemetry.MavlinkReceiverTests.test_zero_timeout_polls_available_loopback_datagram`, where the restricted environment did
+not return the loopback datagram. These environment failures are outside this
+mission increment; rerun full discovery after dependencies and loopback socket
+access are available.
 passed (22 tests). `git diff --check` passed.
 Tests use constructed packets/processes and do not establish host simulator
 behavior.

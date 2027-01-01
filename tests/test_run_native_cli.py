@@ -41,8 +41,12 @@ class FakeTelemetry:
 
 
 class FakeRecorder:
-    def __init__(self, root, _manifest, _started):
+    def __init__(self, root, run_manifest, _started):
         self.path = Path(root) / 'run'; self.path.mkdir(parents=True)
+        run_manifest = json.loads(json.dumps(run_manifest))
+        run_manifest['policy']['disclosure'] = {'inputs': ['camera'],
+                                                'privileged_simulator_state': False}
+        (self.path / 'manifest.json').write_text(json.dumps(run_manifest))
         self.dropped = 0; self.closed = False
     def record_camera(self, _frame): return True
     def record_telemetry(self, _sample): return True
@@ -135,7 +139,7 @@ class NativeCliLifecycleTests(unittest.TestCase):
         launcher = MissionLauncher()
         result = run_native_mission(px4_dir=self.root, calibration_path=self.calibration,
             manifest=manifest(), output_root=self.root / 'mission-out', camera_topic='/camera',
-            simulation_opt_in=True, takeoff_height_m=.5, middle_duration_s=.03,
+            simulation_opt_in=True, takeoff_height_m=.5, middle_duration_s=.15,
             owner_factory=lambda _path: MissionOwner(_path), camera_factory=MissionCamera,
             telemetry_factory=MissionTelemetry, launcher_factory=lambda: launcher,
             monotonic=__import__('time').monotonic, sleep=__import__('time').sleep)
@@ -143,6 +147,10 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertEqual(result['arm_ack'], 'arm_accepted')
         self.assertEqual(result['disarm_ack'], 'disarm_accepted')
         self.assertTrue(result['manifest_verified'])
+        evidence_path = next((self.root / 'mission-out').glob('*/native-mission-evidence.json'))
+        persisted = json.loads(evidence_path.read_text())
+        self.assertTrue(persisted['manifest_verified'])
+        self.assertEqual(persisted['status'], 'simulated_mission_complete')
         self.assertTrue(all(row['input_frame_id'].startswith('delivered-') for row in result['decisions']))
         self.assertTrue(all(row['mapped_sim_time_ns'] >= 2 for row in result['decisions']))
         self.assertLess(events.index('offboard_ack'), events.index('arm_accepted'))
@@ -150,6 +158,25 @@ class NativeCliLifecycleTests(unittest.TestCase):
             if isinstance(e, tuple) and e[0] == 'setpoint' and e[1][2] != 0.0))
         self.assertLess(events.index('disarm_accepted'), events.index('launcher_close'))
         self.assertLess(events.index('camera_close'), events.index('owner_close'))
+
+    def test_failed_mission_persists_primary_error_and_verification(self):
+        class BrokenOwner(FakeOwner):
+            def close(self): raise OSError('owned SITL cleanup failed')
+        class BrokenCamera(FakeCamera):
+            def receive(self, timeout=0): raise OSError('camera disconnected')
+        with self.assertRaisesRegex(OSError, 'camera disconnected'):
+            run_native_mission(px4_dir=self.root, calibration_path=self.calibration,
+                manifest=manifest(), output_root=self.root / 'failed-out', camera_topic='/camera',
+                simulation_opt_in=True, owner_factory=lambda path: BrokenOwner(path),
+                camera_factory=BrokenCamera, telemetry_factory=FakeTelemetry,
+                recorder_factory=self.recorder_factory, launcher_factory=lambda: SimpleNamespace(close=lambda: None))
+        recorder = next(item for item in self.events if isinstance(item, FakeRecorder))
+        evidence = json.loads((recorder.path / 'native-mission-evidence.json').read_text())
+        self.assertTrue(evidence['manifest_verified'])
+        self.assertEqual(evidence['status'], 'incomplete')
+        self.assertIn('camera disconnected', evidence['primary_error'])
+        self.assertTrue(any('owned SITL cleanup failed' in error
+                            for error in evidence['cleanup_errors']))
 
     def test_simulated_mission_rejects_without_opt_in_before_start(self):
         starts = []

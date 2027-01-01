@@ -15,6 +15,7 @@ class FakeProcess:
     def poll(self): return self.code
     def terminate(self): self.terminated = True; self.code = 0
     def wait(self, timeout=None): return self.code
+    def kill(self): self.terminated = True; self.code = -9
 
 
 class NativeMissionTests(unittest.TestCase):
@@ -22,14 +23,26 @@ class NativeMissionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, 'Makefile').touch()
             process = FakeProcess()
-            owner = OwnedSITL(directory, popen=lambda *a, **k: process).start()
-            self.assertEqual(owner.assert_owned_and_running()['pid'], 1234)
+            launch = {}
+            def popen(*args, **kwargs):
+                launch.update(kwargs)
+                return process
+            owner = OwnedSITL(directory, env={'CUSTOM_FLAG': 'yes'}, popen=popen).start()
+            identity = owner.assert_owned_and_running()
+            self.assertEqual(identity['pid'], 1234)
+            self.assertEqual(identity['process_group_id'], 1234)
+            self.assertEqual(launch['env']['GZ_PARTITION'], identity['gazebo_partition'])
+            self.assertEqual(launch['env']['AEROTRACE_OWNER_ID'], identity['owner_id'])
+            self.assertEqual(launch['env']['CUSTOM_FLAG'], 'yes')
+            self.assertEqual(launch['stdin'], __import__('subprocess').PIPE)
+            self.assertTrue(launch['start_new_session'])
             def terminate_group(_pid, _signal):
                 process.terminated = True
                 process.code = 0
-            with patch('aerotrace.native_mission.os.killpg', side_effect=terminate_group):
+            with patch('aerotrace.native_mission.os.killpg', side_effect=terminate_group) as killpg:
                 owner.close()
             self.assertTrue(process.terminated)
+            killpg.assert_called_once_with(1234, __import__('signal').SIGTERM)
 
     def test_rejects_remote_or_unexpected_vehicle_identity(self):
         self.assertTrue(require_loopback_identity(('127.0.0.1', 14555), 1, 1))

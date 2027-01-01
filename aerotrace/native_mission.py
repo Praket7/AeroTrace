@@ -5,12 +5,35 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import tempfile
 import time
+import uuid
 from datetime import datetime, timezone
 
 
 def _utc_now():
     return datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
+
+
+def _write_durable_json(path, value):
+    """Atomically replace a JSON evidence file and sync file plus directory."""
+    path = Path(path)
+    payload = (json.dumps(value, indent=2, sort_keys=True) + '\n').encode('utf-8')
+    fd, temporary = tempfile.mkstemp(prefix='.' + path.name + '.', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        directory_fd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
@@ -315,7 +338,11 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         evidence['sitl'] = identity
     finally:
         import sys
-        had_primary_error = sys.exc_info()[0] is not None
+        active_error = sys.exc_info()[1]
+        had_primary_error = active_error is not None
+        if active_error is not None:
+            evidence['primary_error'] = f'{type(active_error).__name__}: {active_error}'
+            evidence['status'] = 'incomplete'
         cleanup_errors = []
         if runner is not None:
             try:
@@ -345,12 +372,10 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         if recorder is not None:
             try:
                 recorder.close(utc_now())
-                run_path = Path(recorder.path)
-                if cleanup_errors:
-                    evidence['status'] = 'incomplete'
-                evidence['cleanup_errors'] = cleanup_errors
-                (run_path / 'native-mission-evidence.json').write_text(
-                    json.dumps(evidence, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+            except Exception as exc:
+                cleanup_errors.append(f'recorder close: {type(exc).__name__}: {exc}')
+            run_path = Path(recorder.path)
+            try:
                 verify_run_manifest(run_path / 'manifest.json')
                 events_path = run_path / 'events.jsonl'
                 if events_path.is_file():
@@ -362,11 +387,20 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                         raise ValueError('mission action references a frame absent from camera recording')
                 evidence['manifest_verified'] = True
             except Exception as exc:
+                evidence['manifest_verified'] = False
                 cleanup_errors.append(f'recorder/manifest: {type(exc).__name__}: {exc}')
         try:
             owner.close()
         except Exception as exc:
             cleanup_errors.append(f'owned SITL: {type(exc).__name__}: {exc}')
+        if recorder is not None:
+            if cleanup_errors:
+                evidence['status'] = 'incomplete'
+            evidence['cleanup_errors'] = cleanup_errors
+            try:
+                _write_durable_json(Path(recorder.path) / 'native-mission-evidence.json', evidence)
+            except Exception as exc:
+                cleanup_errors.append(f'evidence write: {type(exc).__name__}: {exc}')
         if cleanup_errors and not had_primary_error:
             raise RuntimeError('mission cleanup failed: ' + '; '.join(cleanup_errors))
     return evidence
@@ -416,7 +450,7 @@ def load_calibration(path):
 
 
 class OwnedSITL:
-    """Own and reap only the process group started by this harness."""
+    """Own and reap only the uniquely partitioned process group started here."""
     def __init__(self, px4_dir, *, command=None, env=None, log_path=None, popen=subprocess.Popen):
         self.px4_dir = Path(px4_dir).resolve()
         if not (self.px4_dir / 'Makefile').is_file():
@@ -429,6 +463,7 @@ class OwnedSITL:
         self._popen = popen
         self.process = None
         self._log = None
+        self.run_id = uuid.uuid4().hex
 
     def start(self):
         if self.process is not None:
@@ -436,8 +471,14 @@ class OwnedSITL:
         if self.log_path:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             self._log = self.log_path.open('ab', buffering=0)
-        self.process = self._popen(self.command, cwd=str(self.px4_dir), env=self.env,
-                                   stdin=subprocess.DEVNULL, stdout=self._log,
+        launch_env = os.environ.copy()
+        if self.env is not None:
+            launch_env.update(self.env)
+        self.partition = 'aerotrace-' + self.run_id
+        launch_env['GZ_PARTITION'] = self.partition
+        launch_env['AEROTRACE_OWNER_ID'] = self.run_id
+        self.process = self._popen(self.command, cwd=str(self.px4_dir), env=launch_env,
+                                   stdin=subprocess.PIPE, stdout=self._log,
                                    stderr=subprocess.STDOUT, start_new_session=(os.name == 'posix'))
         return self
 
@@ -447,7 +488,9 @@ class OwnedSITL:
         if Path(self.px4_dir).resolve() != self.px4_dir:
             raise RuntimeError('owned PX4 working directory identity changed')
         return {'pid': self.process.pid, 'command': list(self.command),
-                'working_directory': str(self.px4_dir), 'ownership': 'harness_spawned_process_group'}
+                'working_directory': str(self.px4_dir), 'ownership': 'harness_spawned_process_group',
+                'owner_id': self.run_id, 'gazebo_partition': self.partition,
+                'process_group_id': self.process.pid if os.name == 'posix' else None}
 
     def close(self, grace_s=5):
         process = self.process
