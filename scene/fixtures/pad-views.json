@@ -1,0 +1,17 @@
+{
+  "description": "Analytical authoring fixtures, not configured sensor or observed images",
+  "frame": "right-handed: +X east, +Y north, +Z up",
+  "units": "m",
+  "pad_id": "pad",
+  "orientation_mark_id": "pad_orientation",
+  "observer_views": [
+    {"id": "clear_approach", "eye_m": [4, -7, 1.5], "target_m": [8, 0, 0.02]},
+    {"id": "partially_occluded", "eye_m": [8, -18, 1.44], "target_m": [8, 0, 0.02], "occluder_id": "wall_south"}
+  ],
+  "downward_camera_assumption": {
+    "description": "Hypothetical square pinhole camera, optical axis -Z, image axes aligned with world X and Y; no distortion",
+    "horizontal_and_vertical_fov_deg": 90,
+    "start_eye_m": [6, -0.8, 4],
+    "goal_eye_m": [8, 0, 3]
+  }
+}
