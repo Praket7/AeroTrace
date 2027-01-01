@@ -1,5 +1,6 @@
 import time
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -55,6 +56,30 @@ class PolicyProcessTest(unittest.TestCase):
             result = self.wait(process)
             self.assertIsNotNone(result[2])
             self.assertEqual(type(result[2]).__name__, 'TimeoutError')
+        finally:
+            process.close()
+
+    def test_monotonic_schedule_delay_and_deadline_miss(self):
+        self.path.write_text("def policy(request):\n return {'version':1,'velocity_ned_m_s':{'x':0,'y':0,'z':0},'diagnostics':{}}\n")
+        values = iter((100, 145, 210, 220))
+        lock = threading.Lock()
+
+        def clock_ns():
+            with lock:
+                return next(values)
+
+        process = PolicyProcess(self.path, self.manifest, dict(x=1, y=1, z=1),
+                                allowed_inputs=['camera'], timeout_s=1, cpu_seconds=1,
+                                clock_ns=clock_ns)
+        try:
+            process.submit(self.request, scheduled_at_ns=90, deadline_ns=200)
+            self.assertIsNotNone(self.wait(process))
+            record = process.timing_records[0]
+            self.assertEqual(record['started_at_ns'], 145)
+            self.assertEqual(record['scheduling_delay_ns'], 55)
+            self.assertEqual(record['finished_at_ns'], 210)
+            self.assertTrue(record['deadline_missed'])
+            self.assertGreaterEqual(process.measurement_overhead_ns, 0)
         finally:
             process.close()
 
