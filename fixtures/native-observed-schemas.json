@@ -1,0 +1,35 @@
+{
+  "description": "Small sanitized schema fixtures based on the private native/streams-20270101T172405Z report and camera sample. Image pixels are replaced with six illustrative bytes; no raw image or log is included.",
+  "observed_camera_metadata": {
+    "topic": "/world/default/model/x500_mono_cam_0/link/camera_link/sensor/imager/image",
+    "message_type": "gz.msgs.Image",
+    "width": 1280,
+    "height": 960,
+    "header": {"stamp": {"sec": 7, "nsec": 268000000}, "data": [{"key": "frame_id", "value": "x500_mono_cam_0::camera_link::imager"}]}
+  },
+  "sanitized_camera_message": {
+    "width": 2,
+    "height": 1,
+    "step": 6,
+    "pixel_format_type": "RGB_INT8",
+    "data": "AQIDBAUG",
+    "header": {"stamp": {"sec": 7, "nsec": 268000000}, "data": [{"key": "frame_id", "value": "x500_mono_cam_0::camera_link::imager"}]}
+  },
+  "observed_pose_vector_without_payload": {
+    "topic": "/world/default/dynamic_pose/info",
+    "message_type": "gz.msgs.Pose_V",
+    "bytes": 57,
+    "header_only": true,
+    "pose": []
+  },
+  "observed_mavlink_local_position_ned": {
+    "mavpackettype": "LOCAL_POSITION_NED",
+    "time_boot_ms": 5716,
+    "x": 0.0001619,
+    "y": -0.0002403,
+    "z": 0.0212279,
+    "vx": 0.0000912,
+    "vy": -0.0005914,
+    "vz": 0.0003599
+  }
+}
