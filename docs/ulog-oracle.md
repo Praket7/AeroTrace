@@ -1,8 +1,8 @@
 # Independent ULog importer oracle
 
 `tests.test_ulog_oracle` is an opt-in integration check for the supported
-`vehicle_local_position` subset. Install `pyulog==1.2.3` in the active Python
-environment and provide an explicit
+`vehicle_local_position`, `vehicle_attitude`, and `vehicle_status` subsets.
+Install `pyulog==1.2.3` in the active Python environment and provide an explicit
 local log path in `AEROTRACE_ULOG_ORACLE_PATH`. It does not search relative to
 the checkout. The test verifies the manifest-pinned byte count and SHA-256,
 then compares instance IDs, every timestamp and sample count with a direct
@@ -29,6 +29,10 @@ The local-position fields follow the [PX4 VehicleLocalPosition message
 definition](https://docs.px4.io/main/en/msg_docs/VehicleLocalPosition). The
 attitude quaternion order and FRD-to-NED rotation follow the [PX4
 VehicleAttitude definition](https://docs.px4.io/main/en/msg_docs/VehicleAttitude).
+Arming and navigation enum labels are scoped to the versioned [PX4-Autopilot
+v1.14.0 `VehicleStatus.msg`](https://github.com/PX4/PX4-Autopilot/blob/v1.14.0/msg/VehicleStatus.msg);
+numeric values remain preserved because the ULog does not establish the
+firmware definition version.
 
 ## Evidence captured 2027-01-01
 
@@ -43,10 +47,14 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_ulog_oracle
 `AEROTRACE_REFERENCE_DIR` was set to the operations reference-data directory.
 The test ran (not skipped) with `pyulog 1.2.3`, verified the pinned 4,053,364
 bytes and SHA-256, and matched all 678 local-position timestamps/samples and
-all 6,461 attitude timestamps/samples in one instance each. At the first,
-middle and last attitude samples it also compared the normalized Hamilton
-`(w,x,y,z)` quaternion against direct decoding. The compact report records
-those selected attitude values and the prior local-position checks.
+all 6,461 attitude timestamps/samples. Direct decoding confirmed one
+`vehicle_status` instance with 294 timestamped records; its only arming and
+navigation values were 0, and the importer output matched the resulting zero
+transitions. The 0 transition count is observed
+sample coverage, not evidence that changing-state transitions occurred. At the
+first, middle and last attitude samples it also compared the normalized
+Hamilton `(w,x,y,z)` quaternion against direct decoding. The compact report
+records selected attitude values and the local-position and status checks.
 
 | Instance | Index | `timestamp_us` | `z` (m, NED) | `vz` (m/s, NED) |
 |---:|---:|---:|---:|---:|
@@ -66,4 +74,5 @@ it does not provide independent ground truth, establish sensor accuracy,
 verify flight conditions, prove log completeness, or establish redistribution
 rights. It does not test timestamp synchronization to simulation or UTC,
 attitude reset handling on this sample (the attitude reset fields are absent),
-replay integration, or physical acceptance gates.
+transition handling on a changing real `vehicle_status` topic, replay
+integration, or physical acceptance gates.

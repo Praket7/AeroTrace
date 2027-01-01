@@ -10,6 +10,7 @@ from pathlib import Path
 
 from aerotrace.ulog_import import (RESET_COUNTERS, RESET_DELTAS, ULogImportError,
                                    _attitude_values, _dropout_inventory, _reset_values,
+                                   _state_transition_events,
                                    _validate_ulog_packet_stream, import_ulog)
 
 
@@ -126,6 +127,61 @@ class DropoutInventoryTests(unittest.TestCase):
         self.assertEqual(result['missing_data']['unavailable_component_counts'], {'0': {'x': 1, 'y': 1}})
         self.assertEqual(len(result['instances'][0]['samples']), 2)
         self.assertEqual(result['instances'][0]['samples'][1]['position_ned_m'], [None, None, 6.0])
+
+
+class VehicleStatusTransitionTests(unittest.TestCase):
+    def test_maps_arming_and_navigation_changes_with_both_source_times(self):
+        data = {
+            'timestamp': [100, 200, 300, 400],
+            'arming_state': [1, 2, 2, 1],
+            'nav_state': [0, 0, 14, 14],
+            'nav_state_timestamp': [90, 90, 275, 275],
+        }
+        events = _state_transition_events(data, 3)
+        self.assertEqual([event['kind'] for event in events], [
+            'arming_state_changed', 'nav_state_changed', 'arming_state_changed',
+        ])
+        self.assertEqual(events[0], {
+            'topic': 'vehicle_status', 'instance': 3, 'kind': 'arming_state_changed',
+            'timestamp_us': 200, 'from_code': 1, 'from_name': 'STANDBY',
+            'to_code': 2, 'to_name': 'ARMED',
+        })
+        self.assertEqual(events[1]['timestamp_us'], 300)
+        self.assertEqual(events[1]['state_entered_timestamp_us'], 275)
+        self.assertEqual((events[1]['from_code'], events[1]['from_name']), (0, 'MANUAL'))
+        self.assertEqual((events[1]['to_code'], events[1]['to_name']), (14, 'OFFBOARD'))
+        self.assertEqual(events[2]['timestamp_us'], 400)
+
+    def test_unknown_codes_are_preserved_and_repeated_states_are_not_events(self):
+        data = {'timestamp': [10, 20, 30, 40],
+                'arming_state': [0, 0, 250, 250],
+                'nav_state': [0, 240, 240, 0]}
+        events = _state_transition_events(data, 0)
+        self.assertEqual([event['timestamp_us'] for event in events], [20, 30, 40])
+        self.assertEqual(events[0]['to_code'], 240)
+        self.assertIsNone(events[0]['to_name'])
+        self.assertEqual(events[1]['from_code'], 0)
+        self.assertEqual(events[1]['to_code'], 250)
+        self.assertIsNone(events[1]['to_name'])
+        self.assertEqual((events[2]['from_code'], events[2]['to_code']), (240, 0))
+        self.assertIsNone(events[2]['from_name'])
+
+    def test_import_includes_status_transitions_and_missing_topic_warning(self):
+        status = {'timestamp': [10, 20], 'arming_state': [1, 2], 'nav_state': [0, 0]}
+        fake_log = SimpleNamespace(file_corruption=False,
+            data_list=[SimpleNamespace(name='vehicle_status', multi_id=2, data=status)],
+            dropouts=[])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'valid-header.ulg'
+            path.write_bytes(b'ULog\x01\x12\x35\x01' + bytes(8))
+            with patch.dict('sys.modules', {'pyulog': SimpleNamespace(ULog=lambda *a, **k: fake_log)}):
+                result = import_ulog(path)
+        self.assertEqual(len(result['flight_events']), 1)
+        self.assertEqual(result['event_enum_definition'], 'PX4-Autopilot v1.14.0 VehicleStatus.msg')
+        self.assertEqual(result['flight_events'][0]['instance'], 2)
+        self.assertEqual(result['flight_events'][0]['to_name'], 'ARMED')
+        self.assertIn('vehicle_local_position topic missing or empty', result['warnings'])
+        self.assertIn('vehicle_attitude topic missing or empty', result['warnings'])
 
 
 class ULogPacketValidationTests(unittest.TestCase):

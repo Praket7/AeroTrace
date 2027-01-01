@@ -1,4 +1,4 @@
-"""Bounded mapping of PX4 ULog vehicle_local_position records."""
+"""Bounded mapping of selected PX4 ULog records."""
 import math
 import struct
 
@@ -8,6 +8,55 @@ RESET_COUNTERS = ('xy_reset_counter', 'z_reset_counter', 'vxy_reset_counter',
                   'vz_reset_counter', 'heading_reset_counter')
 ATTITUDE_COMPONENTS = tuple('q[%d]' % i for i in range(4))
 ATTITUDE_RESET_COMPONENTS = tuple('delta_q_reset[%d]' % i for i in range(4))
+
+# Enum labels are taken from PX4-Autopilot v1.14.0 msg/VehicleStatus.msg.
+# Always preserve the numeric source code because logs may come from another
+# PX4 version with additional or changed enum members.
+PX4_VEHICLE_STATUS_DEFINITION = 'PX4-Autopilot v1.14.0 VehicleStatus.msg'
+ARMING_STATE_NAMES = {
+    0: 'INIT', 1: 'STANDBY', 2: 'ARMED', 3: 'STANDBY_ERROR',
+    4: 'SHUTDOWN', 5: 'IN_AIR_RESTORE',
+}
+NAVIGATION_STATE_NAMES = {
+    0: 'MANUAL', 1: 'ALTCTL', 2: 'POSCTL', 3: 'AUTO_MISSION',
+    4: 'AUTO_LOITER', 5: 'AUTO_RTL', 8: 'UNUSED3', 9: 'UNUSED',
+    10: 'ACRO', 11: 'UNUSED1', 12: 'DESCEND', 13: 'TERMINATION',
+    14: 'OFFBOARD', 15: 'STAB', 16: 'UNUSED2', 17: 'AUTO_TAKEOFF',
+    18: 'AUTO_LAND', 19: 'AUTO_FOLLOW_TARGET', 20: 'AUTO_PRECLAND',
+    21: 'ORBIT', 22: 'AUTO_VTOL_TAKEOFF',
+}
+
+
+def _state_transition_events(data, instance):
+    """Emit observed arming/nav changes, retaining raw codes and source clocks."""
+    events = []
+    if 'timestamp' not in data:
+        return events
+    count = len(data['timestamp'])
+    for field in ('arming_state', 'nav_state', 'nav_state_timestamp'):
+        if field in data and len(data[field]) != count:
+            raise ULogImportError('inconsistent vehicle_status field lengths')
+    for field in ('arming_state', 'nav_state'):
+        if field not in data:
+            continue
+        names = ARMING_STATE_NAMES if field == 'arming_state' else NAVIGATION_STATE_NAMES
+        previous = None
+        for index, raw_value in enumerate(data[field]):
+            value = int(raw_value)
+            if previous is not None and value != previous:
+                event = {
+                    'topic': 'vehicle_status', 'instance': int(instance),
+                    'kind': field + '_changed',
+                    'timestamp_us': int(data['timestamp'][index]),
+                    'from_code': previous, 'from_name': names.get(previous),
+                    'to_code': value, 'to_name': names.get(value),
+                }
+                if field == 'nav_state' and 'nav_state_timestamp' in data:
+                    event['state_entered_timestamp_us'] = int(data['nav_state_timestamp'][index])
+                events.append(event)
+            previous = value
+    events.sort(key=lambda event: event['timestamp_us'])
+    return events
 
 
 def _attitude_values(data, index):
@@ -96,15 +145,17 @@ def import_ulog(path):
         # pyulog tolerates truncated final packets, so reject those explicitly.
         with open(path, 'rb') as stream:
             _validate_ulog_packet_stream(stream)
-        log = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude'])
+        log = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude', 'vehicle_status'])
         if log.file_corruption:
             raise ULogImportError('decoder reported file corruption')
         datasets = [d for d in log.data_list if d.name == 'vehicle_local_position']
         attitude_datasets = [d for d in log.data_list if d.name == 'vehicle_attitude']
+        status_datasets = [d for d in log.data_list if d.name == 'vehicle_status']
         dropouts = _dropout_inventory(log.dropouts)
         result = {'source': 'recorded_ulog', 'clock': 'px4_boot_us_unaligned',
                   'frame': 'px4_local_ned', 'units': {'timestamp': 'us', 'position': 'm', 'velocity': 'm/s'},
-                  'instances': [], 'attitude_instances': [], 'warnings': [],
+                  'event_enum_definition': PX4_VEHICLE_STATUS_DEFINITION,
+                  'instances': [], 'attitude_instances': [], 'flight_events': [], 'warnings': [],
                   'dropouts': dropouts,
                   'missing_data': {'recorded_dropout_count': len(dropouts),
                                    'recorded_dropout_duration_ms': sum(d['duration_ms'] for d in dropouts),
@@ -113,6 +164,8 @@ def import_ulog(path):
             result['warnings'].append('vehicle_local_position topic missing or empty')
         if not attitude_datasets:
             result['warnings'].append('vehicle_attitude topic missing or empty')
+        if not status_datasets:
+            result['warnings'].append('vehicle_status topic missing or empty')
         for dataset in datasets:
             data = dataset.data
             required = ('timestamp', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'xy_valid', 'z_valid', 'v_xy_valid', 'v_z_valid')
@@ -179,6 +232,15 @@ def import_ulog(path):
                 sample = {'timestamp_us': int(data['timestamp'][i])}
                 sample.update(_attitude_values(data, i))
                 instance['samples'].append(sample)
+        for dataset in status_datasets:
+            data = dataset.data
+            missing = [field for field in ('timestamp', 'arming_state', 'nav_state') if field not in data]
+            if missing:
+                result['warnings'].append('vehicle_status instance %s missing fields: %s' %
+                                          (dataset.multi_id, ', '.join(missing)))
+            if 'timestamp' not in data:
+                continue
+            result['flight_events'].extend(_state_transition_events(data, dataset.multi_id))
         return result
     except ULogImportError:
         raise

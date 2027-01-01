@@ -11,7 +11,8 @@ import os
 import unittest
 from pathlib import Path
 
-from aerotrace.ulog_import import import_ulog
+from aerotrace.ulog_import import (ARMING_STATE_NAMES, NAVIGATION_STATE_NAMES,
+                                   import_ulog)
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -32,10 +33,39 @@ class PinnedLogOracleTests(unittest.TestCase):
         self.assertEqual(len(raw), MANIFEST['bytes'])
         self.assertEqual(digest, MANIFEST['sha256'])
 
-        direct = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude'])
+        direct = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude', 'vehicle_status'])
         self.assertFalse(direct.file_corruption)
         source_sets = [d for d in direct.data_list if d.name == 'vehicle_local_position']
         imported = import_ulog(path)
+        status_sets = [d for d in direct.data_list if d.name == 'vehicle_status']
+        expected_events = []
+        status_sample_count = 0
+        for source in status_sets:
+            data = source.data
+            count = len(data.get('timestamp', []))
+            status_sample_count += count
+            for field, names in (('arming_state', ARMING_STATE_NAMES),
+                                 ('nav_state', NAVIGATION_STATE_NAMES)):
+                if field not in data:
+                    continue
+                for index in range(1, count):
+                    previous, value = int(data[field][index - 1]), int(data[field][index])
+                    if value != previous:
+                        event = {'topic': 'vehicle_status', 'instance': int(source.multi_id),
+                                 'kind': field + '_changed',
+                                 'timestamp_us': int(data['timestamp'][index]),
+                                 'from_code': previous, 'from_name': names.get(previous),
+                                 'to_code': value, 'to_name': names.get(value)}
+                        if field == 'nav_state' and 'nav_state_timestamp' in data:
+                            event['state_entered_timestamp_us'] = int(data['nav_state_timestamp'][index])
+                        expected_events.append(event)
+        expected_events.sort(key=lambda event: event['timestamp_us'])
+        self.assertEqual(imported['flight_events'], expected_events)
+        self.assertEqual(len(status_sets), 1)
+        self.assertEqual(status_sample_count, 294)
+        self.assertEqual(sorted({int(value) for value in status_sets[0].data['arming_state']}), [0])
+        self.assertEqual(sorted({int(value) for value in status_sets[0].data['nav_state']}), [0])
+        self.assertEqual(imported['flight_events'], [])
         expected_dropouts = [
             {'timestamp_us': int(item.timestamp), 'duration_ms': int(item.duration)}
             for item in direct.dropouts
@@ -137,6 +167,13 @@ class PinnedLogOracleTests(unittest.TestCase):
             'samples': total,
             'attitude_instances': len(attitude_sets),
             'attitude_samples': sum(len(d.data['timestamp']) for d in attitude_sets),
+            'vehicle_status_instances': len(status_sets),
+            'vehicle_status_samples': status_sample_count,
+            'vehicle_status_observed_transition_events': len(expected_events),
+            'vehicle_status_arming_codes': sorted({int(value) for source in status_sets
+                                                    for value in source.data.get('arming_state', [])}),
+            'vehicle_status_navigation_codes': sorted({int(value) for source in status_sets
+                                                        for value in source.data.get('nav_state', [])}),
             'attitude_reset_fields_present': attitude_reset_fields,
             'attitude_selected_checks': attitude_selected,
             'reset_fields_present': sorted({
