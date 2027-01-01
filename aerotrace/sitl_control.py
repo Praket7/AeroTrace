@@ -141,6 +141,44 @@ class MissionLauncher:
                     raise RuntimeError(f'PX4 rejected set-mode command: result {packet.result}')
                 return 'offboard_requested'
 
+    def arm_simulation(self, *, simulation_opt_in=False, arm=True):
+        """Arm/disarm the explicitly local SITL vehicle and require its ACK.
+
+        This method is intentionally exposed only on the fixed loopback
+        transport. Callers must obtain a separate operator opt-in before arm.
+        """
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        if type(simulation_opt_in) is not bool or not simulation_opt_in:
+            raise PermissionError('arming requires explicit simulation_opt_in=True')
+        from pymavlink.dialects.v20 import common as mavlink
+        parser = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        parser.robust_parsing = True
+        command = mavlink.MAV_CMD_COMPONENT_ARM_DISARM
+        message = mavlink.MAVLink_command_long_message(
+            1, 1, command, 0, 1.0 if arm else 0.0, 0, 0, 0, 0, 0, 0)
+        self._transport.send(message.pack(parser))
+        deadline = self._clock() + self.ack_timeout
+        while True:
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                raise TimeoutError('timed out waiting for PX4 arm acknowledgment')
+            self._transport.settimeout(remaining)
+            try:
+                chunk = self._transport.recv(4096)
+            except socket.timeout as exc:
+                raise TimeoutError('timed out waiting for PX4 arm acknowledgment') from exc
+            for byte in chunk:
+                packet = parser.parse_char(bytes((byte,)))
+                if packet is None or packet.get_type() != 'COMMAND_ACK':
+                    continue
+                if (packet.command != command or packet.get_header().srcSystem != 1
+                        or packet.get_header().srcComponent != 1):
+                    continue
+                if packet.result != mavlink.MAV_RESULT_ACCEPTED:
+                    raise RuntimeError(f'PX4 rejected arm command: result {packet.result}')
+                return 'arm_accepted' if arm else 'disarm_accepted'
+
     def transition(self, event):
         """Apply a mission event to the existing state machine."""
         from aerotrace.mission_state import MissionStateMachine
@@ -373,6 +411,28 @@ class SITLMissionRunner:
                     'source_time_ns': stamp, 'mapped_sim_time_ns': capture_sim_ns,
                     'velocity_m_s': list(target), 'status': command.status,
                     'reference_frame': 'local_ned'}
+        self.decisions.append(decision)
+        return decision
+
+    def command_velocity(self, velocity_local_ned_m_s, *, phase, input_frame_id):
+        """Set a bounded phase velocity while retaining a frame-linked action."""
+        import math, time
+        if not isinstance(phase, str) or not phase.strip():
+            raise ValueError('mission phase is required')
+        if not isinstance(input_frame_id, str) or not input_frame_id.strip():
+            raise ValueError('input frame ID is required')
+        if (not isinstance(velocity_local_ned_m_s, (tuple, list))
+                or len(velocity_local_ned_m_s) != 3
+                or any(type(v) not in (int, float) or not math.isfinite(v) or abs(v) > .5
+                       for v in velocity_local_ned_m_s)):
+            raise ValueError('local NED velocity must have three finite values within 0.5 m/s')
+        if self._thread is None or self._stop.is_set():
+            raise RuntimeError('runner is not streaming')
+        with self._lock:
+            self._target = tuple(float(v) for v in velocity_local_ned_m_s)
+        self._last_input = time.monotonic()
+        decision = {'input_frame_id': input_frame_id, 'phase': phase,
+                    'velocity_m_s': list(self._target), 'reference_frame': 'local_ned'}
         self.decisions.append(decision)
         return decision
 

@@ -170,6 +170,16 @@ class MissionLauncherTests(unittest.TestCase):
         launcher.close()
         self.assertTrue(transport.closed)
 
+    def test_simulation_arm_requires_explicit_opt_in_and_matching_ack(self):
+        from aerotrace.sitl_control import MissionLauncher
+        transport = self.FakeTransport((self.ack(400, 0),))
+        launcher = MissionLauncher(transport)
+        with self.assertRaisesRegex(PermissionError, 'simulation_opt_in=True'):
+            launcher.arm_simulation()
+        self.assertEqual(transport.sent, [])
+        self.assertEqual(launcher.arm_simulation(simulation_opt_in=True), 'arm_accepted')
+        launcher.close()
+
     def test_injected_non_loopback_transport_is_rejected(self):
         from aerotrace.sitl_control import MissionLauncher
         transport = self.FakeTransport()
