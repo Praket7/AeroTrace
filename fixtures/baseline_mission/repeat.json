@@ -1,0 +1,158 @@
+{
+  "kind": "synthetic_open_loop_no_perturbation_repeat",
+  "fixed_factors": "same hand-authored images and baseline defaults in one Python process",
+  "perturbation": "none",
+  "trials": [
+    {
+      "trial_id": 1,
+      "status": "completed",
+      "result": {
+        "kind": "hand_authored_synthetic_open_loop_fixture",
+        "outcome": "mission_not_evaluated_no_vehicle_or_position",
+        "samples": [
+          {
+            "fixture_offset_ns": 0,
+            "marker_center_px": [
+              69.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.08403361344537816
+          },
+          {
+            "fixture_offset_ns": 1000000000,
+            "marker_center_px": [
+              62.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.025210084033613446
+          },
+          {
+            "fixture_offset_ns": 2000000000,
+            "marker_center_px": [
+              59.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.0
+          },
+          {
+            "fixture_offset_ns": 3000000000,
+            "marker_center_px": null,
+            "status": "lost",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "trial_id": 2,
+      "status": "completed",
+      "result": {
+        "kind": "hand_authored_synthetic_open_loop_fixture",
+        "outcome": "mission_not_evaluated_no_vehicle_or_position",
+        "samples": [
+          {
+            "fixture_offset_ns": 0,
+            "marker_center_px": [
+              69.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.08403361344537816
+          },
+          {
+            "fixture_offset_ns": 1000000000,
+            "marker_center_px": [
+              62.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.025210084033613446
+          },
+          {
+            "fixture_offset_ns": 2000000000,
+            "marker_center_px": [
+              59.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.0
+          },
+          {
+            "fixture_offset_ns": 3000000000,
+            "marker_center_px": null,
+            "status": "lost",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "trial_id": 3,
+      "status": "completed",
+      "result": {
+        "kind": "hand_authored_synthetic_open_loop_fixture",
+        "outcome": "mission_not_evaluated_no_vehicle_or_position",
+        "samples": [
+          {
+            "fixture_offset_ns": 0,
+            "marker_center_px": [
+              69.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.08403361344537816
+          },
+          {
+            "fixture_offset_ns": 1000000000,
+            "marker_center_px": [
+              62.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.025210084033613446
+          },
+          {
+            "fixture_offset_ns": 2000000000,
+            "marker_center_px": [
+              59.5,
+              49.5
+            ],
+            "status": "tracking",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.0
+          },
+          {
+            "fixture_offset_ns": 3000000000,
+            "marker_center_px": null,
+            "status": "lost",
+            "forward_m_s": 0.0,
+            "right_m_s": 0.0
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "metric": "body-right velocity proposal at fixture offset 0",
+    "unit": "m/s",
+    "sample_count": 3,
+    "missing_completed_trials": 0,
+    "min": 0.08403361344537816,
+    "max": 0.08403361344537816,
+    "mean": 0.08403361344537816,
+    "range": 0.0
+  }
+}

@@ -74,4 +74,4 @@ A synthetic [mission state machine](docs/mission-state.md) declares acquisition,
 
 A synthetic [policy deadline supervisor](docs/policy-timeout.md) applies a zero-velocity fallback and records in-memory timeout and recovery events. It requires an independent scheduler and is not connected to SITL or hardware.
 
-A reproducible [classical baseline image-sequence fixture](docs/baseline-mission.md) records detector and velocity-proposal outputs, including loss. It is open-loop synthetic data; the supported simulator mission and its outcome remain untested.
+A reproducible [classical baseline image-sequence fixture](docs/baseline-mission.md) records detector and velocity-proposal outputs, including loss. It is open-loop synthetic data; the supported simulator mission and its outcome remain untested. A [no-perturbation repeat](docs/baseline-mission.md#no-perturbation-fixture-repeat-at-060) retains individual synthetic trials and summarizes fixture output variation; it does not measure flight repeatability.
