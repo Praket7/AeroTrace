@@ -58,8 +58,8 @@ export function mountInvestigation(doc) {
     ctx.putImageData(image, 0, 0);
   }
   return state => {
-    const item = investigationAt(state.cursor);
-    get('time').textContent = `${(state.cursor / 1000).toFixed(2)} s simulation time`;
+    const item = investigationAt(state.cursorMs);
+    get('time').textContent = `${(state.cursorMs / 1000).toFixed(2)} s simulation time`;
     image('original', item?.original); image('delivered', item?.delivered);
     get('frames').textContent = item?.captureId ? `Capture ${item.captureId} at ${item.captureTime} ms → delivery ${item.deliveryId} at ${item.deliveryTime} ms; fixture declares no transform.` : 'No frame pair at this exact time.';
     get('decision').textContent = item?.decision ? `${item.decision} (synthetic output)` : 'No decision at this exact time.';
@@ -68,7 +68,7 @@ export function mountInvestigation(doc) {
     get('true').textContent = pose(item?.truePosition);
     get('estimated').textContent = pose(item?.estimatedPosition);
     get('event').textContent = item?.event ?? 'No event at this exact time.';
-    const alignment = item?.alignments?.map(value => formatAlignment(value, state.cursor)).join(' ') ??
+    const alignment = item?.alignments?.map(value => formatAlignment(value, state.cursorMs)).join(' ') ??
       'No source-to-simulation clock mapping at this exact time.';
     get('alignment').textContent = alignment;
     get('relationship').textContent = item?.decision ? 'Fixture declares this delivery as the decision input. No recorded policy execution or measured pose relationship is established.' : 'Frame, decision and pose relationships are unsupported at this time.';

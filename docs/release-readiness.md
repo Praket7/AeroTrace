@@ -449,3 +449,16 @@ map source clocks, synchronize camera with telemetry, or prove frame delivery
 to a policy. Queue overflow can discard new events and is surfaced as a count.
 This is recorder API and crash-recovery evidence, not live SITL acceptance for
 P0-05.
+
+## Replay playback controls (AT-162, 2027-01-01)
+
+Playback state and API values now name milliseconds explicitly (`cursorMs`,
+`durationMs`, `stepMs`, and `seek(valueMs)`); rate remains a dimensionless
+multiplier. Focused checks: `node tests/browser/playback.mjs` and
+`node tests/browser/timeline.mjs` passed. Deterministic clock cases cover
+pause accounting, each supported speed, clamped
+start/end seeks, end stopping, step-pauses, seeking during playback and
+advancing from the new seek origin. These are synthetic-clock and constructed
+DOM checks; native rendered browser behavior and synchronized recorded-run
+playback remain unverified. Browser monotonic-time units follow the
+[High Resolution Time specification](https://www.w3.org/TR/hr-time-3/#sec-monotonic-clock).

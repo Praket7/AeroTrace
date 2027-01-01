@@ -80,20 +80,20 @@ export function mountTimeline(doc, seek, recording = null) {
     button.addEventListener('click', () => seek(event.time)); bookmarks.appendChild(button);
   }
   return state => {
-    const pos = x(state.cursor); cursor.setAttribute('x1', pos); cursor.setAttribute('x2', pos);
+    const pos = x(state.cursorMs); cursor.setAttribute('x1', pos); cursor.setAttribute('x2', pos);
     if (recording) {
-      const views = recordedViewAt(state.cursor, recording.streams, recording.maxAge ?? Infinity);
-      recording.onViews?.(views, state.cursor);
+      const views = recordedViewAt(state.cursorMs, recording.streams, recording.maxAge ?? Infinity);
+      recording.onViews?.(views, state.cursorMs);
       const panel = doc.getElementById('timeline-recorded-views');
       if (panel) panel.textContent = ['camera', 'telemetry', 'policy'].map(name => {
         const view = views[name];
         return `${name}: ${view.status}${view.time === null ? '' : ` at ${(view.time / 1000).toFixed(2)} s`}`;
       }).join(' · ');
-      selected.textContent = `${(state.cursor / 1000).toFixed(2)} s · recorded stream selection`;
+      selected.textContent = `${(state.cursorMs / 1000).toFixed(2)} s · recorded stream selection`;
       return;
     }
-    const value = sampleAt(state.cursor);
-    const at = [...events, ...failureBookmarks].filter(event => event.time === state.cursor).map(event => event.label).join(', ');
-    selected.textContent = `${(state.cursor / 1000).toFixed(2)} s · ${value === null ? 'No telemetry sample at cursor' : `Down position: ${value.toFixed(2)} m (local NED)`}${at ? ` · ${at}` : ''}`;
+    const value = sampleAt(state.cursorMs);
+    const at = [...events, ...failureBookmarks].filter(event => event.time === state.cursorMs).map(event => event.label).join(', ');
+    selected.textContent = `${(state.cursorMs / 1000).toFixed(2)} s · ${value === null ? 'No telemetry sample at cursor' : `Down position: ${value.toFixed(2)} m (local NED)`}${at ? ` · ${at}` : ''}`;
   };
 }
