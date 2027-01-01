@@ -48,6 +48,10 @@ class ReplayIndex:
         right = bisect_right(self._times, end_ns)
         return deepcopy(self._samples[left:right])
 
+    def ordered(self):
+        """Return all samples in stable simulation-time order."""
+        return deepcopy(self._samples)
+
     def seek(self, stream, time_ns, *, max_age_ns):
         """Return the latest timestamp's samples, or [] when absent or stale.
 
