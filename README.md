@@ -15,6 +15,8 @@ no live camera or telemetry messages have been proven. See
 and replay integration are not yet delivered. Reference images
 are generated concepts and contain illustrative data.
 
+[Camera delivery metrics](docs/camera-metrics.md) report conditional age bounds, repeated deliveries and undelivered capture identities; tests use synthetic data.
+
 [Trajectory error metrics](docs/trajectory-metrics.md) compute exact-time position and commanded-path errors for aligned metric-frame samples, with explicit missing data; tests use synthetic examples.
 
 A [closed-loop experiment manifest](docs/closed-loop-experiment-manifest.md) validates paired synthetic run declarations and rejects mismatched comparison settings; it is not connected to a simulator or a run recorder.
