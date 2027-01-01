@@ -82,6 +82,19 @@ def validate(data):
     regions = data.get('ground_regions', [])
     if data['scene_id'] == 'industrial-courtyard-v1' and ({r.get('material') for r in regions} != {'concrete', 'asphalt', 'gravel'} or len(regions) != 3):
         raise ValueError('three distinct ground materials required')
+    sensor = data.get('gazebo_sensor', {})
+    if (not isinstance(sensor.get('id'), str) or not sensor['id']
+            or not vector(sensor.get('pose_m_rpy'), 6)
+            or not isinstance(sensor.get('topic'), str) or not sensor['topic'].startswith('/')
+            or type(sensor.get('update_rate_hz')) not in (int, float) or sensor['update_rate_hz'] <= 0
+            or type(sensor.get('width_px')) is not int or sensor['width_px'] <= 0
+            or type(sensor.get('height_px')) is not int or sensor['height_px'] <= 0
+            or type(sensor.get('horizontal_fov_rad')) not in (int, float)
+            or not 0 < sensor['horizontal_fov_rad'] < math.pi
+            or type(sensor.get('near_clip_m')) not in (int, float)
+            or type(sensor.get('far_clip_m')) not in (int, float)
+            or not 0 < sensor['near_clip_m'] < sensor['far_clip_m']):
+        raise ValueError('invalid Gazebo validation camera')
     for region in regions:
         obj = objects.get(region.get('id'))
         xy = region.get('bounds_xy_m')
@@ -126,6 +139,32 @@ def generate(data):
     ET.SubElement(light, 'diffuse').text = values(gz['sun_diffuse_rgba'])
     ET.SubElement(light, 'direction').text = values(lighting['direction_world_enu'])
     ET.SubElement(light, 'cast_shadows').text = str(gz['cast_shadows']).lower()
+    for filename, name in (
+            ('gz-sim-physics-system', 'gz::sim::systems::Physics'),
+            ('gz-sim-user-commands-system', 'gz::sim::systems::UserCommands'),
+            ('gz-sim-scene-broadcaster-system', 'gz::sim::systems::SceneBroadcaster')):
+        ET.SubElement(world, 'plugin', filename=filename, name=name)
+    sensors_plugin = ET.SubElement(world, 'plugin', filename='gz-sim-sensors-system',
+                                   name='gz::sim::systems::Sensors')
+    ET.SubElement(sensors_plugin, 'render_engine').text = 'ogre2'
+    camera = data['gazebo_sensor']
+    rig = ET.SubElement(world, 'model', name=camera['id'])
+    ET.SubElement(rig, 'static').text = 'true'
+    link = ET.SubElement(rig, 'link', name='camera_link')
+    sensor = ET.SubElement(link, 'sensor', name='camera', type='camera')
+    ET.SubElement(sensor, 'pose').text = values(camera['pose_m_rpy'])
+    ET.SubElement(sensor, 'always_on').text = 'true'
+    ET.SubElement(sensor, 'update_rate').text = str(camera['update_rate_hz'])
+    ET.SubElement(sensor, 'topic').text = camera['topic']
+    specification = ET.SubElement(sensor, 'camera')
+    ET.SubElement(specification, 'horizontal_fov').text = str(camera['horizontal_fov_rad'])
+    image = ET.SubElement(specification, 'image')
+    ET.SubElement(image, 'width').text = str(camera['width_px'])
+    ET.SubElement(image, 'height').text = str(camera['height_px'])
+    ET.SubElement(image, 'format').text = 'R8G8B8'
+    clip = ET.SubElement(specification, 'clip')
+    ET.SubElement(clip, 'near').text = str(camera['near_clip_m'])
+    ET.SubElement(clip, 'far').text = str(camera['far_clip_m'])
     for obj in data['objects']:
         model = ET.SubElement(world, 'model', name=obj['id'])
         ET.SubElement(model, 'static').text = 'true'

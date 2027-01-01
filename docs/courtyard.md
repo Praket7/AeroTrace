@@ -10,6 +10,14 @@ All scene geometry is original procedural box geometry authored in this reposito
 
 The SDF uses separate visual and collision elements with a common model pose. SDFormat documents [centred box geometry and separate visual and collision shapes](https://sdformat.org/tutorials/specification/spec_shapes/1.4/); Gazebo documents [SDF worlds and directional lights](https://gazebosim.org/docs/harmonic/sdf_worlds/). The SDF parser check is not a rendering or physics test.
 
+## Native Gazebo scene fixture (AT-128)
+
+The canonical manifest generates a Gazebo Harmonic world at SDF 1.8, with the complete courtyard represented by original procedural boxes. There are no external mesh or texture references to resolve. The manifest declares metres, origin `[0, 0, 0]`, and a right-handed +X east, +Y north, +Z up world frame. It also declares one static scene-validation camera, mounted at `(0, -24, 7)` m with a downward 0.28 rad pitch. The sensor publishes 640 × 480 `R8G8B8` images at 5 Hz on `/courtyard/validation_camera/image`; its clipping planes are 0.1 m and 100 m. This fixed scene fixture is not a vehicle-mounted camera or a policy input. Gazebo's [Harmonic sensor guide](https://gazebosim.org/docs/harmonic/sensors/) documents the Sensors system, SDF camera sensor, explicit topic and update rate. Gazebo's [Harmonic feature comparison](https://gazebosim.org/docs/harmonic/comparison/) lists camera support.
+
+Launch with `gz sim scene/worlds/courtyard.sdf`; on a headless server use `gz sim -s scene/worlds/courtyard.sdf`. Once running, check topic presence with `gz topic -l` and inspect an image with `gz topic -e -t /courtyard/validation_camera/image`. The native topic itself is not a policy stream.
+
+Evidence recorded 2027-01-01 15:58 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_scene tests.test_scene_validation` passed 20 tests; `python3 scripts/build_scene.py --check` passed; `python3 scripts/validate_scene.py` returned 0 errors and five existing observer-view clipping warnings; and `gz sdf -k scene/worlds/courtyard.sdf` reported `Valid.` The runtime attempt `gz sim -s --iterations 1 scene/worlds/courtyard.sdf` exited with signal 11 in Gazebo's Ogre2/OpenGL render-engine plugin initialization on this host, before a server could publish topics. A subsequent `gz topic -l` returned an empty listing. Therefore scene parsing and generated sensor configuration are verified, but native runtime loading, image delivery and camera-topic presence remain unverified. The supported project profile is macOS 15 Sequoia arm64 with Gazebo Harmonic; this host has previously been inventoried outside that OS target in [compatibility findings](compatibility.md).
+
 ## Evidence and remaining acceptance
 
 Checks run on 2026-12-31 (local date):

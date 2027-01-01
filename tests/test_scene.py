@@ -22,6 +22,36 @@ class SceneTests(unittest.TestCase):
         broken['lighting']['direction_world_enu'] = [0, 0, 1]
         with self.assertRaises(ValueError): validate(broken)
 
+    def test_native_world_declares_validation_camera_in_metric_frame(self):
+        camera = self.data['gazebo_sensor']
+        root = ET.fromstring(generate(self.data))
+        self.assertEqual(root.attrib['version'], '1.8')
+        plugins = {p.attrib['name']: p.attrib['filename'] for p in root.findall('./world/plugin')}
+        self.assertEqual(plugins, {
+            'gz::sim::systems::Physics': 'gz-sim-physics-system',
+            'gz::sim::systems::UserCommands': 'gz-sim-user-commands-system',
+            'gz::sim::systems::SceneBroadcaster': 'gz-sim-scene-broadcaster-system',
+            'gz::sim::systems::Sensors': 'gz-sim-sensors-system',
+        })
+        plugin = root.find("./world/plugin[@name='gz::sim::systems::Sensors']")
+        self.assertEqual(plugin.findtext('render_engine'), 'ogre2')
+        sensor = root.find(f"./world/model[@name='{camera['id']}']/link/sensor")
+        self.assertEqual(sensor.attrib['type'], 'camera')
+        self.assertEqual(sensor.findtext('topic'), camera['topic'])
+        self.assertEqual(float(sensor.findtext('update_rate')), camera['update_rate_hz'])
+        self.assertEqual([float(v) for v in sensor.findtext('pose').split()], camera['pose_m_rpy'])
+        self.assertEqual(sensor.findtext('./camera/image/format'), 'R8G8B8')
+        self.assertEqual(int(sensor.findtext('./camera/image/width')), camera['width_px'])
+        self.assertEqual(int(sensor.findtext('./camera/image/height')), camera['height_px'])
+
+    def test_native_camera_rejects_invalid_topic_and_clipping(self):
+        for key, value in (('topic', 'camera'), ('near_clip_m', 0),
+                           ('far_clip_m', 0.05), ('width_px', 0)):
+            broken = copy.deepcopy(self.data)
+            broken['gazebo_sensor'][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate(broken)
+
     def test_low_sun_changes_only_direction_and_label(self):
         variant = low_sun_variant(self.data)
         self.assertEqual(variant['lighting']['preset'], 'low-sun-v1')
@@ -108,7 +138,8 @@ class SceneTests(unittest.TestCase):
     def test_generated_world_has_identical_visual_collision_bounds(self):
         self.assertEqual(OUTPUT.read_text(), generate(self.data))
         root = ET.parse(OUTPUT).getroot()
-        models = {m.attrib['name']: m for m in root.findall('./world/model')}
+        models = {m.attrib['name']: m for m in root.findall('./world/model')
+                  if m.attrib['name'] in self.objects}
         self.assertEqual(set(models), set(self.objects))
         for name, obj in self.objects.items():
             model = models[name]
@@ -124,7 +155,8 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(browser['units'], 'm')
         self.assertEqual(browser['frame'], self.data['frame'])
         boxes = {o['id']: o for o in browser['objects']}
-        models = {m.attrib['name']: m for m in ET.parse(OUTPUT).getroot().findall('./world/model')}
+        models = {m.attrib['name']: m for m in ET.parse(OUTPUT).getroot().findall('./world/model')
+                  if m.attrib['name'] in boxes}
         self.assertEqual(set(boxes), set(models))
         for name, box in boxes.items():
             model = models[name]

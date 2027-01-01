@@ -3,6 +3,17 @@
   "scene_id": "industrial-courtyard-v1",
   "units": "m",
   "frame": "right-handed: +X east, +Y north, +Z up",
+  "gazebo_sensor": {
+    "id": "courtyard_validation_camera",
+    "pose_m_rpy": [0, -24, 7, 0, 0.28, 1.5707963267948966],
+    "topic": "/courtyard/validation_camera/image",
+    "update_rate_hz": 5,
+    "width_px": 640,
+    "height_px": 480,
+    "horizontal_fov_rad": 1.0471975511965976,
+    "near_clip_m": 0.1,
+    "far_clip_m": 100
+  },
   "assets": [
     {
       "id": "original-box",

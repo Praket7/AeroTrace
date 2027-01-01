@@ -70,9 +70,12 @@ def validate(data, root):
             continue
         if len(names) != len(set(names)): error(path, 'duplicate SDF model names')
         mapped = {m.get('name'): m for m in models}
-        for name in sorted(set(by_id) | set(mapped)):
-            if name not in by_id or name not in mapped: error(f'{path}:{name}', 'model missing from manifest or SDF; regenerate scene'); continue
-            obj, model = by_id[name], mapped[name]
+        sensor = data.get('gazebo_sensor', {})
+        sensor_id = sensor.get('id')
+        box_models = {name: model for name, model in mapped.items() if name != sensor_id}
+        for name in sorted(set(by_id) | set(box_models)):
+            if name not in by_id or name not in box_models: error(f'{path}:{name}', 'model missing from manifest or SDF; regenerate scene'); continue
+            obj, model = by_id[name], box_models[name]
             try:
                 pose = [float(x) for x in model.findtext('pose', '').split()]
                 visual = [float(x) for x in model.findtext('./link/visual/geometry/box/size', '').split()]
@@ -88,6 +91,11 @@ def validate(data, root):
                     size = [float(x) for x in collider.findtext('./geometry/box/size', '').split()]
                     if collider.find('pose') is not None or size != visual: raise ValueError('collision bounds differ from visual box')
             except (ValueError, TypeError) as exc: error(f'{path}:{name}', f'{exc}; inspect or regenerate SDF')
+        if sensor_id:
+            camera = mapped.get(sensor_id)
+            actual = camera.find('./link/sensor') if camera is not None else None
+            if actual is None or actual.get('type') != 'camera' or actual.findtext('topic') != sensor.get('topic'):
+                error(f'{path}:{sensor_id}', 'validation camera or declared topic missing; regenerate scene')
     if not sdf_paths: warnings.append('assets: no SDF output declared; generated collision bounds were not checked')
     for view in views:
         if not isinstance(view, dict): error('views', 'each view must be an object'); continue
