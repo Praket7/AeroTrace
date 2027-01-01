@@ -1,5 +1,22 @@
 # First-release readiness (AT-100)
 
+## Native SITL run capture attempt (AT-145, 2027-01-01)
+
+At 2027-01-01 17:10 UTC, `PYTHONDONTWRITEBYTECODE=1 python3 scripts/preflight.py`
+confirmed CPython 3.10.18 and Gazebo Harmonic `gz-sim` 8.16.0, but rejected
+this macOS 27.3.1 arm64 host against the documented macOS 15 profile, reported
+`ninja` unavailable, and found no supplied PX4 checkout. `gz topic -l` returned
+no topics. Therefore no native SITL run was launched and no live camera,
+telemetry, policy input/output, or run manifest was captured or verified.
+The targeted fallback `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m
+unittest -q test_recording_lifecycle test_run_manifest` passed 19 tests using
+constructed inputs; this verifies recorder and manifest behavior only, not
+live integration. P0-05 remains open: the current recorder methods are not
+wired to live producers, delivered policy frames, or a mission runner. Repeat
+capture on the pinned supported host with the pinned PX4 checkout and active
+camera and telemetry topics, then verify all declared manifest artifacts and
+timestamp domains.
+
 ## Run provenance and artifact integrity (AT-144, 2027-01-01)
 
 Run manifests can include source identifiers and versions, effective configuration, and named file references with SHA-256 digests. `verify_run_manifest` resolves those references within the run directory and rejects missing, escaping or modified files. `LiveRecorder` now loops over short camera writes, verifies byte count and digest before event append, and replaces an invalid existing content-addressed artifact atomically. A worker-level `SystemExit` is allowed to escape after cleanup and queue accounting; the run remains incomplete. `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q test_run_manifest test_recording_lifecycle` passed 19 tests, including tampering, path escape, injected short writes, truncated existing artifacts and process-level exception handling. Tests use synthetic files and injected faults; they do not establish cryptographic authenticity, manifest protection, truth of recorded source/version claims, full transitive scene hashing, simulator integration or physical validation. The hash implementation uses Python's documented [hashlib SHA-256](https://docs.python.org/3/library/hashlib.html); file sync calls use [Python os.fsync](https://docs.python.org/3/library/os.html#os.fsync).
