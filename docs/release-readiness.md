@@ -1,5 +1,18 @@
 # First-release readiness (AT-100)
 
+## Performance regression review (AT-198, partial; 2027-01-01)
+
+Compared the capped replay index with the AT-170 baseline on the available
+Apple Silicon MacBook Air host. Traced peak memory remains 19.27 MiB versus
+19.3 MiB recorded; two current p95 seek runs were 0.0095 and 0.0163 ms versus
+0.0067 ms recorded, with too little baseline repetition to attribute this small
+absolute variation to a regression. Scene validation and generation timings
+and their limits are in [performance regression review](performance-regression-review.md);
+the browser JSON output remains 43,491 bytes, matching AT-160. There is no
+comparable scene runtime baseline. No ULog file or `pyulog` installation is
+available, so importer performance was not measured. No code change was
+justified; target browser/Gazebo profiling and importer comparison remain open.
+
 ## Reproducible release candidate (AT-196, partial; 2027-01-01)
 
 Built the static synthetic workstation from a fresh npm install using the
