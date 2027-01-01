@@ -18,6 +18,22 @@ export function cameraState(frame, queryTimeMs, maxAgeMs) {
 export function renderCamera(document, frame, queryTimeMs, maxAgeMs) {
   const state = cameraState(frame, queryTimeMs, maxAgeMs);
   const get = id => document.getElementById(`camera-${id}`);
+  const inspect = document.getElementById('frame-inspect');
+  const panel = document.getElementById('frame-provenance');
+  if (inspect && panel) {
+    panel.hidden = true;
+    inspect.disabled = state.status === 'missing' || typeof frame.captureId !== 'string' || !frame.captureId.trim() || !Array.isArray(frame.operations) || !frame.operations.every(x => typeof x === 'string' && x.trim());
+    inspect.title = inspect.disabled ? 'Frame provenance is unavailable' : '';
+    inspect.onclick = () => {
+      const set = (id, value) => { document.getElementById(`provenance-${id}`).textContent = value; };
+      set('capture-id', frame.captureId);
+      set('capture-time', `${frame.captureTimeMs} ms sim`);
+      set('delivery-time', `${frame.deliveryTimeMs} ms sim`);
+      set('delivery-age', `${frame.deliveryTimeMs - frame.captureTimeMs} ms`);
+      set('operations', frame.operations.length ? frame.operations.join(' → ') : 'None recorded');
+      panel.hidden = false;
+    };
+  }
   const canvas = get('image');
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);

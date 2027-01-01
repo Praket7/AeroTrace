@@ -51,6 +51,8 @@
         <div class="section-heading"><h3>Policy camera</h3><span class="small-status" id="camera-status">Unavailable</span></div>
         <div class="camera-empty" id="camera-container"><canvas id="camera-image" hidden aria-label="Delivered policy frame"></canvas><span id="camera-message">No delivered policy frame</span></div>
         <div class="metadata"><div><span>Source</span><strong id="camera-source">—</strong></div><div><span>Delivery ID</span><strong id="camera-id">—</strong></div><div><span>Capture time</span><strong id="camera-capture">—</strong></div><div><span>Frame age</span><strong id="camera-age">—</strong></div></div>
+        <button type="button" id="frame-inspect" disabled>Inspect displayed frame</button>
+        <div id="frame-provenance" class="metadata" aria-live="polite" hidden><div><span>Capture ID</span><strong id="provenance-capture-id">—</strong></div><div><span>Capture time</span><strong id="provenance-capture-time">—</strong></div><div><span>Delivery time</span><strong id="provenance-delivery-time">—</strong></div><div><span>Age at delivery</span><strong id="provenance-delivery-age">—</strong></div><div><span>Transform chain</span><strong id="provenance-operations">—</strong></div></div>
         <div class="section-heading telemetry-heading"><h3>Telemetry</h3><span class="small-status" id="telemetry-status">Unavailable</span></div>
         <div class="metadata telemetry" aria-live="polite">
           <div><span>Source</span><strong id="telemetry-source">—</strong></div>

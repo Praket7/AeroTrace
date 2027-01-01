@@ -23,3 +23,17 @@ assert.equal(cameraState(frame, 1099, maxAgeMs).status, 'missing');
 assert.equal(cameraState({...frame, rgb: []}, queryTimeMs, maxAgeMs).status, 'missing');
 assert.equal(cameraState(frame, 1200, maxAgeMs).status, 'available');
 console.log('Policy camera available, stale, missing and invalid states passed.');
+// The inspector displays values from the selected synthetic fixture, not the observer.
+for (const id of ['frame-inspect', 'frame-provenance', 'provenance-capture-id', 'provenance-capture-time', 'provenance-delivery-time', 'provenance-delivery-age', 'provenance-operations']) elements[id] = {textContent: '', hidden: false};
+renderCamera(document, frame, queryTimeMs, maxAgeMs);
+assert.equal(elements['frame-inspect'].disabled, false);
+elements['frame-inspect'].onclick();
+assert.equal(elements['frame-provenance'].hidden, false);
+assert.equal(elements['provenance-capture-id'].textContent, frame.captureId);
+assert.equal(elements['provenance-capture-time'].textContent, `${frame.captureTimeMs} ms sim`);
+assert.equal(elements['provenance-delivery-time'].textContent, `${frame.deliveryTimeMs} ms sim`);
+assert.equal(elements['provenance-delivery-age'].textContent, `${frame.deliveryTimeMs - frame.captureTimeMs} ms`);
+assert.equal(elements['provenance-operations'].textContent, frame.operations.join(' → '));
+renderCamera(document, null, 0, 0);
+assert.equal(elements['frame-inspect'].disabled, true);
+assert.equal(elements['frame-provenance'].hidden, true);
