@@ -1,0 +1,10 @@
+{
+  "evidence_type": "synthetic_fixture",
+  "topic": "/fixture/camera/image",
+  "arrival_utc": "2027-01-01T00:00:00Z",
+  "message": {
+    "header": {"stamp": {"sec": "12", "nsec": 345}},
+    "width": 2, "height": 1, "step": 6,
+    "pixel_format_type": "RGB_INT8", "data": "AAECAwQF"
+  }
+}
