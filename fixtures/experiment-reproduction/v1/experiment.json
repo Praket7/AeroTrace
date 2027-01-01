@@ -1,0 +1,16 @@
+{
+  "command": [
+    "python3",
+    "-c",
+    "from pathlib import Path; import hashlib, os; p=Path('input.json').read_bytes(); print(os.environ['AEROTRACE_SEED'], os.environ['AEROTRACE_FIXED_CONFIG_SHA256'], hashlib.sha256(p).hexdigest())"
+  ],
+  "fixed_config": {
+    "case": "synthetic",
+    "rate_hz": 20
+  },
+  "inputs": {
+    "input.json": "bf3fd5fbbc1245c96fa7f3465aa0833abf34cfe4846f99a6fd20f86ad7232d26"
+  },
+  "schema_version": 1,
+  "seed": 7
+}

@@ -37,6 +37,8 @@ A synthetic [aligned comparison view](docs/aligned-comparison.md) shows divergen
 
 A [closed-loop experiment manifest](docs/closed-loop-experiment-manifest.md) validates paired synthetic run declarations and rejects mismatched comparison settings; it is not connected to a simulator or a run recorder.
 
+A versioned [experiment reproduction command](docs/experiment-reproduction.md) verifies pinned input digests, exports a seeded fixed configuration, and records command output provenance; its fixture is synthetic and does not establish simulator repeatability.
+
 A [reconstruction import boundary](docs/reconstruction-import.md) checks declared rights, scale, coverage and asset integrity using an authorized synthetic fixture; it does not reconstruct or render a real site.
 
 A hand-authored [synthetic fixture bundle](docs/synthetic-fixture-bundle.md) verifies repeatable decoding and known camera, timing, and position outcomes without a simulator. It is not a recorded or physically validated run.
