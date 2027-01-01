@@ -39,10 +39,11 @@
       <div class="panel-footer"><span>SCENE SOURCE</span><strong>industrial-courtyard-v1</strong></div>
     </aside>
     <section class="viewport panel" aria-labelledby="viewport-title">
-      <div class="panel-heading viewport-heading"><div><h1 id="viewport-title">Observer view</h1><span class="heading-subtitle">EXTERNAL VIEW</span></div><span class="outlined-label">SYNTHETIC</span></div>
+      <div class="panel-heading viewport-heading"><div><h1 id="viewport-title">Observer view</h1><span class="heading-subtitle">EXTERNAL VIEW</span></div><label class="observer-quality">Observer quality <select id="observer-quality"><option value="standard">Standard</option><option value="low">Low</option></select></label><span class="outlined-label">SYNTHETIC</span></div>
       <div class="viewport-canvas" id="observer-host" role="img" aria-label="Simplified 3D observer view of the courtyard with a synthetic vehicle pose">
-        <div class="viewport-bottom" id="observer-message" role="status">Loading simplified observer scene…</div>
+
       </div>
+      <div class="observer-message" id="observer-message" role="status">Loading simplified observer scene…</div>
       <div class="viewport-status"><span><i aria-hidden="true"></i> Disconnected</span><span>Frame <strong>—</strong></span><span>Simulation time <strong>—</strong></span></div>
     </section>
     <aside class="panel inspector-panel" id="inspector-panel" aria-label="Sensor and telemetry inspector">

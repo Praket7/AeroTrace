@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildObserverScene } from './observer-scene.mjs';
+import { observerPixelRatio } from './observer-quality.mjs';
 
 const host = document.getElementById('observer-host');
 const message = document.getElementById('observer-message');
@@ -13,7 +14,11 @@ try {
   const pose = JSON.parse((await poseResponse.text()).split('\n')[0]);
   const {scene, vehicle} = buildObserverScene(description, pose);
   const renderer = new THREE.WebGLRenderer({antialias: true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const quality = document.getElementById('observer-quality');
+  function applyQuality() {
+    renderer.setPixelRatio(observerPixelRatio(quality.value, window.devicePixelRatio));
+    render();
+  }
   host.prepend(renderer.domElement);
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 200);
   camera.up.set(0,0,1);
@@ -57,9 +62,10 @@ try {
     }
     render();
   });
+  quality.addEventListener('change', applyQuality);
   controls.addEventListener('change', render);
   new ResizeObserver(render).observe(host);
-  render();
+  applyQuality();
   message.textContent = `${description.scene_id} · simplified observer geometry · synthetic fixture pose [${pose.measurements.position.value.join(', ')}] m ENU`;
 } catch (error) {
   message.textContent = `Observer unavailable: ${error.message}. Serve the repository root and install dependencies.`;
