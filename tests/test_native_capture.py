@@ -1,10 +1,19 @@
 import unittest
 import json
+import tempfile
+import subprocess
+import sys
+from pathlib import Path
 from urllib.request import urlopen
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from aerotrace.native_capture import NativeCaptureSession
 from aerotrace.native_workstation import NativeWorkstation
+from aerotrace.gazebo_camera import CameraStream
+from aerotrace.live_recorder import LiveRecorder, recover
+from aerotrace.recording_lifecycle import inspect
+from test_run_manifest import example
 
 
 class FakeCamera:
@@ -80,7 +89,10 @@ class NativeCaptureTests(unittest.TestCase):
         self.assertEqual(state['camera']['status'], 'waiting')
         self.assertEqual(state['telemetry']['status'], 'waiting')
         self.camera.state = 'disconnected'
-        self.assertEqual(self.session.status()['camera']['status'], 'disconnected')
+        disconnected = self.session.status()['camera']
+        self.assertEqual(disconnected['status'], 'disconnected')
+        self.assertIn('configured topic', disconnected['recovery'])
+        self.assertIn('loopback UDP port', self.session.status()['telemetry']['recovery'])
 
     def test_workstation_snapshot_preserves_separate_native_clocks(self):
         frame = SimpleNamespace(data=b'\x01\x02\x03', topic='/camera', frame_id='f1',
@@ -113,6 +125,37 @@ class NativeCaptureTests(unittest.TestCase):
             self.assertEqual(body['policy_input']['status'], 'unavailable')
         finally:
             server.close()
+
+    @patch('aerotrace.gazebo_camera.subprocess.run')
+    def test_unavailable_topic_is_reported_and_capture_cleanup_is_safe(self, run):
+        run.return_value = subprocess.CompletedProcess([], 1, '', 'topic unavailable')
+        with tempfile.TemporaryDirectory() as root:
+            recorder = LiveRecorder(root, example(), '2027-01-01T00:00:01Z')
+            camera = CameraStream('/missing/image')
+            telemetry = FakeTelemetry()
+            session = NativeCaptureSession(camera, telemetry, recorder).start()
+            try:
+                state = session.poll()
+                self.assertEqual(state['camera']['status'], 'disconnected')
+                self.assertIn('configured topic', state['camera']['recovery'])
+            finally:
+                session.close()
+                recorder.close('2027-01-01T00:00:02Z')
+            self.assertEqual(inspect(recorder.path)['status'], 'complete')
+            self.assertEqual(camera.stats().status, 'stopped')
+
+    def test_child_process_crash_recovers_native_recording_actionably(self):
+        with tempfile.TemporaryDirectory() as root:
+            code = "import os,sys\nfrom aerotrace.live_recorder import LiveRecorder\nfrom test_run_manifest import example\nr=LiveRecorder(sys.argv[1],example(),'2027-01-01T00:00:01Z')\nr.record_policy(timestamp_utc='2027-01-01T00:00:02Z',request={'fixture':1},response={'ok':True})\nr.queue.join()\nos._exit(9)\n"
+            child = subprocess.run([sys.executable, '-c', code, root], check=False)
+            self.assertEqual(child.returncode, 9)
+            path = Path(root) / example()['run_id']
+            self.assertEqual(inspect(path)['status'], 'incomplete')
+            recover(path, '2027-01-01T00:00:03Z')
+            status = json.loads((path / 'recording-status.json').read_text())
+            self.assertEqual(status['status'], 'interrupted')
+            self.assertIn('observed_utc', status)
+            self.assertIn('start a new run', status['recovery_action'])
 
 
 if __name__ == '__main__':

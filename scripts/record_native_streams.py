@@ -43,14 +43,15 @@ def main():
                                           source_component=args.component)
     recorder = LiveRecorder(args.output_root, manifest, utc_now())
     session = NativeCaptureSession(camera, telemetry, recorder, stale_after_s=args.stale_after)
-    session.start()
-    workstation = NativeWorkstation(session, port=args.http_port).start()
-    print(json.dumps({'workstation_url': f'http://127.0.0.1:{workstation.address[1]}/',
-                      'api': f'http://127.0.0.1:{workstation.address[1]}/api/native',
-                      'policy_input': 'unavailable until trusted mapping, calibration, and delivery evidence exist'}), flush=True)
-    started = time.monotonic()
-    last_report = 0.0
+    workstation = None
     try:
+        session.start()
+        workstation = NativeWorkstation(session, port=args.http_port).start()
+        print(json.dumps({'workstation_url': f'http://127.0.0.1:{workstation.address[1]}/',
+                          'api': f'http://127.0.0.1:{workstation.address[1]}/api/native',
+                          'policy_input': 'unavailable until trusted mapping, calibration, and delivery evidence exist'}), flush=True)
+        started = time.monotonic()
+        last_report = 0.0
         while not args.duration or time.monotonic() - started < args.duration:
             state = session.poll()
             elapsed = time.monotonic() - started
@@ -62,7 +63,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        workstation.close()
+        if workstation is not None:
+            workstation.close()
         session.close()
         telemetry.close()
         recorder.close(utc_now())

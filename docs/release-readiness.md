@@ -634,3 +634,22 @@ web/native-workstation.mjs`, `node tests/browser/native-workstation.mjs` and
 they do not establish a running PX4/Gazebo stream, exact policy-input delivery,
 or browser replay of a captured recording. P0-03 through P0-06 remain open as
 described in the guide.
+
+## Native failure recovery (AT-191, 2027-01-01)
+
+Native capture status now includes recovery steps when the configured Gazebo
+image topic is unavailable or no camera/telemetry sample has arrived. The
+recording CLI places startup inside its cleanup guard, so a workstation startup
+failure also closes the camera receiver, telemetry socket and recorder. Focused
+integration checks exercised an unavailable publisher, child-process death
+with an incomplete recording, interrupted-run recovery and capture shutdown.
+Recovered status includes a review-and-restart action so partial data is not
+mistaken for a complete run.
+At 2027-01-01 21:00 UTC, `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tests python3
+-m unittest -v tests.test_native_capture tests.test_recording_lifecycle
+tests.test_gazebo_camera` passed 23 tests. `python3 -m py_compile
+aerotrace/native_capture.py scripts/record_native_streams.py
+tests/test_native_capture.py` and `git diff --check` passed. These checks use
+constructed fixtures and mocked Gazebo discovery; no PX4/Gazebo native runtime
+failure was induced on a SITL host. Simulator
+recovery and live topic behavior remain unverified; P0-01 and P0-03 remain open.

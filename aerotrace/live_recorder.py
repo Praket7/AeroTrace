@@ -211,4 +211,6 @@ def recover(path, observed_utc):
         raise ValueError('run is not recoverable')
     recover_interrupted(path, observed_utc)
     _write_status(path, {'status': 'interrupted', 'observed_utc': observed_utc,
-                         'dropped_queue_records': None})
+                         'dropped_queue_records': None,
+                         'recovery_action': ('Review synced events.jsonl and referenced camera artifacts; '
+                                             'treat this run as partial evidence and start a new run.')})

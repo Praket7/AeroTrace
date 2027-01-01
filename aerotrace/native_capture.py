@@ -56,11 +56,21 @@ class NativeCaptureSession:
     def status(self, *, now=None):
         now = self._monotonic() if now is None else now
         camera_stats = self.camera.stats()
+        camera = _freshness(camera_stats.status, camera_stats.reason,
+                            self._last_camera, now, self.stale_after_s)
+        telemetry = _freshness('receiving', None, self._last_telemetry,
+                               now, self.stale_after_s)
+        if camera['status'] == 'disconnected':
+            camera['recovery'] = ('Check that Gazebo is running and the configured topic has a '
+                                  'gz.msgs.Image publisher, then restart capture with the verified topic.')
+        elif camera['status'] == 'waiting':
+            camera['recovery'] = 'Verify the configured topic and wait for its first image message.'
+        if telemetry['status'] == 'waiting':
+            telemetry['recovery'] = ('Verify PX4 is sending MAVLink v2 LOCAL_POSITION_NED to the '
+                                     'configured loopback UDP port and that the dialect is correct.')
         return {
-            'camera': _freshness(camera_stats.status, camera_stats.reason,
-                                 self._last_camera, now, self.stale_after_s),
-            'telemetry': _freshness('receiving', None, self._last_telemetry,
-                                    now, self.stale_after_s),
+            'camera': camera,
+            'telemetry': telemetry,
             'clock_mapping': 'unavailable',
             'coordinate_calibration': 'unavailable',
             'policy_input_verified': False,
