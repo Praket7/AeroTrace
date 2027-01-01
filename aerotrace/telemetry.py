@@ -41,7 +41,7 @@ def map_local_position(message, *, source_system, source_component, arrival_utc,
         if not isinstance(arrival_utc, str) or not arrival_utc.endswith('Z'):
             raise ValueError('invalid arrival timestamp')
         parsed = datetime.fromisoformat(arrival_utc[:-1] + '+00:00')
-        if parsed.utcoffset().total_seconds() != 0:
+        if (parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0):
             raise ValueError('invalid arrival timestamp')
         stamp = message.get('time_boot_ms')
         if type(stamp) is not int or not 0 <= stamp <= 0xffffffff:

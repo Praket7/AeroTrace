@@ -36,7 +36,7 @@ class TelemetryTests(unittest.TestCase):
 
     def test_invalid_metadata(self):
         for changes in ({'source_system': 0}, {'source_component': True},
-                        {'arrival_utc': 'invalid'}, {'provenance': 'live'}):
+                        {'arrival_utc': 'invalid'}, {'arrival_utc': '2027-01-01Z'}, {'provenance': 'live'}):
             with self.subTest(changes=changes):
                 self.assertEqual(map_local_position(self.message, **{**self.metadata, **changes}).status,
                                  'unavailable')

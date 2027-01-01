@@ -40,7 +40,7 @@ def parse_image(message, *, topic, arrival_utc, provenance):
         raise ValidationError('invalid provenance')
     try:
         parsed = datetime.fromisoformat(arrival_utc.replace('Z', '+00:00'))
-        if not arrival_utc.endswith('Z') or parsed.utcoffset().total_seconds() != 0:
+        if not arrival_utc.endswith('Z') or (parsed.utcoffset() is None or parsed.utcoffset().total_seconds() != 0):
             raise ValueError
     except (AttributeError, ValueError, TypeError):
         raise ValidationError('invalid UTC arrival timestamp') from None
