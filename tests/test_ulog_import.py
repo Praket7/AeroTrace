@@ -11,7 +11,28 @@ from pathlib import Path
 from aerotrace.ulog_import import (RESET_COUNTERS, RESET_DELTAS, ULogImportError,
                                    _attitude_values, _dropout_inventory, _reset_values,
                                    _state_transition_events,
-                                   _validate_ulog_packet_stream, import_ulog)
+                                   _validate_ulog_packet_stream, import_ulog,
+                                   privacy_safe_export)
+
+
+class PrivacyExportTests(unittest.TestCase):
+    def test_recursively_removes_coordinate_and_identity_fields(self):
+        source = {
+            'samples': [{'timestamp_us': 12, 'position_ned_m': [1, 2, 3],
+                         'latitude_deg': 47.1, 'longitude': -122.2,
+                         'gps_fix': {'lat': 47.1, 'lon': -122.2},
+                         'vehicle': {'serial_number': 'S-123', 'sys_uuid': 'abc'},
+                         'metadata': {'pilot_name': 'Ada', 'site': 'yard'}}],
+            'source_path': '/private/flight.ulg', 'vehicle_name': 'test-drone',
+        }
+        exported = privacy_safe_export(source)
+        serialized = __import__('json').dumps(exported).lower()
+        for marker in ('47.1', '-122.2', 's-123', 'abc', 'ada', 'yard',
+                       '/private/flight.ulg', 'test-drone', 'latitude', 'longitude',
+                       'gps_fix', 'serial_number', 'metadata'):
+            self.assertNotIn(marker, serialized)
+        self.assertEqual(exported['samples'][0]['position_ned_m'], [1, 2, 3])
+        self.assertEqual(exported['samples'][0]['timestamp_us'], 12)
 
 
 class ResetMappingTests(unittest.TestCase):

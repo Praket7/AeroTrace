@@ -1,6 +1,7 @@
 """Bounded mapping of selected PX4 ULog records."""
 import math
 import struct
+import re
 
 
 RESET_DELTAS = ('delta_xy', 'delta_z', 'delta_vxy', 'delta_vz', 'delta_heading')
@@ -205,6 +206,38 @@ def _validate_ulog_packet_stream(stream):
 
 class ULogImportError(ValueError):
     """The input cannot be safely interpreted as a supported ULog."""
+
+
+_PRIVACY_KEYS = {
+    'lat', 'latitude', 'latitude_deg', 'lon', 'lng', 'longitude', 'longitude_deg',
+    'gps', 'gps_position', 'global_position', 'geotag', 'geolocation', 'coordinates',
+    'sys_uuid', 'system_uuid', 'uuid', 'serial', 'serial_number', 'device_id',
+    'vehicle_id', 'hardware_id', 'board_id', 'product_id', 'user_id', 'email',
+    'pilot_name', 'operator_name', 'user_name', 'callsign',
+    'hostname', 'sys_name', 'vehicle_name', 'file_name', 'filename', 'path',
+    'source_path', 'metadata', 'custom_data',
+}
+
+
+def privacy_safe_export(value):
+    """Recursively remove common geographic and identifying metadata keys.
+
+    This is a defense-in-depth export filter, not a guarantee of anonymity.
+    """
+    if isinstance(value, dict):
+        clean = {}
+        for key, item in value.items():
+            normalized = re.sub(r'[^a-z0-9]+', '_', str(key).lower()).strip('_')
+            if normalized in _PRIVACY_KEYS or normalized.startswith(
+                    ('gps_', 'lat_', 'lon_', 'lng_', 'latitude_', 'longitude_')):
+                continue
+            clean[key] = privacy_safe_export(item)
+        return clean
+    if isinstance(value, list):
+        return [privacy_safe_export(item) for item in value]
+    if isinstance(value, tuple):
+        return [privacy_safe_export(item) for item in value]
+    return value
 
 
 def import_ulog(path):
