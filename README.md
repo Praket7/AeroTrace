@@ -113,3 +113,14 @@ The static build includes a [synthetic interactive walkthrough](docs/public-buil
 The [replay browser test](docs/replay-browser-test.md) exercises the current synthetic fixture and documents its browser-run limitations and the missing recorded-camera selection case.
 
 The [local batch queue](docs/batch-queue.md) runs bounded paired synthetic delay fixtures with per-run status and cooperative cancellation. It does not launch or validate simulator flights.
+
+Scene validation: run `python3 scripts/validate_scene.py` from the repository root
+(or pass a version 1 manifest path and `--root` for its asset paths). Errors
+produce exit code 1; warnings do not. The command checks metre units, finite
+positive axis-aligned box dimensions and scene bounds, declared asset outputs,
+collision roles, and generated SDF box poses and visual/collision dimensions.
+Each observer view may declare `clip_m: [near, far]` in metres; the validator
+checks the target depth against those planes. Missing planes are warnings, not
+proof of a clear view. It does not check the full view frustum, occlusion,
+mesh contents, sensor cameras, or physics contacts. See
+[scene validation evidence](docs/scene-validation.md).
