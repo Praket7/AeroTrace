@@ -1,0 +1,50 @@
+{
+  "asset_id": "x500-observer-original",
+  "mesh": "x500-observer.obj",
+  "units": "m",
+  "frame": "+X forward, +Y left, +Z up; origin at X500 base_link",
+  "pivot_m": [
+    0,
+    0,
+    0
+  ],
+  "rotor_pivots_m": [
+    [
+      0.174,
+      -0.174,
+      0.06
+    ],
+    [
+      -0.174,
+      0.174,
+      0.06
+    ],
+    [
+      0.174,
+      0.174,
+      0.06
+    ],
+    [
+      -0.174,
+      -0.174,
+      0.06
+    ]
+  ],
+  "bounds_m": {
+    "min": [
+      -0.313615385,
+      -0.194,
+      -0.076
+    ],
+    "max": [
+      0.313615385,
+      0.194,
+      0.0615
+    ]
+  },
+  "license": "MIT",
+  "source": "Original AeroTrace geometry; dimensions referenced to PX4 X500 model",
+  "source_url": "https://github.com/PX4/PX4-gazebo-models/blob/e05f4312d3f28aa621157610584a4870406cb6d3/models/x500_base/model.sdf",
+  "renderer": "Wavefront OBJ; no materials or animation",
+  "collision_mesh": null
+}
