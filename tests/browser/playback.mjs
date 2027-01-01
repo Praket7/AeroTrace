@@ -40,8 +40,10 @@ const doc = { getElementById: id => elements[id], addEventListener(name, fn) { t
 globalThis.requestAnimationFrame = () => {};
 const ui = createPlayback({ durationMs: 200, stepMs: 100, nowMs: () => 0 });
 mountPlayback(doc, ui);
+assert.equal(elements['playback-status'].textContent, 'Paused synthetic fixture');
 const key = (key, code = key, tagName = 'DIV') => { let prevented = false; doc.keydown({key, code, target: {tagName}, preventDefault() { prevented = true; }}); return prevented; };
 assert(key('ArrowRight')); assert.equal(ui.state().cursorMs, 100);
+assert.equal(elements['playback-status'].textContent, 'Paused synthetic fixture');
 assert(key('End')); assert.equal(ui.state().cursorMs, 200); assert(elements['playback-play'].disabled);
 assert(key('Home')); assert.equal(ui.state().cursorMs, 0);
 assert(key(' ', 'Space')); assert(ui.state().playing);
@@ -49,4 +51,10 @@ assert(!key('ArrowRight', 'ArrowRight', 'INPUT')); assert.equal(ui.state().curso
 assert(!key(' ', 'Space', 'A')); assert(!key(' ', 'Space', 'SUMMARY')); assert(ui.state().playing);
 elements['playback-seek'].value = '200'; elements['playback-seek'].listeners.input(); assert.equal(ui.state().cursorMs, 200);
 elements['playback-speed'].value = '4'; elements['playback-speed'].listeners.change(); assert.equal(ui.state().speed, 4);
+assert.equal(elements['playback-status'].textContent, 'End of fixture · seek back to play or step');
+assert.throws(() => mountPlayback(doc, createPlayback(), { streams: {} }), /explicit recorded provenance/);
+assert.throws(() => mountPlayback(doc, createPlayback(), null, 'live'), /source must be synthetic or recorded/);
+assert.throws(() => mountPlayback(doc, createPlayback(), null, 'recorded'), /requires recorded streams/);
+mountPlayback(doc, createPlayback(), { streams: {} }, 'recorded');
+assert.equal(elements['playback-status'].textContent, 'Paused recorded run');
 console.log('Playback keyboard and control checks passed');

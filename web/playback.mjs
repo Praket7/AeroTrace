@@ -27,7 +27,12 @@ export function createPlayback({ durationMs = 10000, stepMs = 100, nowMs = () =>
   };
 }
 
-export function mountPlayback(doc, clock = createPlayback(), recording = null) {
+const PLAYBACK_SOURCES = new Set(['synthetic', 'recorded']);
+
+export function mountPlayback(doc, clock = createPlayback(), recording = null, source = 'synthetic') {
+  if (!PLAYBACK_SOURCES.has(source)) throw new TypeError('Playback source must be synthetic or recorded');
+  if (recording && source !== 'recorded') throw new TypeError('Recorded streams require explicit recorded provenance');
+  if (source === 'recorded' && !recording) throw new TypeError('Recorded provenance requires recorded streams');
   const play = doc.getElementById('playback-play'), step = doc.getElementById('playback-step');
   const seek = doc.getElementById('playback-seek'), speed = doc.getElementById('playback-speed');
   const status = doc.getElementById('playback-status'), time = doc.getElementById('playback-time');
@@ -41,7 +46,7 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null) {
     seek.max = state.durationMs; seek.value = state.cursorMs;
     seek.setAttribute('aria-valuetext', `${(state.cursorMs / 1000).toFixed(2)} seconds of ${(state.durationMs / 1000).toFixed(2)} seconds`);
     time.textContent = `${(state.cursorMs / 1000).toFixed(2)} / ${(state.durationMs / 1000).toFixed(2)} s`;
-    status.textContent = recording
+    status.textContent = source === 'recorded'
       ? (state.cursorMs >= state.durationMs ? 'End of recorded run · seek back to play or step' : state.playing ? 'Playing recorded run' : 'Paused recorded run')
       : (state.cursorMs >= state.durationMs ? 'End of fixture · seek back to play or step' : state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture');
     renderTimeline(state);
