@@ -1,6 +1,6 @@
 import unittest
 
-from aerotrace.trajectory_metrics import trajectory_error
+from aerotrace.trajectory_metrics import trajectory_error, trajectory_profile
 
 
 class TrajectoryMetricsTest(unittest.TestCase):
@@ -33,6 +33,30 @@ class TrajectoryMetricsTest(unittest.TestCase):
                 self.metric(samples, [])
         with self.assertRaises(ValueError):
             trajectory_error([], [], frame='', clock='simulation')
+
+    def test_profile_reports_axis_coverage_and_reset_safe_path(self):
+        result = trajectory_profile([
+            {'time_ns': 0, 'position_m': (0, None, 1), 'reset_counters': {'xy': 0}},
+            {'time_ns': 10, 'position_m': (3, None, 2), 'reset_counters': {'xy': 0}},
+            {'time_ns': 30, 'position_m': (8, None, 3), 'reset_counters': {'xy': 1}},
+            {'time_ns': 40, 'position_m': (9, 2, 4), 'reset_counters': {'xy': 1}},
+        ], frame='px4_local_ned', clock='px4_boot_clock_unaligned', reset_counter_fields=['xy'])
+        self.assertEqual(result['sample_count'], 4)
+        self.assertEqual(result['duration_ns'], 40)
+        self.assertEqual(result['reset_boundary_pair_count'], 1)
+        self.assertEqual(result['axes']['north']['range_m'], 9)
+        self.assertEqual(result['axes']['east']['valid_sample_count'], 1)
+        self.assertEqual(result['axes']['down']['first_to_last_displacement_m'], 3)
+        self.assertEqual(result['complete_3d_adjacent_pair_count'], 0)
+        self.assertIsNone(result['observed_3d_path_length_m'])
+        self.assertIn('no reference truth', result['alignment'])
+
+    def test_profile_rejects_nonincreasing_times_and_nonfinite_coordinates(self):
+        samples = [{'time_ns': 0, 'position_m': (0, 0, 0)}]
+        with self.assertRaises(ValueError):
+            trajectory_profile(samples + samples, frame='NED', clock='boot')
+        with self.assertRaises(ValueError):
+            trajectory_profile([{'time_ns': 0, 'position_m': (float('inf'), None, 0)}], frame='NED', clock='boot')
 
 
 if __name__ == '__main__':

@@ -1,5 +1,95 @@
 """Exact-time position and commanded-path error in a common metric frame."""
 import math
+from statistics import median
+
+
+def trajectory_profile(samples, *, frame, clock, reset_counter_fields=()):
+    """Summarize one timestamped estimate stream without a truth comparison.
+
+    Samples use integer nanoseconds and NED position components in metres.
+    Per-axis coverage is summarized independently. Path lengths use only
+    adjacent records with valid required components and unchanged supplied
+    reset counters; gaps and reset boundaries are never bridged.
+    """
+    if not isinstance(frame, str) or not frame.strip() or not isinstance(clock, str) or not clock.strip():
+        raise ValueError('frame and clock must be nonempty strings')
+    if not isinstance(reset_counter_fields, (tuple, list)):
+        raise ValueError('reset_counter_fields must be a sequence')
+    fields = tuple(reset_counter_fields)
+    if any(not isinstance(field, str) or not field for field in fields) or len(set(fields)) != len(fields):
+        raise ValueError('reset counter field names must be unique nonempty strings')
+    indexed = []
+    previous_time = None
+    for sample in samples:
+        timestamp = sample['time_ns']
+        position = sample['position_m']
+        counters = sample.get('reset_counters', {})
+        if isinstance(timestamp, bool) or not isinstance(timestamp, int) or timestamp < 0:
+            raise ValueError('timestamps must be nonnegative integer nanoseconds')
+        if previous_time is not None and timestamp <= previous_time:
+            raise ValueError('timestamps must be strictly increasing')
+        if not isinstance(position, (tuple, list)) or len(position) != 3:
+            raise ValueError('position_m must contain three coordinates or None')
+        clean = []
+        for value in position:
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
+                raise ValueError('coordinates must be finite numbers or None')
+            clean.append(value)
+        if not isinstance(counters, dict):
+            raise ValueError('reset_counters must be a mapping')
+        indexed.append((timestamp, tuple(clean), counters))
+        previous_time = timestamp
+
+    axis_names = ('north', 'east', 'down')
+    axes = {}
+    for axis, name in enumerate(axis_names):
+        values = [position[axis] for _, position, _ in indexed if position[axis] is not None]
+        adjacent = []
+        for left, right in zip(indexed, indexed[1:]):
+            t0, p0, c0 = left
+            t1, p1, c1 = right
+            if p0[axis] is None or p1[axis] is None:
+                continue
+            if any(field not in c0 or field not in c1 or c0[field] != c1[field] for field in fields):
+                continue
+            adjacent.append((t1 - t0, abs(p1[axis] - p0[axis])))
+        axes[name] = {
+            'valid_sample_count': len(values),
+            'min_m': min(values) if values else None,
+            'max_m': max(values) if values else None,
+            'range_m': max(values) - min(values) if values else None,
+            'first_to_last_displacement_m': values[-1] - values[0] if values else None,
+            'adjacent_pair_count': len(adjacent),
+            'observed_total_variation_m': math.fsum(distance for _, distance in adjacent),
+        }
+
+    complete_pairs = []
+    reset_boundary_pairs = 0
+    intervals = []
+    for left, right in zip(indexed, indexed[1:]):
+        t0, p0, c0 = left
+        t1, p1, c1 = right
+        intervals.append(t1 - t0)
+        reset_changed = any(field in c0 and field in c1 and c0[field] != c1[field] for field in fields)
+        if reset_changed:
+            reset_boundary_pairs += 1
+        if any(value is None for value in p0 + p1):
+            continue
+        if any(field not in c0 or field not in c1 or c0[field] != c1[field] for field in fields):
+            continue
+        complete_pairs.append(math.dist(p0, p1))
+    return {
+        'frame': frame, 'clock': clock, 'position_unit': 'm', 'time_unit': 'ns',
+        'alignment': 'single imported estimate stream; no reference truth',
+        'sample_count': len(indexed),
+        'duration_ns': indexed[-1][0] - indexed[0][0] if len(indexed) > 1 else 0,
+        'adjacent_record_count': len(intervals),
+        'median_record_interval_ns': median(intervals) if intervals else None,
+        'reset_boundary_pair_count': reset_boundary_pairs,
+        'axes': axes,
+        'complete_3d_adjacent_pair_count': len(complete_pairs),
+        'observed_3d_path_length_m': math.fsum(complete_pairs) if complete_pairs else None,
+    }
 
 
 def trajectory_error(actual, reference, *, frame, clock):

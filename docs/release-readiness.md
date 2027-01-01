@@ -134,3 +134,27 @@ No real paired timestamps or measured transform were supplied, and no recorder
 or replay consumer is integrated. The check demonstrates serialization and
 validation behavior only; it does not establish synchronization or physical
 frame alignment.
+
+## Imported ULog trajectory profile (2027-01-01)
+
+`aerotrace.trajectory_metrics.trajectory_profile` and
+`scripts/evaluate_ulog_trajectory.py` now calculate descriptive component
+coverage and reset-safe path statistics for supported imported PX4 local
+position estimates. The method requires caller-declared frame and clock,
+retains unavailable components, and refuses to bridge missing samples or
+observed reset-counter changes. On the externally supplied manifest-pinned
+sample, instance 0 had 678 records over 68.82988 s in its unaligned PX4 boot
+clock, a median 100.081 ms sample interval, 678 available down positions, and
+no north/east positions. Down range was 0.0139271170 m, first-to-last
+displacement -0.0036500320 m, and adjacent-record total variation 0.1364286616
+m. The full 3-D path length is therefore unavailable. No estimator error or
+accuracy is calculated because this log has no independent truth stream.
+
+The oracle ran with `pyulog==1.2.3` and `AEROTRACE_ULOG_ORACLE_PATH` set to the
+operator-supplied pinned sample. Its record-by-record reset-field comparison
+matched direct decoding; the four present position reset counters each had
+zero changes. All four dropout marks and their durations matched direct
+decoding exactly. The command `PYTHONPATH="$PYTHONPATH" PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_trajectory_metrics tests.test_ulog_import tests.test_ulog_oracle tests.test_reference_data` passed 35 tests, including the non-skipped real-log oracle. Details, exact commands and limits are in
+[trajectory metrics](trajectory-metrics.md). This does not satisfy recorded
+truth comparison, simulator-time alignment, replay, physical validation or
+the P0 closed-loop experiment gate.

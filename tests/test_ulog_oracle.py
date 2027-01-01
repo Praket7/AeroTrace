@@ -99,6 +99,7 @@ class PinnedLogOracleTests(unittest.TestCase):
         self.assertEqual(len(imported['instances']), len(source_sets))
 
         selected = []
+        reset_counter_changes = {}
         total = 0
         for src, dst in zip(source_sets, imported['instances']):
             self.assertEqual(int(dst['instance']), int(src.multi_id))
@@ -113,6 +114,16 @@ class PinnedLogOracleTests(unittest.TestCase):
             self.assertEqual(len(samples), count)
             self.assertEqual([s['timestamp_us'] for s in samples], [int(t) for t in data['timestamp']])
             total += count
+            for key in reset_fields[5:]:
+                if key in data:
+                    reset_counter_changes[key] = sum(
+                        int(data[key][index]) != int(data[key][index - 1])
+                        for index in range(1, count))
+                    imported_changes = sum(
+                        samples[index]['reset_counters'][key] != samples[index - 1]['reset_counters'][key]
+                        for index in range(1, count))
+                    self.assertEqual(imported_changes, reset_counter_changes[key],
+                                     '%s reset-counter transitions' % key)
 
             # Compare representative positions and velocities directly, while
             # honoring the same validity semantics as the documented importer.
@@ -209,8 +220,11 @@ class PinnedLogOracleTests(unittest.TestCase):
                            'xy_reset_counter', 'z_reset_counter', 'vxy_reset_counter',
                            'vz_reset_counter', 'heading_reset_counter')
             }),
+            'reset_counter_changes': reset_counter_changes,
             'selected_checks': selected,
             'dropouts': imported['dropouts'],
+            'dropout_count': len(direct.dropouts),
+            'dropout_duration_ms': sum(int(item.duration) for item in direct.dropouts),
             'unavailable_component_counts': imported['missing_data']['unavailable_component_counts'],
             'interpretation': 'PX4 estimator outputs; source estimates, not independent ground truth',
         }
