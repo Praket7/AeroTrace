@@ -1,5 +1,80 @@
 # First-release readiness (AT-100)
 
+## Final acceptance and prioritized backlog (AT-200, partial; 2027-01-01)
+
+**Decision: not release ready.** Section 35 P0-01 through P0-10 are all
+open. Repository component tests are useful implementation evidence, but they
+do not substitute for native execution, rendered visual review, a recorded
+mission, or public-demo acceptance. No native, browser-rendered, visual, or
+physical validation is claimed here.
+
+### Current focused checks
+
+Commands run in this checkout:
+
+| Command | Result | Scope |
+|---|---|---|
+| `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q tests.test_preflight tests.test_scene tests.test_connection_lifecycle tests.test_marker_detector tests.test_recording_lifecycle tests.test_replay_state tests.test_delay_queue tests.test_bundle tests.test_projection` | 73 passed | Synthetic/component coverage only; no simulator run. |
+| `node --test tests/web/demo.test.mjs` | 3 passed | Demo fixture selection, provenance validation and walkthrough controls; no rendered browser review. |
+| `npm run build` | Failed before build: asset validator reported four missing `node_modules/three` inputs (license, core, module and OrbitControls). | This checkout lacks installed dependency files. Build acceptance is unverified; no install was attempted. |
+
+These checks exercise only a subset of P0-09's requested core logic and are
+not an all-P0 pass. The earlier AT-183 note records 27 asset provenance
+findings; the current build stopped earlier with four missing dependency
+inputs, so that finding count was not re-established in this run.
+
+### P0 acceptance status
+
+| ID | Status and evidence | Remaining acceptance evidence |
+|---|---|---|
+| P0-01 | **Open.** Setup and preflight component checks exist; see [clean-installation evidence](clean-installation.md) and the AT-130 native attempt below. | On a supported pinned PX4/Gazebo host, complete clean setup, capture successful launch and native camera plus telemetry samples. |
+| P0-02 | **Open.** Scene authoring and geometry/material tests exist; see [courtyard](courtyard.md) and [visual reference review](visual-reference-review.md). | Capture sensor images and observer screenshots at supported distances, then review composition, scale, materials and motion. No rendered capture was reviewed for this report. |
+| P0-03 | **Open.** Lifecycle, frame identity and policy-camera fixture checks exist; see [policy camera panel](policy-camera-panel.md). | Demonstrate live observer and the exact delivered policy stream with IDs, simulation timestamps and stale/disconnected behavior. |
+| P0-04 | **Open.** Marker/controller component checks exist; see [native mission attempt](native-mission-at-130.md). | Connect controller to simulated vehicle, preserve a mission recording with inputs, outputs, state and outcome, including failure if it does not complete. |
+| P0-05 | **Open.** Recording lifecycle and manifest component checks exist. | Produce one native run whose manifest resolves raw/delivered frame references, actions, poses, configuration, events and timestamp domains. |
+| P0-06 | **Open.** Synthetic replay index/state and bundle replay checks exist. | Replay a recorded run and show camera, trajectory and telemetry moving on one cursor, including missing-data states. |
+| P0-07 | **Open.** Delay queue and experiment/report component checks exist. | Execute matched baseline and delayed missions; retain applied delay, seed, configuration and both outcomes. |
+| P0-08 | **Open.** Synthetic bundle validation and fresh-process replay checks exist. | Export a bundle from an accepted run and independently replay it in a second local process without a simulator. |
+| P0-09 | **Partial implementation evidence; acceptance open.** This report's 73 focused Python tests include preflight, scene, lifecycle, marker, recording, replay, delay, bundle and projection modules; 3 demo tests passed. Existing tests cover additional clock mapping, transforms and metrics. | Run documented core suites against the final candidate and include run-specific source coverage/uncertainties. Synthetic fixtures do not validate sensor timing, provenance truth or physical fidelity. |
+| P0-10 | **Open.** Demo loader and asset-provenance checks exist; see [public demo bundle](public-demo-bundle.md) and [release provenance audit](release-provenance-audit.md). | Resolve public asset rights/provenance findings, supply a rights-cleared labeled recording, build and inspect the public artifact, verify setup/license notes, then publish. Current `npm run build` is blocked by missing dependency inputs. |
+
+### Prioritized actionable backlog
+
+1. **P0 unblocker — restore reproducible build inputs.** Run the lockfile
+   install in a clean checkout, rerun asset validation and `npm run build`,
+   resolve every reported provenance/rights issue, and record the resulting
+   artifact digest. Acceptance: clean install and build pass with zero
+   provenance findings. The present run only established four missing Three.js
+   files; the prior AT-183 audit's 27 findings still need fresh confirmation.
+2. **P0 native gate — validate the supported PX4/Gazebo profile.** Use the
+   documented supported host and pinned manifest; capture launch logs, camera
+   frames and telemetry with timestamps and units. If the launch gate fails,
+   record the concrete failure and revise scope as PRD §27 directs.
+3. **P0 visual gate — review actual scene output.** Capture sensor and observer
+   views at each supported camera distance; record reviewer disposition and
+   defects. Do not infer visual acceptance from geometry tests or concept
+   references.
+4. **P0 end-to-end mission and evidence path.** Wire the baseline controller,
+   record the mission and all required frame/action/pose/config/event links,
+   then validate synchronized replay and a matched input-delay comparison.
+   Retain failures and label clock domains and data provenance.
+5. **P0 bundle and public demo.** Export and independently replay the accepted
+   run bundle; build a public-safe prerecorded demo from cleared inputs, inspect
+   it in a browser, and publish only after rights, setup and limitation notes
+   are present.
+6. **P1 after P0:** implement the PRD §36 frame provenance inspector (4–8 h),
+   then sensor/observer overlay with coordinate test (4–8 h), repeatable
+   scenario presets (4–8 h), failure bookmarks (3–6 h), camera calibration
+   import (5–10 h), flight-envelope warnings (3–6 h), and batch experiment
+   runner (6–12 h). These are incremental estimates, not commitments; prioritize
+   by acceptance risk and user value after first-release evidence exists.
+
+The operations plan identifies AT-200 as “Final acceptance and backlog” but
+contains no separately supplied queue ordering for this task in the checkout.
+The P1 ordering above therefore follows dependencies in the P0 contract and
+the candidate packages in PRD §36. The 47–102 hour range in PRD §34 remains an
+informal planning range, not measured work or a delivery promise.
+
 ## Setup and README reconciliation (AT-199, partial; 2027-01-01)
 
 Aligned README setup wording with the separate Python 3.10.18 PX4
