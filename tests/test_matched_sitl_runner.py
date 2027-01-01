@@ -33,6 +33,9 @@ class MatchedSitlRunnerTests(unittest.TestCase):
             self.assertEqual([call[1]["AEROTRACE_SEED"] for call in calls], ["7", "7"])
             self.assertEqual(json.loads((output / "pair.json").read_text()), report)
             self.assertEqual((output / "baseline.log").read_text(), "baseline\n")
+            self.assertTrue(all(row["adapter_elapsed_ns"] >= 0 for row in report["runs"]))
+            self.assertTrue(all(row["outcome"] is None for row in report["runs"]))
+            self.assertTrue(all(row["uncertainty_source"] == "not supplied by adapter" for row in report["runs"]))
 
     def test_failure_stops_pair_and_output_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -41,6 +44,7 @@ class MatchedSitlRunnerTests(unittest.TestCase):
             report = run_pair(["mission"], output, 1, 10, {"x": 1}, runner=fake)
             self.assertEqual(len(report["runs"]), 1)
             self.assertEqual(report["runs"][0]["status"], "failed")
+            self.assertEqual(report["runs"][0]["failure_reason"], "adapter exited 9")
             with self.assertRaises(FileExistsError):
                 run_pair(["mission"], output, 1, 10, {"x": 1}, runner=fake)
 
