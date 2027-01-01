@@ -24,6 +24,55 @@ class PreflightFixtureTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("BLOCKED live topics", result.stdout)
 
+class LivePreflightTests(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("preflight", ROOT / "scripts/preflight.py")
+        self.preflight = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.preflight)
+        self.camera = '{"width": 2, "height": 1, "step": 2, "data": "AAE="}'
+        self.telemetry = '{"pose": {"position": {}, "orientation": {"w": 1}}}'
+
+    def run_live(self, camera_type="gz.msgs.Image", telemetry_type="gz.msgs.Odometry",
+                 camera_payload=None, telemetry_payload=None):
+        from unittest.mock import patch
+        responses = [
+            (0, "/camera\n/odom", ""),
+            (0, f"Publishers [Address, Message Type]:\n  tcp://127.0.0.1:1234, {camera_type}", ""),
+        ]
+        if camera_type == "gz.msgs.Image":
+            responses.append((0, self.camera if camera_payload is None else camera_payload, "diagnostic"))
+        responses.append((0, f"Publishers [Address, Message Type]:\n  tcp://127.0.0.1:1234, {telemetry_type}", ""))
+        if telemetry_type == "gz.msgs.Odometry":
+            responses.append((0, self.telemetry if telemetry_payload is None else telemetry_payload, "diagnostic"))
+        with patch.object(self.preflight, "run_stdout", side_effect=responses):
+            return self.preflight.check_live("/camera", "/odom")
+
+    def test_valid_distinct_streams(self):
+        self.assertTrue(self.run_live())
+
+    def test_wrong_types_rejected(self):
+        self.assertFalse(self.run_live(camera_type="gz.msgs.StringMsg"))
+        self.assertFalse(self.run_live(telemetry_type="gz.msgs.Image"))
+
+    def test_empty_and_diagnostic_only_output_rejected(self):
+        for payload in ("", "No route to host", "{}"):
+            with self.subTest(payload=payload):
+                self.assertFalse(self.run_live(camera_payload=payload))
+                self.assertFalse(self.run_live(telemetry_payload=payload))
+
+    def test_invalid_payloads_rejected(self):
+        for payload in ('{"width": 2, "height": 1, "step": 2, "data": "AA=="}',
+                        '{"width": 2, "height": 1, "step": 2, "data": "!"}'):
+            self.assertFalse(self.run_live(camera_payload=payload))
+        self.assertFalse(self.run_live(telemetry_payload='{"pose": {"position": {}, "orientation": {}}}'))
+
+    def test_duplicate_topics_rejected_before_discovery(self):
+        from unittest.mock import patch
+        with patch.object(self.preflight, "run_stdout") as run:
+            self.assertFalse(self.preflight.check_live("/same", "/same"))
+            run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

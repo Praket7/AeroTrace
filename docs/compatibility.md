@@ -50,11 +50,16 @@ python3 scripts/preflight.py --px4-dir /path/to/PX4-Autopilot --live \
   --telemetry-topic /actual/telemetry/topic
 ```
 
-Live mode subscribes to each topic and requires one received Gazebo Transport
-message. Use topics from the active run; names can include a model instance
-suffix. This proves message arrival, not image quality, timestamp alignment,
-controller delivery, or physical flight. Record the topic names and outputs
-from the actual run with its scene and software revisions.
+Live mode requires distinct advertised topics, with publisher types `gz.msgs.Image`
+and `gz.msgs.Odometry`, respectively. It reads one JSON message from each. The
+image must have positive dimensions and row stride, and decoded data matching
+stride times height; odometry must contain a finite position and a near-unit
+orientation quaternion. Other telemetry types are not yet supported. Use topics
+from the active run; names can include a model instance suffix. These checks do
+not establish image quality, timestamp alignment, controller delivery, or
+physical flight. Record topic names and outputs from the actual run with its
+scene and software revisions. Topic discovery and subscription are separate, so
+a publisher changing between them is not ruled out.
 
 The offline fallback is deliberately marked synthetic:
 
@@ -111,3 +116,19 @@ Primary sources:
 - [PX4 v1.16.0 macOS setup script](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/Tools/setup/macos.sh)
 - [Gazebo Harmonic binary installation on macOS](https://gazebosim.org/docs/harmonic/install_osx/)
 - [Gazebo Harmonic supported platforms](https://gazebosim.org/docs/harmonic/install/)
+
+## SUP-001 verification (2026-12-31)
+
+- `python3 -m unittest discover -s tests -v` — PASS, 13 tests, including
+  synthetic command responses for correct and incorrect types, empty or
+  diagnostic-only output, invalid payloads and duplicate topics. These tests
+  do not establish a live PX4/Gazebo connection.
+- The prior live integration blocker above remains: no successful camera and
+  odometry publisher run has been captured. Next, run the documented live
+  command against the pinned SITL and record actual outputs.
+
+The checks use the Gazebo Harmonic message definitions for
+[Image](https://github.com/gazebosim/gz-msgs/blob/gz-msgs10/proto/gz/msgs/image.proto)
+and [Odometry](https://github.com/gazebosim/gz-msgs/blob/gz-msgs10/proto/gz/msgs/odometry.proto),
+and the [Pose definition](https://github.com/gazebosim/gz-msgs/blob/gz-msgs10/proto/gz/msgs/pose.proto).
+The installed `gz topic --help` documents JSON output and topic info.

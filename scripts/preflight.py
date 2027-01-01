@@ -2,6 +2,9 @@
 """Check the pinned AeroTrace PX4/Gazebo prerequisites and optional live topics."""
 
 import argparse
+import base64
+import binascii
+import math
 import json
 import platform
 import re
@@ -63,29 +66,74 @@ def check_px4(path):
     return pinned and submodules_ok and target
 
 
-def probe_topic(topic):
-    code, output = run(["gz", "topic", "-e", "-t", topic, "-n", "1"], timeout=15)
-    return code == 0 and bool(output), output
+def run_stdout(args, timeout):
+    """Keep diagnostics separate from machine-readable stdout."""
+    try:
+        result = subprocess.run(args, text=True, capture_output=True, timeout=timeout)
+        return result.returncode, result.stdout.strip(), result.stderr.strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        return 127, "", str(exc)
+
+
+def valid_payload(label, output):
+    try:
+        message = json.loads(output)
+        if not isinstance(message, dict):
+            return False
+        if label == "camera":
+            width, height, step = (message.get(k) for k in ("width", "height", "step"))
+            if not all(type(v) is int and v > 0 for v in (width, height, step)):
+                return False
+            data = base64.b64decode(message.get("data", ""), validate=True)
+            return len(data) == step * height and step >= width
+        pose = message.get("pose")
+        if not isinstance(pose, dict):
+            return False
+        position, orientation = pose.get("position"), pose.get("orientation")
+        if not isinstance(position, dict) or not isinstance(orientation, dict):
+            return False
+        def components(value, keys):
+            values = [value.get(key, 0) for key in keys]
+            if not all(type(v) in (int, float) and math.isfinite(v) for v in values):
+                raise ValueError("invalid component")
+            return values
+        components(position, "xyz")
+        quaternion = components(orientation, "xyzw")
+        return abs(sum(v * v for v in quaternion) - 1.0) < 0.01
+    except (ValueError, TypeError, binascii.Error, OverflowError):
+        return False
 
 
 def check_live(camera_topic, telemetry_topic):
     if not camera_topic or not telemetry_topic:
         print("BLOCKED live topics: supply --camera-topic and --telemetry-topic from the running SITL's `gz topic -l` output")
         return False
-    code, listing = run(["gz", "topic", "-l"], timeout=5)
+    if camera_topic == telemetry_topic:
+        print("FAIL LIVE topics: camera and telemetry topics must be distinct")
+        return False
+    code, listing, _ = run_stdout(["gz", "topic", "-l"], timeout=5)
     topics = set(listing.splitlines())
     if code != 0 or not topics:
         print(f"FAIL LIVE Gazebo Transport discovery: no topics from `gz topic -l` (exit {code})")
         return False
     passed = True
-    for label, topic in (("camera", camera_topic), ("telemetry", telemetry_topic)):
+    for label, topic, expected in (("camera", camera_topic, "gz.msgs.Image"),
+                                   ("telemetry", telemetry_topic, "gz.msgs.Odometry")):
         if topic not in topics:
             print(f"FAIL LIVE {label} topic not advertised: {topic}")
             passed = False
             continue
-        ok, payload = probe_topic(topic)
-        detail = payload[:180].replace("\n", " ") if payload else "no message received"
-        print(f"{'PASS' if ok else 'FAIL'} LIVE {label} message on {topic}: {detail}")
+        code, info, _ = run_stdout(["gz", "topic", "-i", "-t", topic], timeout=5)
+        publisher_section = info.split("Publishers [Address, Message Type]:", 1)
+        publisher_section = publisher_section[1].split("Subscribers [Address, Message Type]:", 1)[0] if len(publisher_section) == 2 else ""
+        types = re.findall(r"^\s*\S+,\s*(\S+)\s*$", publisher_section, re.MULTILINE)
+        if code != 0 or not types or set(types) != {expected}:
+            print(f"FAIL LIVE {label} type on {topic}: expected {expected}; observed {', '.join(types) or 'none'}")
+            passed = False
+            continue
+        code, output, _ = run_stdout(["gz", "topic", "-e", "-t", topic, "-n", "1", "--json-output"], timeout=15)
+        ok = code == 0 and valid_payload(label, output)
+        print(f"{'PASS' if ok else 'FAIL'} LIVE {label} message on {topic}: {'valid ' + expected + ' payload' if ok else 'no valid payload received'}")
         passed &= ok
     return passed
 
