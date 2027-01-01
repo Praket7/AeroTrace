@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Recording finalization atomicity (AT-142, 2027-01-01)
+
+`LiveRecorder` retries short event writes, drains queued work after a writer failure, and does not complete a run after a write or sync error. Finalization publishes an atomic `finalizing` marker before committing lifecycle completion, then publishes `complete`; interrupted finalization remains recoverable and leaves a non-complete status marker. Camera artifact and status directory entries are synced where supported. `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_recording_lifecycle` passed 9 tests, covering event-file open failure, short writes, simulated ENOSPC, child-process interruption and crash during finalization/recovery. All inputs and faults are synthetic; no actual disk exhaustion, power loss, filesystem matrix, PX4/Gazebo run or replay was exercised. File and directory sync behavior is documented by [Python os](https://docs.python.org/3/library/os.html#os.fsync); transactional state is documented by [SQLite](https://www.sqlite.org/transactional.html). This is recorder crash-consistency evidence, not universal power-loss durability or P0-05 integration.
+
 ## Policy camera adapter (AT-132, 2027-01-01)
 
 `aerotrace.policy_camera.to_policy_input` converts validated Gazebo image frames to the policy v1 packed RGB8 request and returns calibration and source lineage alongside it. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_policy_camera` passed three constructed-data tests for known RGB/BGR/mono patterns, padded rows, calibration association and mapped timestamp requirements. `gz` was installed, but `gz topic -l` returned no topics; no captured native frame was available. This does not establish live policy delivery or clock mapping. See [policy camera adapter](policy-camera-adapter.md).

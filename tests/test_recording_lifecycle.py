@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import json
+from unittest import mock
 
 from aerotrace.recording_lifecycle import LifecycleError, inspect, recover_interrupted, start, stop
 from aerotrace.gazebo_camera import CameraFrame
@@ -86,3 +87,59 @@ class RecordingLifecycleTests(unittest.TestCase):
                 with self.assertRaises(LifecycleError):
                     stop(path, timestamp)
             self.assertEqual(inspect(path)["status"], "incomplete")
+
+    def test_short_event_writes_are_retried_before_completion(self):
+        import aerotrace.live_recorder as module
+        with tempfile.TemporaryDirectory() as root:
+            recorder = LiveRecorder(root, example(), "2027-01-01T00:00:01Z")
+            recorder.record_policy(timestamp_utc='2027-01-01T00:00:02Z', request={'x': 1}, response={'y': 2})
+            real_write = module.os.write
+            calls = []
+            def short_write(fd, data):
+                calls.append(len(data))
+                return real_write(fd, data[:max(1, len(data) // 2)])
+            with mock.patch.object(module.os, 'write', side_effect=short_write):
+                recorder.close('2027-01-01T00:00:03Z')
+            self.assertGreater(len(calls), 1)
+            self.assertEqual(inspect(recorder.path)['status'], 'complete')
+            self.assertEqual(len((recorder.path / 'events.jsonl').read_text().splitlines()), 1)
+
+    def test_disk_full_drains_queue_and_run_stays_incomplete(self):
+        import aerotrace.live_recorder as module
+        with tempfile.TemporaryDirectory() as root:
+            recorder = LiveRecorder(root, example(), "2027-01-01T00:00:01Z")
+            recorder.record_policy(timestamp_utc='2027-01-01T00:00:02Z', request={'x': 1}, response={'y': 2})
+            with mock.patch.object(module.os, 'write', side_effect=OSError(28, 'No space left on device')):
+                with self.assertRaisesRegex(RuntimeError, 'writer failed'):
+                    recorder.close('2027-01-01T00:00:03Z')
+            self.assertEqual(inspect(recorder.path)['status'], 'incomplete')
+            self.assertFalse((recorder.path / 'recording-status.json').exists())
+
+    def test_event_file_open_failure_does_not_hang_close(self):
+        import aerotrace.live_recorder as module
+        with tempfile.TemporaryDirectory() as root:
+            real_open = module.os.open
+            def fail_events(path, flags, *args):
+                if str(path).endswith('events.jsonl'):
+                    raise OSError(28, 'No space left on device')
+                return real_open(path, flags, *args)
+            with mock.patch.object(module.os, 'open', side_effect=fail_events):
+                recorder = LiveRecorder(root, example(), "2027-01-01T00:00:01Z")
+                try:
+                    recorder.record_policy(timestamp_utc='2027-01-01T00:00:02Z', request={'x': 1}, response={'y': 2})
+                except RuntimeError:
+                    pass
+                with self.assertRaisesRegex(RuntimeError, 'writer failed'):
+                    recorder.close('2027-01-01T00:00:03Z')
+            self.assertEqual(inspect(recorder.path)['status'], 'incomplete')
+
+    def test_crash_during_finalization_recovers_as_interrupted(self):
+        with tempfile.TemporaryDirectory() as root:
+            code = "import os, sys\nimport aerotrace.live_recorder as m\nfrom test_run_manifest import example\nr = m.LiveRecorder(sys.argv[1], example(), '2027-01-01T00:00:01Z')\nr.record_policy(timestamp_utc='2027-01-01T00:00:02Z', request={'x': 1}, response={'y': 2})\ndef crash(*args): os._exit(0)\nm.stop = crash\nr.close('2027-01-01T00:00:03Z')\n"
+            subprocess.run([sys.executable, '-c', code, root], check=True)
+            path = Path(root) / example()['run_id']
+            self.assertEqual(inspect(path)['status'], 'incomplete')
+            self.assertEqual(json.loads((path / 'recording-status.json').read_text())['status'], 'finalizing')
+            recover(path, '2027-01-01T00:01:00Z')
+            self.assertEqual(inspect(path)['status'], 'interrupted')
+            self.assertEqual(json.loads((path / 'recording-status.json').read_text())['status'], 'interrupted')

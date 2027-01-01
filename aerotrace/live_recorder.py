@@ -57,34 +57,69 @@ class LiveRecorder:
                                       'response': response, 'provenance': provenance})
 
     def _write_loop(self):
+        failed = False
+        fd = None
         try:
-            with (self.path / 'events.jsonl').open('ab', buffering=0) as events:
+            try:
+                fd = os.open(self.path / 'events.jsonl', os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o666)
+            except BaseException as exc:
+                with self._lock:
+                    self._error = exc
+                failed = True
+            try:
                 while True:
                     item = self.queue.get()
                     try:
                         if item is None:
                             return
+                        if failed:
+                            continue
                         kind, payload = item
                         record = payload
                         if kind == 'camera':
                             data = payload['data']
                             name = payload['record']['sha256'] + '.bin'
                             target = self.path / 'camera' / name
+                            created_directory = not target.parent.exists()
                             target.parent.mkdir(exist_ok=True)
+                            if created_directory:
+                                _fsync_directory(self.path)
                             if not target.exists():
                                 with target.open('xb') as stream:
                                     stream.write(data)
                                     os.fsync(stream.fileno())
+                                _fsync_directory(target.parent)
                             record = {**payload['record'], 'artifact': f'camera/{name}'}
                         line = json.dumps({'kind': kind, **record}, sort_keys=True,
                                           separators=(',', ':'), allow_nan=False).encode() + b'\n'
-                        events.write(line)
-                        os.fsync(events.fileno())
+                        offset = 0
+                        while offset < len(line):
+                            written = os.write(fd, line[offset:])
+                            if written <= 0:
+                                raise OSError('event write made no progress')
+                            offset += written
+                        os.fsync(fd)
+                    except BaseException as exc:
+                        if not failed:
+                            with self._lock:
+                                self._error = exc
+                            failed = True
                     finally:
                         self.queue.task_done()
+            finally:
+                pass
         except BaseException as exc:
             with self._lock:
-                self._error = exc
+                if self._error is None:
+                    self._error = exc
+        finally:
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    with self._lock:
+                        if self._error is None:
+                            self._error = OSError('event file close failed')
 
     @property
     def dropped(self):
@@ -101,6 +136,8 @@ class LiveRecorder:
         self._worker.join()
         if self._error:
             raise RuntimeError('recorder writer failed') from self._error
+        _write_status(self.path, {'status': 'finalizing', 'ended_utc': ended_utc,
+                                  'dropped_queue_records': self.dropped})
         stop(self.path, ended_utc)
         _write_status(self.path, {'status': 'complete', 'ended_utc': ended_utc,
                                   'dropped_queue_records': self.dropped})
@@ -115,6 +152,15 @@ def _write_status(path, status):
         stream.flush()
         os.fsync(stream.fileno())
     os.replace(temporary, target)
+    _fsync_directory(Path(path))
+
+
+def _fsync_directory(path):
+    directory_fd = os.open(Path(path), os.O_RDONLY)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
 
 
 def recover(path, observed_utc):
