@@ -74,3 +74,38 @@ the public replay gate. Building requires npm locally; visitors to a hosted
 build do not need PX4 or npm.
 `node --test tests/web/demo.test.mjs` also passed the exact-sample selection and
 NED-to-ENU conversion check after the walkthrough was added.
+
+## Static hosting configuration (AT-076)
+
+`netlify.toml` configures a Netlify static build with Node 24.19.0,
+`npm run build`, `dist/public` as the publish directory, and a temporary root
+redirect to `/web/`. Netlify installs dependencies for a linked repository;
+for a reproducible local build use Node 24.19.0 and run:
+
+```sh
+npm ci
+npm run build
+node --test tests/web/*.test.mjs
+python3 -m http.server 8000 --directory dist/public
+```
+
+Open `http://localhost:8000/web/` or `/web/demo.html`; Python's server does not
+apply the Netlify redirect. To deploy, link the repository to a Netlify site
+and use the checked-in build settings; no site has been published as part of
+this work. Netlify documents its [build command and publish directory](https://docs.netlify.com/build/configure-builds/overview/) and [file-based configuration](https://docs.netlify.com/build/configure-builds/file-based-configuration/).
+Only the generated publish directory is deployed. The configuration declares
+no functions, proxy or control endpoint; the current application fetches local
+fixture and scene paths. Site-level settings or additional host configuration
+could change that boundary and should be reviewed before publishing.
+
+On 2027-01-01 UTC, with Node v24.19.0 and npm 11.17.0, `npm ci --cache
+/tmp/aerotrace-at076-npm`, `npm run build`, and `node --test
+tests/web/*.test.mjs` succeeded (6 tests). The HTTP test served the generated
+artifact under a URL prefix and fetched its listed assets, without starting
+PX4. Two successive builds had identical SHA-256 inventories for all 28 files.
+This verifies repeatability in the same environment, not across platforms.
+The local HTTP server does not emulate Netlify redirects or build settings;
+Netlify deployment and actual browser rendering, interactions, and runtime
+network inspection have not been verified. The output remains synthetic and
+does not satisfy the recorded-replay release gate. Next, validate the deployed
+site and browser network activity, and integrate a recorded replay.
