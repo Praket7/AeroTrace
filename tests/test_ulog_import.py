@@ -10,6 +10,8 @@ from pathlib import Path
 
 from aerotrace.ulog_import import (RESET_COUNTERS, RESET_DELTAS, ULogImportError,
                                    _attitude_values, _dropout_inventory, _reset_values,
+                                   _clock_inventory, _clock_stream,
+                                   _require_explicit_clock_mapping,
                                    _state_transition_events,
                                    _validate_ulog_packet_stream, import_ulog,
                                    privacy_safe_export)
@@ -146,8 +148,34 @@ class DropoutInventoryTests(unittest.TestCase):
         self.assertEqual(result['missing_data']['recorded_dropout_count'], 1)
         self.assertEqual(result['missing_data']['recorded_dropout_duration_ms'], 3)
         self.assertEqual(result['missing_data']['unavailable_component_counts'], {'0': {'x': 1, 'y': 1}})
+        self.assertEqual(result['clock_inventory']['domains'][0]['clock'], 'px4_boot_us_unaligned')
+        stream = result['clock_inventory']['domains'][0]['streams'][0]
+        self.assertEqual(stream['range'], {'min': 10, 'max': 20})
+        self.assertEqual(stream['monotonicity'], 'strictly_increasing')
         self.assertEqual(len(result['instances'][0]['samples']), 2)
         self.assertEqual(result['instances'][0]['samples'][1]['position_ned_m'], [None, None, 6.0])
+
+
+class ClockInventoryTests(unittest.TestCase):
+    def test_reports_range_and_monotonicity_without_reordering(self):
+        stream = _clock_stream('position', 'px4_boot_us_unaligned', 'us', [100, 100, 90])
+        self.assertEqual(stream['range'], {'min': 90, 'max': 100})
+        self.assertEqual(stream['monotonicity'], 'non_monotonic')
+        self.assertEqual(stream['duplicate_indices'], [1])
+        self.assertEqual(stream['decrease_indices'], [2])
+        self.assertEqual(stream['count'], 3)
+
+    def test_mixed_domains_remain_separate_and_conversion_requires_mapping(self):
+        inventory = _clock_inventory([
+            _clock_stream('ulog', 'px4_boot_us_unaligned', 'us', [100, 200]),
+            _clock_stream('sim', 'simulation_time_unaligned', 'us', [0, 100]),
+        ])
+        self.assertEqual([domain['clock'] for domain in inventory['domains']],
+                         ['px4_boot_us_unaligned', 'simulation_time_unaligned'])
+        with self.assertRaisesRegex(ULogImportError, 'explicit mapping'):
+            _require_explicit_clock_mapping('px4_boot_us_unaligned', 'simulation_time_unaligned')
+        _require_explicit_clock_mapping('px4_boot_us_unaligned', 'simulation_time_unaligned',
+                                        {'offset_us': -100})
 
 
 class VehicleStatusTransitionTests(unittest.TestCase):

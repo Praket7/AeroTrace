@@ -188,6 +188,64 @@ def _dropout_inventory(dropouts):
     return records
 
 
+def _clock_stream(path, clock, unit, timestamps):
+    """Summarize one timestamp stream without sorting or converting it."""
+    values = [int(value) for value in timestamps]
+    decreases = [index for index in range(1, len(values)) if values[index] < values[index - 1]]
+    duplicates = [index for index in range(1, len(values)) if values[index] == values[index - 1]]
+    monotonicity = ('insufficient_samples' if len(values) < 2 else
+                    'non_monotonic' if decreases else
+                    'non_decreasing_with_duplicates' if duplicates else 'strictly_increasing')
+    return {
+        'path': path, 'clock': clock, 'unit': unit, 'count': len(values),
+        'range': {'min': min(values), 'max': max(values)} if values else None,
+        'monotonicity': monotonicity,
+        'decrease_indices': decreases, 'duplicate_indices': duplicates,
+    }
+
+
+def _clock_inventory(streams):
+    """Group summaries by clock label, never assuming equal-looking units align."""
+    domains = {}
+    for stream in streams:
+        domain = domains.setdefault(stream['clock'], {'clock': stream['clock'], 'unit': stream['unit'], 'streams': []})
+        if domain['unit'] != stream['unit']:
+            raise ULogImportError('clock domain has inconsistent timestamp units')
+        domain['streams'].append(stream)
+    return {'alignment': 'unmapped_domains_are_not_comparable', 'domains': list(domains.values())}
+
+
+def _require_explicit_clock_mapping(source_clock, target_clock, mapping=None):
+    """Reject clock conversion unless a caller supplies a declared mapping."""
+    if source_clock != target_clock and (not isinstance(mapping, dict) or not mapping):
+        raise ULogImportError('clock conversion requires an explicit mapping')
+
+
+def _import_clock_inventory(result):
+    streams = []
+    def add(path, values, clock='px4_boot_us_unaligned'):
+        streams.append(_clock_stream(path, clock, 'us', values))
+    for group, records in (('instances', result['instances']),
+                           ('attitude_instances', result['attitude_instances']),
+                           ('command_channels', result['command_channels'])):
+        for record in records:
+            prefix = '%s[%s]' % (group, record['instance']) if 'instance' in record else group
+            samples = record.get('samples', [])
+            add(prefix + '.samples[].timestamp_us', [sample['timestamp_us'] for sample in samples])
+            if group != 'instances':
+                sample_times = [sample['timestamp_sample_us'] for sample in samples if 'timestamp_sample_us' in sample]
+                if sample_times:
+                    add(prefix + '.samples[].timestamp_sample_us', sample_times)
+    if result['flight_events']:
+        add('flight_events[].timestamp_us', [event['timestamp_us'] for event in result['flight_events']])
+        state_times = [event['state_entered_timestamp_us'] for event in result['flight_events'] if 'state_entered_timestamp_us' in event]
+        if state_times:
+            add('flight_events[].state_entered_timestamp_us', state_times)
+    if result['dropouts']:
+        add('dropouts[].timestamp_us', [dropout['timestamp_us'] for dropout in result['dropouts']])
+    return _clock_inventory(streams)
+
+
 def _validate_ulog_packet_stream(stream):
     """Reject unsupported headers and physically truncated packets."""
     header = stream.read(16)
@@ -353,6 +411,7 @@ def import_ulog(path):
             if 'timestamp' not in data:
                 continue
             result['flight_events'].extend(_state_transition_events(data, dataset.multi_id))
+        result['clock_inventory'] = _import_clock_inventory(result)
         return result
     except ULogImportError:
         raise
