@@ -1,5 +1,35 @@
 # First-release readiness (AT-100)
 
+## Reproducible release candidate (AT-196, partial; 2027-01-01)
+
+Built the static synthetic workstation from a fresh npm install using the
+declared Node `24.19.0` and npm `11.17.0` toolchain. Direct dependencies are
+`three@0.180.0` and `playwright@1.58.2`; `package-lock.json` pins the complete
+tree. `npm ci` is the lockfile-based clean install intended for automated and
+deployment environments ([npm documentation](https://docs.npmjs.com/cli/v11/commands/npm-ci/)).
+
+Commands and results:
+
+- `npm ci --ignore-scripts --no-audit --no-fund --cache /tmp/aerotrace-at196-npm` — installed 4 packages successfully.
+- `node --test tests/web/build-manifest.test.mjs` — 1 passed, 0 failed.
+- `npm run build` — passed; asset provenance reported 0 issues.
+- Rebuilt with `npm run build` and compared every file under `dist/public` — identical; 55 files total, 54 inventoried payload files.
+- Verified each manifest SHA-256 against its payload — all matched.
+
+Candidate `0.1.0` toolchain: Node `v24.19.0`, npm `11.17.0`. The artifact
+manifest is `dist/public/build-manifest.json`, SHA-256
+`13de7f1659757f8642acadeea106a282e296a7fb104aa7cb26c17844a86e5198`.
+The manifest records sorted payload paths, byte lengths and SHA-256 hashes;
+hashes identify bytes and do not authenticate provenance or the build host.
+
+This is a reproducible static build, not a completed first release. P0-01
+through P0-10 in PRD section 35 have not been demonstrated as a set: the
+workstation uses synthetic fixture playback, and this run did not validate a
+PX4/Gazebo launch, sensor/policy input, recorded time-aligned replay, controlled
+perturbation, public recorded demo, browser rendering, or hosted deployment.
+Those acceptance gates remain open. The produced candidate is available in the
+local ignored `dist/public` directory and is not committed as an artifact.
+
 ## Marker regression corpus (AT-189, partial; 2027-01-01)
 
 Added seven deterministic, hand-authored pixel cases to `tests/test_marker_detector.py::regression_corpus`: complete and partial markers, empty frame, padded/translated RGB, mono8, image-edge clipping and a saturated-color decoy. The cases assert expected detections or misses, including the clipped-marker limitation. They are original synthetic bytes with no external asset source or private data. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_marker_detector` passed 5 tests (the corpus test iterates all seven cases). This is a compact software regression set, not representative camera evidence or statistical calibration; no Gazebo, recorded or physical imagery was evaluated.
