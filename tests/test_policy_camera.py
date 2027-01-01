@@ -55,7 +55,7 @@ class PolicyCameraTest(unittest.TestCase):
                     'update_rate_hz': 10, 'dependencies': [], 'privileged_simulator_state': False}
         response = {'version': 1, 'velocity_ned_m_s': {'x': 0, 'y': 0, 'z': 0}, 'diagnostics': {}}
         self.assertEqual(invoke(lambda request: response, manifest, result.request, {'x': 1, 'y': 1, 'z': 1}), response)
-        self.assertEqual(result.lineage['capture_id'], 'native-frame-7')
+        self.assertEqual(result.lineage['capture_id'], captured.frame_id)
         self.assertEqual(result.lineage['calibration_sha256'], imported['source_sha256'])
         self.assertEqual(result.calibration['intrinsics']['fx_px'], 320)
 

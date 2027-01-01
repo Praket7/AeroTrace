@@ -88,14 +88,16 @@ class MavlinkTelemetryReceiver:
         if timeout is not None and (type(timeout) not in (int, float) or timeout < 0):
             raise ValueError('timeout must be a nonnegative number or None')
         deadline = None if timeout is None else time.monotonic() + timeout
+        first_poll = True
         while True:
             wait = 0.25 if deadline is None else max(0.0, min(0.25, deadline - time.monotonic()))
-            if deadline is not None and wait <= 0:
+            if deadline is not None and wait <= 0 and not first_poll:
                 return None
             self._socket.settimeout(wait)
+            first_poll = False
             try:
                 packet, address = self._socket.recvfrom(self.MAX_DATAGRAM_BYTES + 1)
-            except socket.timeout:
+            except (socket.timeout, BlockingIOError):
                 if deadline is not None and time.monotonic() >= deadline:
                     return None
                 continue

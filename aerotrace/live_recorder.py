@@ -43,6 +43,7 @@ class LiveRecorder:
         digest = hashlib.sha256(data).hexdigest()
         return self.submit('camera', {'data': data, 'record': {
             'topic': frame.topic, 'frame_id': frame.frame_id,
+            'coordinate_frame_id': getattr(frame, 'coordinate_frame_id', None),
             'source_time_ns': frame.source_time_ns, 'source_clock': frame.source_clock,
             'arrival_utc': frame.arrival_utc, 'provenance': frame.provenance,
             'width_px': frame.width_px, 'height_px': frame.height_px,

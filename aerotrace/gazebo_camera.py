@@ -27,6 +27,7 @@ class CameraFrame:
     arrival_utc: str
     provenance: str
     frame_id: str | None = None
+    coordinate_frame_id: str | None = None
 
 @dataclass(frozen=True)
 class CameraResult:
@@ -81,8 +82,10 @@ def parse_image(message, *, topic, arrival_utc, provenance):
                   if isinstance(item, dict) and item.get('key') == 'frame_id']
         if len(values) == 1 and isinstance(values[0], str) and values[0].strip():
             frame_id = values[0]
-    return CameraFrame(topic, width, height, step, encoding, raw, sec * 1_000_000_000 + nsec,
-                       'gazebo_header_unverified', arrival_utc, provenance, frame_id)
+    stamp_ns = sec * 1_000_000_000 + nsec
+    return CameraFrame(topic, width, height, step, encoding, raw, stamp_ns,
+                       'gazebo_header_unverified', arrival_utc, provenance,
+                       f'{topic}@{stamp_ns}', frame_id)
 
 
 def read_once(topic, timeout_s=5):
@@ -183,6 +186,7 @@ class CameraStream:
                     continue
                 with self._lock:
                     self._received += 1
+                    frame = CameraFrame(**{**vars(frame), 'frame_id': f'{self.topic}@sample-{self._received}'})
                     try:
                         self._queue.put_nowait(frame)
                         self._enqueued += 1

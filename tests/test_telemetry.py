@@ -1,6 +1,7 @@
 import json
 import math
 import socket
+import time
 from pathlib import Path
 import unittest
 
@@ -74,6 +75,17 @@ class MavlinkReceiverTests(unittest.TestCase):
         self.assertEqual(result.sample.provenance, 'mavlink_transport')
         self.assertTrue(result.sample.arrival_utc.endswith('Z'))
         self.assertEqual(self.receiver.stats.mapped_messages, 1)
+
+    def test_zero_timeout_polls_available_loopback_datagram(self):
+        self.send_local(8)
+        result = self.receiver.recv(timeout=0)
+        self.assertEqual(result.status, 'available')
+        self.assertEqual(result.sample.position_m, (1.0, 2.0, -3.0))
+
+    def test_zero_timeout_returns_immediately_when_socket_empty(self):
+        started = time.monotonic()
+        self.assertIsNone(self.receiver.recv(timeout=0))
+        self.assertLess(time.monotonic() - started, .05)
 
     def test_sequence_gap_duplicate_out_of_order_and_wrap(self):
         self.send_local(254)

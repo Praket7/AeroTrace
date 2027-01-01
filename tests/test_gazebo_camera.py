@@ -21,12 +21,14 @@ class CameraAdapterTest(unittest.TestCase):
         self.assertEqual((frame.encoding, frame.data, frame.source_time_ns), ('rgb8', bytes(range(6)), 12000000345))
         self.assertEqual(frame.provenance, 'synthetic_fixture')
         self.assertEqual(frame.source_clock, 'gazebo_header_unverified')
-        self.assertIsNone(frame.frame_id)
+        self.assertEqual(frame.frame_id, '/fixture/camera/image@12000000345')
+        self.assertIsNone(frame.coordinate_frame_id)
 
     def test_preserves_header_frame_id(self):
         message = copy.deepcopy(FIXTURE['message'])
         message['header']['data'] = [{'key': 'frame_id', 'value': 'camera_frame_42'}]
-        self.assertEqual(parse(message).frame_id, 'camera_frame_42')
+        self.assertEqual(parse(message).coordinate_frame_id, 'camera_frame_42')
+        self.assertEqual(parse(message).frame_id, '/fixture/camera/image@12000000345')
 
     def test_invalid_images(self):
         for key, value in [('width', True), ('height', 0), ('step', 5), ('data', '!!!'),
@@ -73,6 +75,8 @@ class CameraAdapterTest(unittest.TestCase):
         self.assertEqual(stats.status, 'disconnected')
         frames = [stream.receive(), stream.receive()]
         self.assertEqual([f.source_time_ns for f in frames], [12000000345] * 2)
+        self.assertEqual(len({f.frame_id for f in frames}), 2)
+        self.assertTrue(all(f.coordinate_frame_id is None for f in frames))
         self.assertIsNone(stream.receive(timeout=0))
         stream.close()
         self.assertEqual(stream.stats().status, 'stopped')

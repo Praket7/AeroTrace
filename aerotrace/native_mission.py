@@ -197,14 +197,18 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         launcher = launcher_factory()
         deadline = monotonic() + 30.0
         latest_frame = latest_sample = None
+        latest_frame_seen = latest_sample_seen = None
         while monotonic() < deadline:
             owner.assert_owned_and_running()
-            latest_frame = camera.receive(timeout=0)
+            frame = camera.receive(timeout=0)
             received = telemetry.recv(timeout=0)
-            if latest_frame is not None:
-                recorder.record_camera(latest_frame)
+            if frame is not None:
+                latest_frame = frame
+                latest_frame_seen = monotonic()
+                recorder.record_camera(frame)
             if received is not None and received.sample is not None:
                 latest_sample = received.sample
+                latest_sample_seen = monotonic()
                 recorder.record_telemetry(latest_sample)
             if latest_frame is not None and latest_sample is not None:
                 break
@@ -226,15 +230,28 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
             'evidence': 'PX4 system 1 component 1 accepted COMMAND_ACK'})
 
         def command(phase, velocity, sample):
-            nonlocal latest_frame
-            frame = camera.receive(timeout=0)
-            received = telemetry.recv(timeout=0)
-            if frame is not None:
-                recorder.record_camera(frame)
-            if received is not None and received.sample is not None:
-                sample = received.sample
-                recorder.record_telemetry(sample)
-            if frame is None or received is None or received.sample is None:
+            nonlocal latest_frame, latest_frame_seen, latest_sample_seen
+            wait_deadline = monotonic() + min(0.25, stale_after_s)
+            frame = None
+            while monotonic() < wait_deadline:
+                owner.assert_owned_and_running()
+                frame = camera.receive(timeout=0)
+                received = telemetry.recv(timeout=0)
+                now = monotonic()
+                if frame is not None:
+                    recorder.record_camera(frame)
+                    latest_frame_seen = now
+                if received is not None and received.sample is not None:
+                    sample = received.sample
+                    recorder.record_telemetry(sample)
+                    latest_sample_seen = now
+                if (frame is not None and latest_sample_seen is not None and
+                        now - latest_sample_seen <= stale_after_s):
+                    break
+                sleep(0.005)
+            if frame is None or latest_frame_seen is None or latest_sample_seen is None:
+                raise TimeoutError('camera or telemetry stream became stale; stopping setpoints')
+            if monotonic() - latest_frame_seen > stale_after_s or monotonic() - latest_sample_seen > stale_after_s:
                 raise TimeoutError('camera or telemetry stream became stale; stopping setpoints')
             if frame.source_clock != calibration.source_clock:
                 raise ValueError('camera source clock changed during mission')
@@ -335,6 +352,14 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                 (run_path / 'native-mission-evidence.json').write_text(
                     json.dumps(evidence, indent=2, sort_keys=True) + '\n', encoding='utf-8')
                 verify_run_manifest(run_path / 'manifest.json')
+                events_path = run_path / 'events.jsonl'
+                if events_path.is_file():
+                    recorded_frames = {row['frame_id'] for row in
+                        (json.loads(line) for line in events_path.read_text(encoding='utf-8').splitlines())
+                        if row.get('kind') == 'camera' and isinstance(row.get('frame_id'), str)}
+                    unrecorded = {row['input_frame_id'] for row in evidence['decisions']}
+                    if not unrecorded.issubset(recorded_frames):
+                        raise ValueError('mission action references a frame absent from camera recording')
                 evidence['manifest_verified'] = True
             except Exception as exc:
                 cleanup_errors.append(f'recorder/manifest: {type(exc).__name__}: {exc}')

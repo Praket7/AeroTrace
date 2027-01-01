@@ -16,7 +16,8 @@ class GazeboPoseVectorTests(unittest.TestCase):
                             arrival_utc="2027-01-01T17:24:06Z", provenance="synthetic_fixture")
         self.assertEqual((frame.width_px, frame.height_px, frame.source_time_ns),
                          (2, 1, 7_268_000_000))
-        self.assertEqual(frame.frame_id, "x500_mono_cam_0::camera_link::imager")
+        self.assertEqual(frame.coordinate_frame_id, "x500_mono_cam_0::camera_link::imager")
+        self.assertEqual(frame.frame_id, "/world/default/model/x500_mono_cam_0/link/camera_link/sensor/imager/image@7268000000")
         raw = FIXTURE["observed_mavlink_local_position_ned"]
         mapped = map_local_position(raw, source_system=1, source_component=1,
                                     arrival_utc="2027-01-01T17:24:06Z", provenance="synthetic_fixture")
