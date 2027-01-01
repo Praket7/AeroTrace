@@ -1,14 +1,17 @@
 # Independent ULog importer oracle
 
 `tests.test_ulog_oracle` is an opt-in integration check for the supported
-`vehicle_local_position`, `vehicle_attitude`, and `vehicle_status` subsets.
+`vehicle_local_position`, `vehicle_attitude`, and `vehicle_status` subsets,
+plus separately imported setpoint and actuator topics.
 Install `pyulog==1.2.3` in the active Python environment and provide an explicit
 local log path in `AEROTRACE_ULOG_ORACLE_PATH`. It does not search relative to
 the checkout. The test verifies the manifest-pinned byte count and SHA-256,
 then compares instance IDs, every timestamp and sample count with a direct
-`pyulog.ULog` decode. At the first, middle and last sample of each instance it
-also compares position and velocity components, applying the topic validity
-flags. A compact JSON provenance line is printed on success.
+`pyulog.ULog` decode. At the first, middle and last estimate sample it also
+compares position and velocity components, applying the topic validity flags.
+For command topics it compares every decoded field at every record timestamp,
+including `timestamp_sample` where present. A compact JSON provenance line is
+printed on success.
 
 Run it from the repository root:
 
@@ -33,6 +36,12 @@ Arming and navigation enum labels are scoped to the versioned [PX4-Autopilot
 v1.14.0 `VehicleStatus.msg`](https://github.com/PX4/PX4-Autopilot/blob/v1.14.0/msg/VehicleStatus.msg);
 numeric values remain preserved because the ULog does not establish the
 firmware definition version.
+Setpoint semantics are referenced to the official [VehicleAttitudeSetpoint](https://docs.px4.io/main/en/msg_docs/VehicleAttitudeSetpoint)
+and [VehicleRatesSetpoint](https://docs.px4.io/main/en/msg_docs/VehicleRatesSetpoint)
+message definitions; actuator output values follow [ActuatorOutputs](https://docs.px4.io/main/en/msg_docs/ActuatorOutputs),
+whose natural units depend on vehicle configuration. Fields outside the
+importer's explicit unit map remain preserved and are reported as unsupported
+instead of receiving guessed units.
 
 ## Evidence captured 2027-01-01
 

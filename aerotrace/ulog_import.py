@@ -8,6 +8,78 @@ RESET_COUNTERS = ('xy_reset_counter', 'z_reset_counter', 'vxy_reset_counter',
                   'vz_reset_counter', 'heading_reset_counter')
 ATTITUDE_COMPONENTS = tuple('q[%d]' % i for i in range(4))
 ATTITUDE_RESET_COMPONENTS = tuple('delta_q_reset[%d]' % i for i in range(4))
+COMMAND_TOPICS = ('vehicle_attitude_setpoint', 'vehicle_rates_setpoint',
+                  'actuator_controls_0', 'actuator_outputs')
+
+
+def _command_value(value):
+    """Convert pyulog/numpy values to JSON-safe scalars and lists."""
+    if hasattr(value, 'tolist'):
+        value = value.tolist()
+    if isinstance(value, (list, tuple)):
+        return [_command_value(item) for item in value]
+    if hasattr(value, 'item'):
+        value = value.item()
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, (int, float, bool, str)) or value is None:
+        return value
+    raise ULogImportError('unsupported decoded command field value type')
+
+
+def _command_field_unit(topic, field):
+    """Return documented interpretation for a small, explicit field subset."""
+    if topic == 'vehicle_attitude_setpoint':
+        if field in ('roll_body', 'pitch_body', 'yaw_body'):
+            return 'rad_ned'
+        if field == 'yaw_sp_move_rate':
+            return 'rad/s'
+        if field.startswith('q_d['):
+            return 'unitless_quaternion_ned_from_frd_component'
+        if field.startswith('thrust_body['):
+            return 'normalized_-1_to_1_body_frd'
+    elif topic == 'vehicle_rates_setpoint':
+        if field in ('roll', 'pitch', 'yaw'):
+            return 'rad/s_body_frd'
+        if field.startswith('thrust_body['):
+            return 'normalized_-1_to_1_body_frd'
+    elif topic == 'actuator_outputs':
+        if field.startswith('output['):
+            return 'vehicle_configured_natural_output_units'
+        if field == 'noutputs':
+            return 'count'
+    return None
+
+
+def _command_inventory(datasets):
+    """Preserve raw command-channel records, distinct from estimator topics."""
+    records = []
+    for dataset in datasets:
+        topic, data = dataset.name, dataset.data
+        if 'timestamp' not in data:
+            records.append({'topic': topic, 'instance': int(dataset.multi_id),
+                            'missing_fields': ['timestamp'], 'unsupported_fields': [], 'samples': []})
+            continue
+        count = len(data['timestamp'])
+        if any(len(values) != count for values in data.values()):
+            raise ULogImportError('inconsistent command-channel field lengths')
+        fields = [field for field in data if field not in ('timestamp', 'timestamp_sample')]
+        has_sample_time = 'timestamp_sample' in data
+        record = {'topic': topic, 'instance': int(dataset.multi_id),
+                  'fields': fields,
+                  'field_units': {field: _command_field_unit(topic, field) for field in fields
+                                  if _command_field_unit(topic, field) is not None},
+                  'unsupported_fields': [field for field in fields
+                                         if _command_field_unit(topic, field) is None],
+                  'samples': []}
+        for index in range(count):
+            sample = {'timestamp_us': int(data['timestamp'][index]),
+                      'fields': {field: _command_value(data[field][index]) for field in fields}}
+            if has_sample_time:
+                sample['timestamp_sample_us'] = int(data['timestamp_sample'][index])
+            record['samples'].append(sample)
+        records.append(record)
+    return records
 
 # Enum labels are taken from PX4-Autopilot v1.14.0 msg/VehicleStatus.msg.
 # Always preserve the numeric source code because logs may come from another
@@ -145,17 +217,19 @@ def import_ulog(path):
         # pyulog tolerates truncated final packets, so reject those explicitly.
         with open(path, 'rb') as stream:
             _validate_ulog_packet_stream(stream)
-        log = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude', 'vehicle_status'])
+        log = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude', 'vehicle_status'] + list(COMMAND_TOPICS))
         if log.file_corruption:
             raise ULogImportError('decoder reported file corruption')
         datasets = [d for d in log.data_list if d.name == 'vehicle_local_position']
         attitude_datasets = [d for d in log.data_list if d.name == 'vehicle_attitude']
         status_datasets = [d for d in log.data_list if d.name == 'vehicle_status']
+        command_datasets = [d for d in log.data_list if d.name in COMMAND_TOPICS]
         dropouts = _dropout_inventory(log.dropouts)
         result = {'source': 'recorded_ulog', 'clock': 'px4_boot_us_unaligned',
                   'frame': 'px4_local_ned', 'units': {'timestamp': 'us', 'position': 'm', 'velocity': 'm/s'},
                   'event_enum_definition': PX4_VEHICLE_STATUS_DEFINITION,
-                  'instances': [], 'attitude_instances': [], 'flight_events': [], 'warnings': [],
+                  'instances': [], 'attitude_instances': [], 'command_channels': [],
+                  'flight_events': [], 'warnings': [],
                   'dropouts': dropouts,
                   'missing_data': {'recorded_dropout_count': len(dropouts),
                                    'recorded_dropout_duration_ms': sum(d['duration_ms'] for d in dropouts),
@@ -166,6 +240,11 @@ def import_ulog(path):
             result['warnings'].append('vehicle_attitude topic missing or empty')
         if not status_datasets:
             result['warnings'].append('vehicle_status topic missing or empty')
+        present_command_topics = {dataset.name for dataset in command_datasets}
+        result['command_channels'] = _command_inventory(command_datasets)
+        for topic in COMMAND_TOPICS:
+            if topic not in present_command_topics:
+                result['warnings'].append('%s topic missing or empty' % topic)
         for dataset in datasets:
             data = dataset.data
             required = ('timestamp', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'xy_valid', 'z_valid', 'v_xy_valid', 'v_z_valid')

@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 from aerotrace.ulog_import import (ARMING_STATE_NAMES, NAVIGATION_STATE_NAMES,
-                                   import_ulog)
+                                   _command_value, import_ulog)
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -33,7 +33,9 @@ class PinnedLogOracleTests(unittest.TestCase):
         self.assertEqual(len(raw), MANIFEST['bytes'])
         self.assertEqual(digest, MANIFEST['sha256'])
 
-        direct = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude', 'vehicle_status'])
+        direct = ULog(str(path), message_name_filter_list=['vehicle_local_position', 'vehicle_attitude', 'vehicle_status',
+                                                            'vehicle_attitude_setpoint', 'vehicle_rates_setpoint',
+                                                            'actuator_controls_0', 'actuator_outputs'])
         self.assertFalse(direct.file_corruption)
         source_sets = [d for d in direct.data_list if d.name == 'vehicle_local_position']
         imported = import_ulog(path)
@@ -66,6 +68,26 @@ class PinnedLogOracleTests(unittest.TestCase):
         self.assertEqual(sorted({int(value) for value in status_sets[0].data['arming_state']}), [0])
         self.assertEqual(sorted({int(value) for value in status_sets[0].data['nav_state']}), [0])
         self.assertEqual(imported['flight_events'], [])
+        command_topics = {'vehicle_attitude_setpoint', 'vehicle_rates_setpoint',
+                          'actuator_controls_0', 'actuator_outputs'}
+        direct_commands = [d for d in direct.data_list if d.name in command_topics]
+        self.assertEqual(len(imported['command_channels']), len(direct_commands))
+        command_sample_total = 0
+        for source, actual in zip(direct_commands, imported['command_channels']):
+            self.assertEqual(actual['topic'], source.name)
+            self.assertEqual(actual['instance'], int(source.multi_id))
+            data = source.data
+            fields = [field for field in data if field not in ('timestamp', 'timestamp_sample')]
+            self.assertEqual(actual['fields'], fields)
+            self.assertEqual(len(actual['samples']), len(data['timestamp']))
+            command_sample_total += len(data['timestamp'])
+            for index, sample in enumerate(actual['samples']):
+                self.assertEqual(sample['timestamp_us'], int(data['timestamp'][index]))
+                if 'timestamp_sample' in data:
+                    self.assertEqual(sample['timestamp_sample_us'], int(data['timestamp_sample'][index]))
+                for field in fields:
+                    self.assertEqual(sample['fields'][field], _command_value(data[field][index]),
+                                     '%s[%s] sample %s' % (source.name, field, index))
         expected_dropouts = [
             {'timestamp_us': int(item.timestamp), 'duration_ms': int(item.duration)}
             for item in direct.dropouts
@@ -173,7 +195,12 @@ class PinnedLogOracleTests(unittest.TestCase):
             'vehicle_status_arming_codes': sorted({int(value) for source in status_sets
                                                     for value in source.data.get('arming_state', [])}),
             'vehicle_status_navigation_codes': sorted({int(value) for source in status_sets
-                                                        for value in source.data.get('nav_state', [])}),
+                                                    for value in source.data.get('nav_state', [])}),
+            'command_topic_instances': [{'topic': d.name, 'instance': int(d.multi_id),
+                                         'samples': len(d.data.get('timestamp', [])),
+                                         'fields': [field for field in d.data if field not in ('timestamp', 'timestamp_sample')]}
+                                        for d in direct_commands],
+            'command_samples': command_sample_total,
             'attitude_reset_fields_present': attitude_reset_fields,
             'attitude_selected_checks': attitude_selected,
             'reset_fields_present': sorted({

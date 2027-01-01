@@ -184,6 +184,40 @@ class VehicleStatusTransitionTests(unittest.TestCase):
         self.assertIn('vehicle_attitude topic missing or empty', result['warnings'])
 
 
+class CommandChannelTests(unittest.TestCase):
+    def test_imports_commands_separately_with_instances_times_and_unknown_fields(self):
+        attitude = {'timestamp': [100, 200], 'timestamp_sample': [90, 190],
+                    'roll_body': [0.1, 0.2], 'mystery': [7.0, 8.0]}
+        actuator = {'timestamp': [110], 'noutputs': [2],
+                    'output[0]': [1000.0], 'output[1]': [1500.0]}
+        fake_log = SimpleNamespace(file_corruption=False, dropouts=[], data_list=[
+            SimpleNamespace(name='vehicle_attitude_setpoint', multi_id=2, data=attitude),
+            SimpleNamespace(name='actuator_outputs', multi_id=1, data=actuator),
+        ])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'valid-header.ulg'
+            path.write_bytes(b'ULog\x01\x12\x35\x01' + bytes(8))
+            with patch.dict('sys.modules', {'pyulog': SimpleNamespace(ULog=lambda *a, **k: fake_log)}):
+                result = import_ulog(path)
+        channels = result['command_channels']
+        self.assertEqual([(c['topic'], c['instance']) for c in channels], [
+            ('vehicle_attitude_setpoint', 2), ('actuator_outputs', 1)])
+        self.assertEqual(channels[0]['samples'][0], {
+            'timestamp_us': 100, 'timestamp_sample_us': 90,
+            'fields': {'roll_body': 0.1, 'mystery': 7.0}})
+        self.assertEqual(channels[0]['unsupported_fields'], ['mystery'])
+        self.assertEqual(channels[1]['field_units']['output[0]'],
+                         'vehicle_configured_natural_output_units')
+        self.assertEqual(result['instances'], [])
+
+    def test_rejects_inconsistent_command_field_lengths(self):
+        dataset = SimpleNamespace(name='vehicle_rates_setpoint', multi_id=0,
+                                  data={'timestamp': [1, 2], 'roll': [0.1]})
+        from aerotrace.ulog_import import _command_inventory
+        with self.assertRaises(ULogImportError):
+            _command_inventory([dataset])
+
+
 class ULogPacketValidationTests(unittest.TestCase):
     def test_rejects_bad_header_and_truncated_packets_without_pyulog(self):
         good_header = b'ULog\x01\x12\x35\x01' + bytes(8)
