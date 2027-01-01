@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from scripts.experiment_report import paired_report
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / 'tests/fixtures/synthetic_run'
@@ -20,7 +21,7 @@ class ReportTests(unittest.TestCase):
                              'trajectory_error_m': 0.8, 'policy_latency_ms': 12.5, 'outcome': None}
         with tempfile.TemporaryDirectory() as tmp:
             source, output = Path(tmp) / 'paired.json', Path(tmp) / 'paired.html'
-            source.write_text(json.dumps({'schema_version': 1, 'pairs': [pair]}))
+            source.write_text(json.dumps({'schema_version': 2, 'comparison_mode': 'closed_loop_intervention', 'pairs': [pair]}))
             subprocess.run([sys.executable, str(SCRIPT), str(BUNDLE), str(output),
                             '--paired-json', str(source)], check=True)
             text = output.read_text()
@@ -31,6 +32,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn('href="#treat-1"', text)
         self.assertIn('id="base-1"', text)
         self.assertIn('Missing values are omitted, not imputed', text)
+        self.assertIn('does not establish causation', text)
         self.assertEqual(text.count('<circle '), 4)
 
     def test_paired_report_rejects_unsafe_evidence_without_output(self):
@@ -40,11 +42,35 @@ class ReportTests(unittest.TestCase):
                           'trajectory_error_m': 0, 'policy_latency_ms': 1, 'outcome': 'success'}
         with tempfile.TemporaryDirectory() as tmp:
             source, output = Path(tmp) / 'paired.json', Path(tmp) / 'report.html'
-            source.write_text(json.dumps({'schema_version': 1, 'pairs': [pair]}))
+            source.write_text(json.dumps({'schema_version': 2, 'comparison_mode': 'closed_loop_intervention', 'pairs': [pair]}))
             result = subprocess.run([sys.executable, str(SCRIPT), str(BUNDLE), str(output),
                                      '--paired-json', str(source)], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(output.exists())
+
+    def test_frozen_input_mode_rejects_mission_outcomes(self):
+        pair = {'pair_id': 'frozen-1'}
+        pair['baseline'] = {'run_id': 'base', 'evidence': '#base', 'trajectory_error_m': 0.2,
+                            'policy_latency_ms': None, 'outcome': 'success'}
+        pair['treatment'] = {'run_id': 'replay', 'evidence': '#replay', 'trajectory_error_m': 0.3,
+                             'policy_latency_ms': None, 'outcome': None}
+        with tempfile.TemporaryDirectory() as tmp:
+            source, output = Path(tmp) / 'paired.json', Path(tmp) / 'report.html'
+            source.write_text(json.dumps({'schema_version': 2, 'comparison_mode': 'frozen_input_replay', 'pairs': [pair]}))
+            result = subprocess.run([sys.executable, str(SCRIPT), str(BUNDLE), str(output),
+                                     '--paired-json', str(source)], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b'frozen-input replay cannot declare mission outcomes', result.stderr)
+            self.assertFalse(output.exists())
+
+    def test_frozen_input_mode_is_explicit_and_limited_to_output_differences(self):
+        pair = {'pair_id': 'frozen-1'}
+        for role, run in (('baseline', 'base'), ('treatment', 'replay')):
+            pair[role] = {'run_id': run, 'evidence': '#' + run, 'trajectory_error_m': None,
+                          'policy_latency_ms': None, 'outcome': None}
+        html = paired_report({'schema_version': 2, 'comparison_mode': 'frozen_input_replay', 'pairs': [pair]})
+        self.assertIn('Frozen-input replay', html)
+        self.assertIn('cannot establish mission intervention effects', html)
 
     def test_regeneration_and_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:

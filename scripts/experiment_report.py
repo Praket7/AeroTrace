@@ -16,8 +16,11 @@ from aerotrace.telemetry_stream import read_records
 
 def paired_report(data):
     """Render explicit paired measurements; values remain attributed to supplied evidence."""
-    if not isinstance(data, dict) or set(data) != {'schema_version', 'pairs'} or data['schema_version'] != 1:
-        raise ValueError('paired input must contain schema_version 1 and pairs')
+    if (not isinstance(data, dict) or set(data) != {'schema_version', 'comparison_mode', 'pairs'}
+            or data['schema_version'] != 2
+            or data['comparison_mode'] not in ('frozen_input_replay', 'closed_loop_intervention')):
+        raise ValueError('paired input must contain schema_version 2, a supported comparison_mode and pairs')
+    mode = data['comparison_mode']
     pairs = data['pairs']
     if not isinstance(pairs, list) or not pairs:
         raise ValueError('pairs must be a nonempty list')
@@ -44,6 +47,8 @@ def paired_report(data):
                     raise ValueError(f'{key} must be a nonnegative finite number or null')
             if arm['outcome'] not in ('success', 'failure', None):
                 raise ValueError('outcome must be success, failure or null')
+            if mode == 'frozen_input_replay' and arm['outcome'] is not None:
+                raise ValueError('frozen-input replay cannot declare mission outcomes')
 
     charts = []
     for key, label, unit in (('trajectory_error_m', 'Trajectory error', 'm'),
@@ -66,7 +71,12 @@ def paired_report(data):
                 marks.append(f'<a href="{esc(pair[role]["evidence"])}" aria-label="{esc(pair[role]["run_id"])} {esc(label)} {esc(value)}"><circle cx="{x:.2f}" cy="{y + dy}" r="5" fill="{color}"/><title>{esc(pair[role]["run_id"])}: {esc(value)} {esc(unit)}</title></circle></a>')
         charts.append(f'<section><h3>{label} ({unit})</h3><svg role="img" aria-label="{label} for paired runs" viewBox="0 0 {width} {height}" width="100%" height="{height}">{"".join(marks)}</svg><p>Blue: baseline; rust: treatment. Missing values are omitted, not imputed. Select a point to open its declared evidence.</p></section>')
     evidence = ''.join(f'<li id="{esc(arm["evidence"][1:])}">{esc(arm["run_id"])}: <a href="{esc(arm["evidence"])}">source evidence</a></li>' for pair in pairs for arm in (pair['baseline'], pair['treatment']) if arm['evidence'].startswith('#'))
-    return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Paired experiment report</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:76rem;margin:2rem auto;padding:0 1rem;color:#17212b}svg{overflow:visible}section{border-top:1px solid #bbb;padding:.5rem 0}</style><h1>Paired experiment report</h1><p>Measurements and evidence links are supplied by the input document; this report does not derive or independently validate them. Pairing is by pair_id. Missing values remain gaps.</p><p>Trajectory error is in metres; policy latency is in milliseconds. Outcome plots encode success as 1 and failure as 0.</p>' + ''.join(charts) + ('<h2>Evidence anchors</h2><ul>' + evidence + '</ul>' if evidence else '') + '</html>'
+    mode_label = ('Frozen-input replay: repeated policy evaluations use supplied inputs; this describes output differences only and cannot establish mission intervention effects.'
+                  if mode == 'frozen_input_replay' else
+                  'Closed-loop intervention: this label declares that arms are intended as interventions, but supplied measurements and pairings are not independently verified; this report does not establish causation.')
+    outcome_note = ('Outcome plots encode success as 1 and failure as 0.' if mode == 'closed_loop_intervention'
+                    else 'Mission outcomes are not part of frozen-input replay.')
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Paired experiment report</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:76rem;margin:2rem auto;padding:0 1rem;color:#17212b}svg{overflow:visible}section{border-top:1px solid #bbb;padding:.5rem 0}</style><h1>Paired experiment report</h1><p>Comparison mode: <strong>' + esc(mode) + '</strong>. ' + esc(mode_label) + '</p><p>Measurements and evidence links are supplied by the input document; this report does not derive or independently validate them. Pairing is by pair_id. Missing values remain gaps.</p><p>Trajectory error is in metres; policy latency is in milliseconds. ' + esc(outcome_note) + '</p>' + ''.join(charts) + ('<h2>Evidence anchors</h2><ul>' + evidence + '</ul>' if evidence else '') + '</html>'
 
 
 def report(directory, *, verified_bundle=None):
