@@ -1,0 +1,10 @@
+{
+  "mavpackettype": "LOCAL_POSITION_NED",
+  "time_boot_ms": 1200,
+  "x": 3.0,
+  "y": -2.0,
+  "z": -4.0,
+  "vx": 0.5,
+  "vy": 0.0,
+  "vz": -0.25
+}
