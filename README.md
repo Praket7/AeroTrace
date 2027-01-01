@@ -4,6 +4,8 @@ A visual drone simulation and flight-policy debugging workstation. The goal is t
 
 ## Status
 
+Version 1 recording contracts and synthetic coordinate-transform checks are available; see [schemas and evidence](docs/schemas.md). They do not establish live integration.
+
 P0-01 has a pinned compatibility profile and executable prerequisite/topic
 checks, but the live integration gate remains open. The profile targets PX4
 v1.16.0, Gazebo Harmonic and macOS 15 Sequoia on Apple Silicon. The current
