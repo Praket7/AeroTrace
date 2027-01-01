@@ -1,6 +1,6 @@
 # Texture scale and UV audit (AT-064)
 
-**Status: fixture only; scene acceptance remains open.** The courtyard is a solid-color box blockout, and the AT-063 study maps have not been attached to its surfaces. Consequently there are no actual scene UVs or texture repeat settings to validate. This audit tests a proposed mapping and makes the missing integration explicit; it does not establish physical material scale or renderer behavior.
+**Status: browser observer material maps integrated; renderer acceptance remains open.** The browser observer uses CC0 Poly Haven concrete and asphalt base-color, roughness and OpenGL normal maps on its ground, lane, roof and facade materials. Plane UV repeats are now calculated from authored plane dimensions and the 2.09 m reference repeat. Gazebo materials remain untextured, so browser integration does not close native sensor material acceptance.
 
 ## Proposed mapping and evidence
 
@@ -17,6 +17,14 @@ The concrete rectangle follows the manifest's broad courtyard bounds and overlap
 The grazing stills show fine, fairly uniform variation; no strong large motifs stand out at this image scale. They do show distant high-frequency sampling noise, particularly on the ground. Nearest-neighbor projection does not model mipmapping or anisotropic filtering, so it cannot predict renderer shimmer or certify the absence of repetition. The facade checker demonstrates the intended +X/+Z orientation in the fixture, but does not validate a mesh unwrap or tangent-space normal orientation. Base-color maps alone do not establish material response or shadow quality.
 
 ## Reproduction and next gate
+
+## Observer integration (AT-152, 2027-01-01)
+
+The observer's PlaneGeometry UVs advance +U along world +X and +V along world +Y; tests pin all three origin/axis corners and compute tile counts as plane extent in metres divided by the 2.09 m manifest reference repeat. Ground (36 × 30 m), service lane (4.5 × 30 m), and roof (15.25 × 7.5 m) use that mapping. Generated courtyard weathering is clamped to one full-plane overlay. The concrete/asphalt source sets are Poly Haven CC0 assets listed with URLs, processing notes, dimensions and SHA-256 hashes in [the material manifest](../scene/reference-materials/manifest.json); provenance identifies browser observer use and explicitly leaves Gazebo use false.
+
+The focused test checks map hashes and dimensions, observer provenance, calculated tiling, UV axis direction, invalid tile dimensions and the dimensions wired into the observer. The implementation follows Three.js `Texture.repeat` and `RepeatWrapping` semantics and its documented color management ([Texture](https://threejs.org/docs/#api/en/textures/Texture), [color management](https://threejs.org/manual/en/color-management.html)). This is a code and synthetic-coordinate check, not a rendered texture orientation review. Box UVs on the facade are not metric-unwrapped, and neither browser rendered appearance nor Gazebo sensor output has been reviewed. Next inspect near/mid rendered observer views under two light angles, then port/verify PBR maps in Gazebo and capture actual sensor frames.
+
+Evidence: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_texture_audit.py' -v` passed 3 tests; the projection fixture emitted divide-by-zero/overflow/invalid-value warnings while passing. `node --test tests/web/reference-materials.test.mjs` passed 2 tests. `git diff --check` passed. `npm run build` could not complete because `node_modules/three/build/three.core.js` is absent; no package was installed. No browser render, actual Gazebo sensor capture or physical comparison was performed.
 
 On 2027-01-01 07:57 UTC, `python3 -m unittest discover -s tests -p 'test_texture_audit.py' -v` passed two tests; `python3 scripts/build_material_swatches.py --check` and `python3 scripts/build_scene.py --check` passed. Regenerate images with `python3 scripts/texture_audit.py` (NumPy and Pillow required). The checker and projection code are original repository assets under its MIT license; study map provenance is in [material swatches](material-swatches.md).
 

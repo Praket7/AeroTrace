@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {metricPlaneRepeat} from './metric-texture.mjs';
 
 // Render-only visual study. Coordinates are metres in a right-handed, Z-up frame.
 export function buildReferenceCourtyard() {
@@ -38,13 +39,20 @@ export function buildReferenceCourtyard() {
     return new THREE.MeshStandardMaterial({color,map,normalMap,roughnessMap,roughness:1,
       normalScale:new THREE.Vector2(.8,.8)});
   }
-  const ground=surface('concrete_floor',9,8,0xe3e3df);
+  function metricPlaneSurface(name,widthM,heightM,tileWidthM,tileHeightM,color=0xffffff) {
+    const material=surface(name,1,1,color);
+    const repeat=metricPlaneRepeat(widthM,heightM,tileWidthM,tileHeightM);
+    for(const texture of [material.map,material.normalMap,material.roughnessMap]) texture.repeat.set(...repeat);
+    return material;
+  }
+  const ground=metricPlaneSurface('concrete_floor',36,30,2.09,2.09,0xe3e3df);
   ground.map=loader.load(new URL('../scene/reference-materials/courtyard_weathering.jpg',import.meta.url).href);
   ground.map.colorSpace=THREE.SRGBColorSpace;ground.map.anisotropy=8;
+  ground.map.wrapS=ground.map.wrapT=THREE.ClampToEdgeWrapping;ground.map.repeat.set(1,1);
   const wall=surface('concrete_floor',.75,1.5,0xf4f4f0);
-  const roof=surface('asphalt_01',6,4,0xe3e4e2);
+  const roof=metricPlaneSurface('asphalt_01',15.25,7.5,2.09,2.09,0xe3e4e2);
   ground.normalScale.set(.42,.42);wall.normalScale.set(.08,.08);roof.normalScale.set(.38,.38);
-  const lane=surface('asphalt_01',3,12,0xe5e5e2);
+  const lane=metricPlaneSurface('asphalt_01',4.5,30,2.09,2.09,0xe5e5e2);
   function mesh(geometry, material, x,y,z, parent=world) {
     const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);
     m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
