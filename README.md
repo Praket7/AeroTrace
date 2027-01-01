@@ -42,6 +42,7 @@ The [release provenance audit](docs/release-provenance-audit.md) records outstan
 ## Planned first release
 
 - One reproducible industrial courtyard scenario. Seeded, versioned prop variants can be generated separately; see [scenario preset instructions](docs/courtyard.md#seeded-scenario-preset-at-080).
+- A distinct, unrendered [service-yard blockout](docs/service-yard.md) with generated scene data and analytical clearance; visual review and policy generalization remain open.
 - A supported PX4/Gazebo software-in-the-loop integration.
 - A browser observer with synchronized policy camera and telemetry.
 - Recorded run replay and a controlled baseline versus input-delay comparison.

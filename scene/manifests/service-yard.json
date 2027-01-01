@@ -1,0 +1,357 @@
+{
+  "schema_version": 1,
+  "scene_id": "service-yard-v1",
+  "units": "m",
+  "frame": "right-handed: +X east, +Y north, +Z up",
+  "assets": [
+    {
+      "id": "original-box",
+      "source": "Original procedural geometry authored in this repository",
+      "source_url": null,
+      "author": "AeroTrace contributors",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "original_file_hash": null,
+      "modifications": "Box dimensions and colors specified per instance; no external files",
+      "outputs": [
+        "scene/worlds/service-yard.sdf",
+        "web/public/scenes/service-yard.json"
+      ]
+    }
+  ],
+  "origin_m": [
+    0,
+    0,
+    0
+  ],
+  "bounds_m": {
+    "min": [
+      -20,
+      -15,
+      -0.2
+    ],
+    "max": [
+      20,
+      15,
+      5
+    ]
+  },
+  "clearance_fixture": {
+    "min_m": [
+      -2,
+      -4,
+      2.8
+    ],
+    "max_m": [
+      2,
+      4,
+      4.5
+    ],
+    "description": "Authoring-only box; not a vehicle or approved flight envelope."
+  },
+  "lighting": {
+    "preset": "daylight-v1",
+    "direction_world_enu": [
+      -0.5,
+      0.3,
+      -1.0
+    ],
+    "gazebo": {
+      "ambient_rgba": [
+        0.45,
+        0.45,
+        0.45,
+        1
+      ],
+      "background_rgba": [
+        0.65,
+        0.72,
+        0.78,
+        1
+      ],
+      "sun_diffuse_rgba": [
+        0.8,
+        0.8,
+        0.8,
+        1
+      ],
+      "sun_pose_m_rpy": [
+        0,
+        0,
+        20,
+        0,
+        0,
+        0
+      ],
+      "cast_shadows": true,
+      "exposure": "renderer default; not measured"
+    },
+    "observer": {
+      "sun_intensity": 2,
+      "ambient_intensity": 2,
+      "exposure": 1,
+      "tone_mapping": "none"
+    }
+  },
+  "objects": [
+    {
+      "id": "ground",
+      "asset": "original-box",
+      "center_m": [
+        0,
+        0,
+        -0.1
+      ],
+      "size_m": [
+        40,
+        30,
+        0.2
+      ],
+      "color": [
+        0.32,
+        0.33,
+        0.32,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
+    },
+    {
+      "id": "warehouse_west",
+      "asset": "original-box",
+      "center_m": [
+        -13,
+        0,
+        2
+      ],
+      "size_m": [
+        6,
+        20,
+        4
+      ],
+      "color": [
+        0.49,
+        0.53,
+        0.54,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
+    },
+    {
+      "id": "warehouse_east",
+      "asset": "original-box",
+      "center_m": [
+        13,
+        4,
+        2
+      ],
+      "size_m": [
+        6,
+        12,
+        4
+      ],
+      "color": [
+        0.55,
+        0.48,
+        0.39,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
+    },
+    {
+      "id": "north_barrier",
+      "asset": "original-box",
+      "center_m": [
+        0,
+        13,
+        1
+      ],
+      "size_m": [
+        20,
+        0.4,
+        2
+      ],
+      "color": [
+        0.5,
+        0.5,
+        0.47,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
+    },
+    {
+      "id": "container_south",
+      "asset": "original-box",
+      "center_m": [
+        -7,
+        -9,
+        1.25
+      ],
+      "size_m": [
+        5,
+        2.5,
+        2.5
+      ],
+      "color": [
+        0.23,
+        0.34,
+        0.38,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
+    },
+    {
+      "id": "container_north",
+      "asset": "original-box",
+      "center_m": [
+        7,
+        8,
+        1.25
+      ],
+      "size_m": [
+        3,
+        2.5,
+        2.5
+      ],
+      "color": [
+        0.39,
+        0.29,
+        0.23,
+        1
+      ],
+      "collision": true,
+      "visual_ref": "original-box",
+      "collision_ref": "original-box",
+      "collision_role": "obstacle"
+    },
+    {
+      "id": "pad",
+      "asset": "original-box",
+      "center_m": [
+        0,
+        0,
+        0.01
+      ],
+      "size_m": [
+        2.5,
+        2.5,
+        0.02
+      ],
+      "color": [
+        0.13,
+        0.14,
+        0.13,
+        1
+      ],
+      "collision": false,
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "pad_mark",
+      "asset": "original-box",
+      "center_m": [
+        0,
+        0.7,
+        0.022
+      ],
+      "size_m": [
+        0.2,
+        0.5,
+        0.004
+      ],
+      "color": [
+        0.9,
+        0.9,
+        0.8,
+        1
+      ],
+      "collision": false,
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "eye_m": [
+        18,
+        -20,
+        18
+      ],
+      "target_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "approach",
+      "eye_m": [
+        0,
+        -8,
+        2
+      ],
+      "target_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "west",
+      "eye_m": [
+        -5,
+        -5,
+        3
+      ],
+      "target_m": [
+        -13,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "pad",
+      "eye_m": [
+        0,
+        0,
+        4
+      ],
+      "target_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "east",
+      "eye_m": [
+        5,
+        -3,
+        3
+      ],
+      "target_m": [
+        13,
+        4,
+        2
+      ]
+    }
+  ]
+}

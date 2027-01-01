@@ -67,7 +67,7 @@ def validate(data):
     required = {'wall_n20', 'wall_20', 'wall_south', 'wall_north',
                 'cabinet_0', 'cabinet_1', 'cabinet_2', 'cabinet_3',
                 'bollard_0', 'bollard_1'}
-    if any(name not in objects or objects[name]['collision_role'] != 'obstacle' for name in required):
+    if data['scene_id'] == 'industrial-courtyard-v1' and any(name not in objects or objects[name]['collision_role'] != 'obstacle' for name in required):
         raise ValueError('missing boundary or prop obstacle')
     fixture = data.get('clearance_fixture', {})
     lo, hi = fixture.get('min_m'), fixture.get('max_m')
@@ -80,7 +80,7 @@ def validate(data):
                zip(obj['center_m'], obj['size_m'], lo, hi)):
             raise ValueError('clearance fixture intersects ' + obj['id'])
     regions = data.get('ground_regions', [])
-    if {r.get('material') for r in regions} != {'concrete', 'asphalt', 'gravel'} or len(regions) != 3:
+    if data['scene_id'] == 'industrial-courtyard-v1' and ({r.get('material') for r in regions} != {'concrete', 'asphalt', 'gravel'} or len(regions) != 3):
         raise ValueError('three distinct ground materials required')
     for region in regions:
         obj = objects.get(region.get('id'))
@@ -170,7 +170,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--debug-report', type=Path, help='write a visible HTML inventory of collision roles')
+    parser.add_argument('--service-yard', action='store_true', help='build the second scene family')
     args = parser.parse_args()
+    if args.service_yard:
+        data = json.loads((ROOT / 'scene/manifests/service-yard.json').read_text())
+        outputs = [(ROOT / 'scene/worlds/service-yard.sdf', generate(data)),
+                   (ROOT / 'web/public/scenes/service-yard.json', generate_browser(data))]
+        for path, content in outputs:
+            if args.check:
+                if not path.exists() or path.read_text() != content:
+                    raise SystemExit('generated output is stale: ' + str(path))
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+        print('service yard manifest valid; generated outputs ' + ('match' if args.check else 'written'))
+        return
     data = json.loads(MANIFEST.read_text())
     result = generate(data)
     browser_result = generate_browser(data)
