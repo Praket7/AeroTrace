@@ -1,0 +1,14 @@
+# Clean installation verification (AT-073)
+
+At 2027-01-01 08:14 UTC, a fresh `git archive` of commit `3bcc64e` was extracted into an empty temporary directory on Apple Silicon (arm64), macOS 27.3.1, with Python 3.10.18, Node v24.19.0 and npm 11.17.0 already installed. This is a clean repository and npm cache test on an existing host, not a clean operating system or the supported macOS 15 simulator profile.
+
+From the source checkout, the copy was prepared with `tmpdir=$(mktemp -d /tmp/aerotrace-install.XXXXXX)` and `git archive HEAD | tar -x -C "$tmpdir"`; subsequent commands ran in `"$tmpdir"`:
+
+- `npm ci --no-audit --no-fund` failed with `EPERM` opening a file in the default npm cache. npm reported a cache ownership problem; the sandbox also restricts writes outside the workspace and temporary directory, so the exact cause was not independently established.
+- `npm ci --cache "$tmpdir/.npm-cache" --no-audit --no-fund` succeeded, installing one package into the fresh copy. This is the documented `npm ci` install with an isolated writable cache and audit/funding requests disabled. npm documents [clean installs](https://docs.npmjs.com/cli/v11/commands/npm-ci/) and the configurable [cache path](https://docs.npmjs.com/cli/v11/using-npm/config#cache).
+- `python3 -m unittest discover -s tests -v` passed 168 tests. Some tests deliberately print failure messages for simulated negative cases; the unittest summary was `OK`.
+- `node tests/browser/observer-scene.mjs` and `node tests/browser/panel-controls.cjs` passed.
+- `python3 scripts/preflight.py --fixture fixtures/preflight-synthetic.json` passed; this is synthetic fixture evidence only.
+- `python3 -m http.server 8000 --bind 127.0.0.1`, followed by `curl -sS -o /dev/null -w 'web HTTP %{http_code}\n' http://127.0.0.1:8000/web/` and the equivalent request to `/node_modules/three/build/three.module.js`, returned HTTP 200 for both. The bind option restricts this check to loopback. HTTP responses do not prove browser rendering or WebGL operation.
+
+The documented PX4 setup was not run: this host is outside the Gazebo-documented macOS 15 target, and the setup script changes host-wide dependencies. No clean supported host was available. No SITL launch, live camera, telemetry, public replay, or browser rendering was verified here. The PX4 dependency versions remain incompletely locked; see [compatibility evidence](compatibility.md). Next, repeat the full PX4 setup on macOS 15 Apple Silicon, capture resolved dependencies and a successful launch, and verify the browser in a supported graphical environment. Those results are needed for the PRD release gates; this standalone synthetic setup does not satisfy them.
