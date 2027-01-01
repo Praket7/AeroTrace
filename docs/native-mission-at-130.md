@@ -175,3 +175,67 @@ read-only smoke or deterministic test does not establish these observations.
 **Blocker:** measured clock/frame calibration and a non-synthetic native run
 manifest are absent. Native mission acceptance and replay remain pending; no
 mission command above was run in this attempt.
+
+## REPAIR-NATIVE-ACCEPT attempt (2027-01-01)
+
+At 2027-01-01 21:07 UTC, reran the prepared-environment preflight from this
+checkout:
+
+```sh
+python3 scripts/preflight.py \
+  --px4-dir /Users/pcg/Projects/AeroTrace-ops/native/PX4-Autopilot
+```
+
+PX4 v1.16.0 and the camera SITL make target were found. This initial command
+failed the supported macOS 15 profile (host reports Darwin 27.3.1), could not
+find Ninja outside the operations venv, and found one unresolved recursive
+submodule, `Tools/simulation/flightgear/flightgear_bridge`. Repeating with
+`source /Users/pcg/Projects/AeroTrace-ops/native/venv/bin/activate` made Ninja
+1.13.2 visible; all other tool, Gazebo and PX4 target checks passed, while
+the host-profile and submodule checks still failed. The prepared build used
+local compatibility patches and remains unqualified for this profile.
+
+The existing private `streams-20270101T172405Z` observation has a camera
+message, a dynamic-pose message with no usable pose, and single MAVLink
+`ATTITUDE`, `LOCAL_POSITION_NED` and `HEARTBEAT` values. It has no paired
+Gazebo clock observations and no `ATTITUDE_QUATERNION`. The `smoke-*` and
+`transport-*` reports likewise do not satisfy the preparation CLI's input
+schema. They were not relabeled or converted into calibration. No native
+manifest with current run metadata and declared file provenance was present.
+Thus `prepare_native_calibration.py` could not validly emit calibration, and
+`run_native_mission.py` was not started. No command ACK, Offboard observation,
+setpoint, takeoff, hold, landing, disarm, closed run manifest, replay, or
+mission process cleanup is claimed. Existing private raw artifacts were left
+untouched; this attempt launched no processes.
+
+The narrow missing piece is an owned observation capture that records at
+least five genuinely paired camera-source/Gazebo simulation-clock samples,
+one actual `ATTITUDE_QUATERNION`, and a contemporaneous `LOCAL_POSITION_NED`
+with explicit acquisition uncertainty. Feed that private record to the
+existing preparation CLI; separately write a validated manifest from the
+actual scene, policy, versions and configuration. The current read-only smoke
+does not record these fields. Do not infer clock offset from unlike sample
+timestamps or synthesize the quaternion from the single Euler sample.
+
+After those two real input files exist, the bounded simulated mission command
+from this checkout is:
+
+```sh
+source /Users/pcg/Projects/AeroTrace-ops/native/venv/bin/activate
+export CMAKE_PREFIX_PATH=/opt/homebrew/opt/qt@5
+export AEROTRACE_ROOT=/Users/pcg/Projects/AeroTrace-ops/worktrees/REPAIR-NATIVE-ACCEPT
+export AEROTRACE_NATIVE_ROOT=/Users/pcg/Projects/AeroTrace-ops/native
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$AEROTRACE_ROOT" python3 \
+  "$AEROTRACE_ROOT/scripts/run_native_mission.py" \
+  --px4-dir "$AEROTRACE_NATIVE_ROOT/PX4-Autopilot" \
+  --calibration "$AEROTRACE_NATIVE_ROOT/private/native-calibration-v1.json" \
+  --manifest "$AEROTRACE_NATIVE_ROOT/private/native-run-manifest.json" \
+  --output-root "$AEROTRACE_NATIVE_ROOT/private/runs" \
+  --camera-topic /world/default/model/x500_mono_cam_0/link/camera_link/sensor/imager/image \
+  --dialect common --simulation-only --mission-phase hold \
+  --readiness-timeout 30 --stale-after 1 --takeoff-height-m 0.6 \
+  --middle-duration 2
+```
+
+This command is intentionally conditional: the two indicated private JSON
+inputs do not exist yet. P0-04 through P0-06 acceptance remains pending.
