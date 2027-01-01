@@ -1,23 +1,41 @@
 """Build deterministic simulation-time seeks from a verified bundle snapshot."""
-from aerotrace.bundle import replay_bundle
+from aerotrace.bundle import BundleError, replay_bundle
 from aerotrace.replay_index import IndexedSample, ReplayIndex
 
 
 def open_bundle_replay(directory):
-    """Return verified bundle metadata and an index of explicitly timed samples."""
+    """Return a replay only when each declared stream uses the run simulation clock."""
     bundle = replay_bundle(directory)
+    manifest = bundle["manifest"]
+    simulation_clock = manifest["clock"]["simulation"].split()[0]
+    if bundle["errors"]:
+        raise BundleError("replay has unavailable referenced artifacts: " + "; ".join(
+            f"{name}: {error}" for name, error in sorted(bundle["errors"].items())))
     samples = []
-    camera = bundle["manifest"].get("camera")
-    if isinstance(camera, dict) and type(camera.get("source_time_ns")) is int:
+    camera = manifest.get("camera")
+    if camera is not None:
+        if not isinstance(camera, dict):
+            raise BundleError("manifest camera reference must be an object")
+        path = camera.get("path")
+        if path not in bundle["artifacts"]:
+            raise BundleError(f"manifest camera references unavailable artifact {path!r}")
+        if camera.get("clock") != simulation_clock:
+            raise BundleError("camera clock is incompatible with manifest simulation clock")
+        if type(camera.get("source_time_ns")) is not int or camera["source_time_ns"] < 0:
+            raise BundleError("camera source_time_ns must be a nonnegative integer")
         samples.append(IndexedSample(camera["source_time_ns"], "camera", {
-            "path": camera.get("path"), "encoding": camera.get("encoding"),
+            "path": path, "encoding": camera.get("encoding"),
             "width_px": camera.get("width_px"), "height_px": camera.get("height_px"),
         }))
     for record in bundle["records"]:
         source_time = record.get("source_time", {})
-        if source_time.get("unit") != "ns" or type(source_time.get("value")) is not int:
-            continue
+        if source_time.get("unit") != "ns" or type(source_time.get("value")) is not int or source_time["value"] < 0:
+            raise BundleError("replay record time must be nonnegative integer nanoseconds")
+        if source_time.get("clock") != simulation_clock:
+            raise BundleError(f"{record['kind']} clock is incompatible with manifest simulation clock")
         samples.append(IndexedSample(source_time["value"], record["kind"], record))
+    if not samples:
+        raise BundleError("replay bundle has no timed camera or telemetry samples")
     return bundle, ReplayIndex(samples)
 
 
@@ -33,3 +51,29 @@ def seek(directory, time_ns):
         ],
         "errors": bundle["errors"],
     }
+
+
+class BundleReplaySession:
+    """Paused-by-default cursor over one verified bundle snapshot."""
+
+    def __init__(self, directory):
+        self.bundle, self.index = open_bundle_replay(directory)
+        self.cursor_ns = 0
+        self.playing = False
+
+    def pause(self):
+        self.playing = False
+        return self.state()
+
+    def seek(self, time_ns):
+        if type(time_ns) is not int or time_ns < 0:
+            raise ValueError("cursor must be nonnegative integer nanoseconds")
+        self.cursor_ns = time_ns
+        return self.state()
+
+    def state(self):
+        return {"run_id": self.bundle["manifest"]["run_id"],
+                "cursor_ns": self.cursor_ns, "playing": self.playing,
+                "samples": [{"time_ns": sample.sim_time_ns, "stream": sample.stream,
+                             "payload": sample.payload}
+                            for sample in self.index.between(0, self.cursor_ns)]}
