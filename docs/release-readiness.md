@@ -47,3 +47,7 @@ On 2027-01-01 at 13:00 UTC, the Python command ran 212 tests successfully, with 
 2. Integrate recording and the visual baseline, preserve a mission (including failure), and connect recorded artifacts to synchronized replay.
 3. Run matched clean and delayed closed-loop experiments, export both runs and verify independent local replay and reporting.
 4. Capture and review the required visual states and mission viewpoints, resolve shipped asset rights, and verify a public recorded demo on a browser-capable host.
+
+## Recorded ULog oracle increment (2027-01-01)
+
+The opt-in direct-decoder comparison is documented in [ulog-oracle.md](ulog-oracle.md). With the external pinned sample path explicitly supplied and `pyulog==1.2.3` available, the real-data oracle ran without skipping and matched one instance, all 678 timestamps and samples, and selected position and velocity values against direct `pyulog.ULog` decoding. This is importer interoperability evidence only: those values are PX4 estimator outputs, not independent ground truth. The sample's data-specific redistribution rights remain unverified, and no physical flight or release gate is validated by this check.
