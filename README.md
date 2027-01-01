@@ -1,5 +1,7 @@
 # AeroTrace Lab
 
+Contributors can reproduce the pinned fast-unit CI sequence with [`./scripts/check-fast-unit.sh`](docs/fast-unit-check.md).
+
 A visual drone simulation and flight-policy debugging workstation. The goal is to make the camera frames, actions and trajectory behind a simulated flight inspectable together.
 
 ## Status
