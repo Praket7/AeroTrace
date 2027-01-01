@@ -16,7 +16,33 @@ export function sampleAt(time, data = samples) {
   return sample && Number.isFinite(sample.value) ? sample.value : null;
 }
 
-export function mountTimeline(doc, seek) {
+// Select one stream's latest sample at/before the shared replay cursor. The
+// caller supplies simulation-time milliseconds after clock mapping. A reset
+// changes segment, so earlier samples are never carried across it.
+export function recordedViewAt(time, data, maxAge = Infinity) {
+  const result = {};
+  for (const stream of ['camera', 'telemetry', 'policy']) {
+    const entries = (data?.[stream] ?? []).filter(item => item.time <= time)
+      .sort((a, b) => a.time - b.time);
+    const latest = entries.at(-1);
+    if (!latest || time - latest.time > maxAge || latest.missing || latest.value == null) {
+      result[stream] = {status: 'missing', time: latest?.time ?? null};
+      continue;
+    }
+    // A reset marker establishes the active segment; data from prior segments
+    // must not appear after it, even if still within the freshness window.
+    const segment = latest.segment;
+    const reset = entries.findLast(item => item.reset === true);
+    const activeSegment = reset?.segment ?? segment;
+    const current = [...entries].reverse().find(item => item.segment === activeSegment && !item.reset);
+    result[stream] = current && time - current.time <= maxAge
+      ? {status: 'available', time: current.time, value: current.value}
+      : {status: 'missing', time: reset?.time ?? null};
+  }
+  return result;
+}
+
+export function mountTimeline(doc, seek, recording = null) {
   const svg = doc.getElementById('timeline-plot');
   const selected = doc.getElementById('timeline-selected');
   const cursor = doc.getElementById('timeline-cursor');
@@ -55,6 +81,17 @@ export function mountTimeline(doc, seek) {
   }
   return state => {
     const pos = x(state.cursor); cursor.setAttribute('x1', pos); cursor.setAttribute('x2', pos);
+    if (recording) {
+      const views = recordedViewAt(state.cursor, recording.streams, recording.maxAge ?? Infinity);
+      recording.onViews?.(views, state.cursor);
+      const panel = doc.getElementById('timeline-recorded-views');
+      if (panel) panel.textContent = ['camera', 'telemetry', 'policy'].map(name => {
+        const view = views[name];
+        return `${name}: ${view.status}${view.time === null ? '' : ` at ${(view.time / 1000).toFixed(2)} s`}`;
+      }).join(' · ');
+      selected.textContent = `${(state.cursor / 1000).toFixed(2)} s · recorded stream selection`;
+      return;
+    }
     const value = sampleAt(state.cursor);
     const at = [...events, ...failureBookmarks].filter(event => event.time === state.cursor).map(event => event.label).join(', ');
     selected.textContent = `${(state.cursor / 1000).toFixed(2)} s · ${value === null ? 'No telemetry sample at cursor' : `Down position: ${value.toFixed(2)} m (local NED)`}${at ? ` · ${at}` : ''}`;

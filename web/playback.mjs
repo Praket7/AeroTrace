@@ -27,7 +27,7 @@ export function createPlayback({ duration = 10000, step = 100, now = () => perfo
   };
 }
 
-export function mountPlayback(doc, clock = createPlayback()) {
+export function mountPlayback(doc, clock = createPlayback(), recording = null) {
   const play = doc.getElementById('playback-play'), step = doc.getElementById('playback-step');
   const seek = doc.getElementById('playback-seek'), speed = doc.getElementById('playback-speed');
   const status = doc.getElementById('playback-status'), time = doc.getElementById('playback-time');
@@ -41,7 +41,9 @@ export function mountPlayback(doc, clock = createPlayback()) {
     seek.max = state.duration; seek.value = state.cursor;
     seek.setAttribute('aria-valuetext', `${(state.cursor / 1000).toFixed(2)} seconds of ${(state.duration / 1000).toFixed(2)} seconds`);
     time.textContent = `${(state.cursor / 1000).toFixed(2)} / ${(state.duration / 1000).toFixed(2)} s`;
-    status.textContent = state.cursor >= state.duration ? 'End of fixture · seek back to play or step' : state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture';
+    status.textContent = recording
+      ? (state.cursor >= state.duration ? 'End of recorded run · seek back to play or step' : state.playing ? 'Playing recorded run' : 'Paused recorded run')
+      : (state.cursor >= state.duration ? 'End of fixture · seek back to play or step' : state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture');
     renderTimeline(state);
     renderInvestigation(state);
   }
@@ -57,7 +59,7 @@ export function mountPlayback(doc, clock = createPlayback()) {
     else if (event.key === 'Home') { event.preventDefault(); render(clock.seek(0)); }
     else if (event.key === 'End') { event.preventDefault(); render(clock.seek(clock.state().duration)); }
   });
-  if (doc.getElementById('timeline-plot')) renderTimeline = mountTimeline(doc, value => render(clock.seek(value)));
+  if (doc.getElementById('timeline-plot')) renderTimeline = mountTimeline(doc, value => render(clock.seek(value)), recording);
   render(clock.state());
   function tick() { render(clock.update()); requestAnimationFrame(tick); }
   requestAnimationFrame(tick);

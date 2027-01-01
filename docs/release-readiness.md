@@ -1,5 +1,11 @@
 # First-release readiness (AT-100)
 
+## Replay timeline integration (AT-161, partial; 2027-01-01)
+
+The browser playback timeline now accepts preloaded camera, telemetry and policy sample arrays on one simulation-time cursor, with per-stream freshness, missing markers and reset segments. `onViews` lets the consuming panels render the selected recorded payloads. Focused constructed-data checks passed for seeks before/after reset, stale gaps and absent streams (`node tests/browser/timeline.mjs`); playback controls passed (`node tests/browser/playback.mjs`). See [recorded replay timeline](replay-timeline.md).
+
+This checkout has no verified common simulation-time mapping in the recorder output: camera events retain source clock/time, policy events retain UTC, and telemetry events retain their source fields. The normal browser page therefore remains on a synthetic fixture, and no real recorded camera, telemetry or policy payload was played through the integration. P0-06 remains open pending clock mapping, run artifact loading, actual panel binding and recorded-run evidence. This increment does not imply native or physical validation.
+
 ## Observer performance budget (AT-160, partial; 2027-01-01)
 
 Added a reproducible Playwright benchmark at `tests/e2e/observer-performance.test.mjs`; it records 30 synchronized observer render samples after five warm-ups, median/p95 wall time, viewport/pixel ratio, Three.js renderer counters, scene mesh/vertex/index totals, and resource transfer/decoded bytes. Usage and interpretation are in [observer performance](observer-performance.md). Static source inspection found a 43,491-byte scene JSON with 154 authored objects and a 10,539-byte swatch PNG. These do not establish rendered geometry totals or transferred bytes.
