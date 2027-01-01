@@ -73,9 +73,16 @@ export function mountUlogImport(doc) {
   input.addEventListener('change', async () => {
     const file = input.files?.[0]; if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
+      let data;
+      try { data = JSON.parse(await file.text()); }
+      catch { throw new Error('This file is not valid JSON. Choose a readable export and try again.'); }
       const summary = renderUlogSummary(output, data);
       status.textContent = `Loaded local JSON export (${summary.topics.length} topic instances). Import stays in this browser tab.`;
-    } catch (error) { output.replaceChildren(); status.textContent = `Could not load summary: ${error.message}`; }
+    } catch (error) {
+      status.textContent = `Could not load summary: ${error.message} The previous summary, if any, is still available; choose another file to retry.`;
+    } finally {
+      // Clearing permits choosing the same corrected/replaced file again without reloading the app.
+      input.value = '';
+    }
   });
 }

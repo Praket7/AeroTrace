@@ -494,3 +494,16 @@ advancing from the new seek origin. These are synthetic-clock and constructed
 DOM checks; native rendered browser behavior and synchronized recorded-run
 playback remain unverified. Browser monotonic-time units follow the
 [High Resolution Time specification](https://www.w3.org/TR/hr-time-3/#sec-monotonic-clock).
+
+## Replay import recovery (AT-168, 2027-01-01)
+
+The local recorded ULog summary importer now reports malformed JSON separately
+from an incompatible export schema, keeps the previously rendered summary on
+failure, and clears the file input so a replacement (including the same
+filename) can be selected and retried without reloading the workstation. The
+focused check `PYTHONDONTWRITEBYTECODE=1 node --test
+tests/web/ulog-inspector.test.mjs` passed 3 tests, including successive parse
+and schema failures through the same mounted import control. This workstation
+does not yet load evidence bundles or bundle-referenced image assets; recovery
+for corrupt bundles and unavailable replay images remains open. No native
+browser or recorded replay bundle was available for validation.

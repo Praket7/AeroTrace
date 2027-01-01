@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {summarizeUlog} from '../../web/ulog-inspector.mjs';
+import {mountUlogImport, summarizeUlog} from '../../web/ulog-inspector.mjs';
 
 const fixture = JSON.parse(await readFile('fixtures/ulog-summary-synthetic.json', 'utf8'));
 
@@ -20,4 +20,23 @@ test('summarizes recorded ULog topics, provenance, reset changes and missing dat
 test('rejects unrelated or malformed JSON', () => {
   assert.throws(() => summarizeUlog({source: 'recorded_ulog'}), /Expected a privacy-filtered/);
   assert.throws(() => summarizeUlog(null), /Expected a privacy-filtered/);
+});
+
+test('local import reports recoverable parse and schema errors without clearing prior results', async () => {
+  const listeners = {};
+  const input = {files: [], value: 'selected', addEventListener: (name, fn) => { listeners[name] = fn; }};
+  const output = {replaceChildren() { this.cleared = true; }};
+  const status = {textContent: 'Loaded previous summary'};
+  const doc = {getElementById: id => ({'ulog-file': input, 'ulog-summary': output, 'ulog-status': status})[id]};
+  mountUlogImport(doc);
+  input.files = [{text: async () => '{broken'}];
+  await listeners.change();
+  assert.match(status.textContent, /not valid JSON.*try again/);
+  assert.equal(output.cleared, undefined);
+  assert.equal(input.value, '');
+  input.files = [{text: async () => JSON.stringify({source: 'wrong_schema'})}];
+  await listeners.change();
+  assert.match(status.textContent, /Expected a privacy-filtered.*choose another file/);
+  assert.equal(output.cleared, undefined);
+  assert.equal(input.value, '');
 });
