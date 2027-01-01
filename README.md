@@ -101,3 +101,5 @@ A separately generated [low-sun preview](docs/low-sun.md) changes the Gazebo sun
 The [asset budget report](docs/asset-budget.md) inventories prototype browser geometry, material swatches and a synthetic fixture; the public default replay download remains unmeasured.
 
 The static build includes a [synthetic interactive walkthrough](docs/public-build.md#synthetic-walkthrough-at-075). It is illustrative fixture data, not a recorded flight; the public recorded-replay release gate remains open.
+
+The [replay browser test](docs/replay-browser-test.md) exercises the current synthetic fixture and documents its browser-run limitations and the missing recorded-camera selection case.

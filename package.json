@@ -5,6 +5,10 @@
     "three": "0.180.0"
   },
   "scripts": {
-    "build": "node scripts/build-public.mjs"
+    "build": "node scripts/build-public.mjs",
+    "test:replay-browser": "npm run build && node --test tests/e2e/replay.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.2"
   }
 }

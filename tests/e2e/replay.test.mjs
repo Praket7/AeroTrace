@@ -1,0 +1,64 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { resolve, extname, sep } from 'node:path';
+
+const root = resolve('dist/public');
+const artifacts = resolve(process.env.REPLAY_ARTIFACTS ?? 'test-results/replay');
+const mime = {'.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.json':'application/json', '.jsonl':'application/x-ndjson'};
+let server, browser;
+after(async () => { await browser?.close(); if (server?.listening) await new Promise(r => server.close(r)); });
+
+test('synthetic workstation seek, frame states and comparison', async () => {
+  await mkdir(artifacts, {recursive: true});
+  server = createServer(async (req, res) => {
+    try {
+      const path = resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
+      if (!path.startsWith(root + sep)) throw new Error('outside root');
+      const file = path.endsWith(sep) ? path + 'index.html' : path;
+      const data = await readFile(file);
+      res.writeHead(200, {'content-type': mime[extname(file)] ?? 'application/octet-stream'}); res.end(data);
+    } catch { res.writeHead(404); res.end('Not found'); }
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  browser = await chromium.launch({headless: true, ...(process.env.REPLAY_BROWSER_CHANNEL ? {channel: process.env.REPLAY_BROWSER_CHANNEL} : {}), args: ['--use-gl=angle', '--use-angle=swiftshader']});
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('requestfailed', request => errors.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText}`));
+  const screenshot = name => page.screenshot({path: `${artifacts}/${name}.png`, fullPage: true});
+  const seek = async value => page.locator('#playback-seek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, value);
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'networkidle'});
+    await page.waitForFunction(() => document.querySelector('#investigation-time').textContent.includes('0.00'));
+    await seek('2000');
+    assert.match(await page.locator('#investigation-time').innerText(), /2\.00 s/);
+    assert.match(await page.locator('#investigation-frames').innerText(), /fixture-capture-1.*fixture-delivery-1/);
+    assert.equal(await page.locator('#investigation-original').isVisible(), true);
+    assert.equal(await page.locator('#investigation-delivered').isVisible(), true);
+    await screenshot('seek-frame-pair');
+    await seek('6000');
+    assert.equal(await page.locator('#investigation-original').isVisible(), false);
+    assert.equal(await page.locator('#investigation-delivered').isVisible(), false);
+    assert.match(await page.locator('#investigation-delivered-missing').innerText(), /No delivered frame/);
+    assert.match(await page.locator('#investigation-event').innerText(), /Synthetic perturbation/);
+    await screenshot('missing-frame');
+    await page.locator('#comparison-mode').selectOption('independent');
+    await page.locator('#comparison-baseline-time').evaluate(el => { el.value = '2000'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    await page.locator('#comparison-perturbed-time').evaluate(el => { el.value = '1000'; el.dispatchEvent(new Event('input', {bubbles:true})); });
+    assert.match(await page.locator('#comparison-baseline-position').innerText(), /2\.0 s.*2\.0, 0\.0, -3\.0 m/);
+    assert.match(await page.locator('#comparison-perturbed-position').innerText(), /1\.0 s.*0\.7, 0\.4, -3\.0 m/);
+    await page.locator('#comparison-mode').selectOption('shared');
+    assert.equal(await page.locator('#comparison-perturbed-time').isDisabled(), true);
+    assert.match(await page.locator('#comparison-perturbed-position').innerText(), /2\.0 s.*1\.2, 1\.0, -3\.0 m/);
+    await screenshot('comparison');
+    assert.deepEqual(errors, [], `Browser errors: ${errors.join('\n')}`);
+  } catch (error) {
+    await screenshot('failure').catch(() => {});
+    throw error;
+  } finally { await page.close(); }
+});
+
+test.todo('select a recorded replay camera and verify the selected frame follows seek: no replay camera selector or recording is connected');

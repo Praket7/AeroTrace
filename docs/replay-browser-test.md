@@ -1,0 +1,15 @@
+# Replay browser test
+
+AT-077 is incomplete. The browser test targets the existing **synthetic fixture**, not a recorded run. It checks seeking to an exact fixture frame pair and a missing-frame event, then shared and independent comparison cursors. It captures full-page images at those states and a failure screenshot if a page exists; browser exceptions and failed requests fail the test. The test records the absent recorded replay camera selector as a TODO: original and delivered images are shown together, and neither the observer nor fixed policy camera follows the cursor. A passing fixture test cannot establish synchronization, recorded frame identity, or visual acceptance in PRD sections 12 and 26.
+
+Run on a machine that permits local HTTP binding and headless browser processes:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:replay-browser
+```
+
+Artifacts are written to ignored `test-results/replay/`, or to the directory named by `REPLAY_ARTIFACTS`. Save the test output alongside screenshots when reporting results. Optional `REPLAY_BROWSER_CHANNEL=chrome` uses an installed Chrome. Playwright documents its [version-specific browser installation](https://playwright.dev/docs/browsers) and [full-page screenshots](https://playwright.dev/docs/screenshots). Screenshots are diagnostic evidence, not a motion or fidelity review.
+
+Evidence at 2027-01-01 08:23 UTC: `npm run build` passed; `node --test tests/web/investigation.test.mjs tests/web/comparison.test.mjs` passed four tests; `node tests/browser/playback.mjs` passed. The browser test initially failed because Playwright's matching Chromium binary was absent. A retry using installed Chrome bound the local server but Chrome exited with SIGABRT before opening a page; Playwright also reported `kill EPERM` during cleanup. No browser interaction or screenshot was captured. The cause of the abort was not established. Next: run the test on a suitable host, inspect its screenshots and failures, then replace the TODO with a real camera selection test when recorded replay integration exists.
