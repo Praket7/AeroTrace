@@ -6,6 +6,7 @@ const files = [
   'scene/material-swatches/concrete-base-color.png',
   'fixtures/policy-camera-delivered.json',
   'fixtures/telemetry-inspector-synthetic.json',
+  'fixtures/ulog-summary-synthetic.json',
   'tests/fixtures/synthetic_run/telemetry.jsonl',
   'node_modules/three/build/three.module.js',
   'node_modules/three/build/three.core.js',

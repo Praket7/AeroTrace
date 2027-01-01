@@ -1,5 +1,6 @@
 import { mountTimeline } from './timeline.mjs';
 import { mountInvestigation } from './investigation.mjs';
+import { mountUlogImport } from './ulog-inspector.mjs';
 
 // Synthetic transport clock. Times are milliseconds relative to the fixture start.
 export function createPlayback({ duration = 10000, step = 100, now = () => performance.now() } = {}) {
@@ -62,3 +63,4 @@ export function mountPlayback(doc, clock = createPlayback()) {
   requestAnimationFrame(tick);
 }
 if (typeof document !== 'undefined') mountPlayback(document);
+if (typeof document !== 'undefined') mountUlogImport(document);

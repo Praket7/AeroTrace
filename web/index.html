@@ -111,6 +111,15 @@
         <p id="investigation-frames"></p><dl><dt>Policy decision</dt><dd id="investigation-decision"></dd><dt>True position · local NED (N, E, D)</dt><dd id="investigation-true"></dd><dt>Estimated position · local NED (N, E, D)</dt><dd id="investigation-estimated"></dd><dt>Event</dt><dd id="investigation-event"></dd></dl><p id="investigation-relationship"></p>
       </div>
     </section>
+    <section class="ulog-inspector panel" aria-labelledby="ulog-title">
+      <div class="panel-heading"><h2 id="ulog-title">Recorded ULog inspection</h2><span>LOCAL FILE · RECORDED DATA</span></div>
+      <div class="investigation-content">
+        <p>Choose the privacy-filtered JSON created by <code>scripts/import_ulog.py</code>. This browser summarizes the export; it does not decode ULog bytes or align the PX4 boot clock to simulation or UTC.</p>
+        <label for="ulog-file">Imported summary JSON</label> <input id="ulog-file" type="file" accept="application/json,.json">
+        <p id="ulog-status" role="status">No imported summary.</p>
+        <div id="ulog-summary" aria-live="polite"></div>
+      </div>
+    </section>
   </main>
 </body>
 </html>

@@ -1,0 +1,17 @@
+{
+  "source": "recorded_ulog",
+  "clock": "px4_boot_us_unaligned",
+  "frame": "px4_local_ned",
+  "units": {"timestamp": "us", "position": "m", "velocity": "m/s"},
+  "event_enum_definition": "PX4-Autopilot v1.14.0 VehicleStatus.msg",
+  "instances": [{"instance": 0, "missing_fields": [], "reset_counter_fields": ["xy_reset_counter"], "samples": [
+    {"timestamp_us": 1000000, "position_ned_m": [1, 2, -1], "velocity_ned_m_s": [0, 0, 0], "unavailable": [], "reset_counters": {"xy_reset_counter": 0}},
+    {"timestamp_us": 1100000, "position_ned_m": [null, 2, -1], "velocity_ned_m_s": [null, 0, 0], "unavailable": ["x", "vx"], "reset_counters": {"xy_reset_counter": 1}}
+  ], "unavailable_component_counts": {"x": 1, "vx": 1}}],
+  "attitude_instances": [{"instance": 0, "missing_fields": [], "samples": [{"timestamp_us": 1000000, "quaternion_ned_from_frd_wxyz": [1, 0, 0, 0], "valid": true}]}],
+  "command_channels": [{"topic": "vehicle_rates_setpoint", "instance": 0, "fields": ["roll", "pitch", "yaw"], "samples": [{"timestamp_us": 1000000, "fields": {"roll": 0, "pitch": 0, "yaw": 0}}]}],
+  "flight_events": [{"topic": "vehicle_status", "instance": 0, "kind": "nav_state_changed", "timestamp_us": 1050000, "from_code": 0, "to_code": 14}],
+  "warnings": ["actuator_outputs topic missing or empty"],
+  "dropouts": [{"timestamp_us": 1080000, "duration_ms": 2}],
+  "missing_data": {"recorded_dropout_count": 1, "recorded_dropout_duration_ms": 2, "unavailable_component_counts": {"0": {"x": 1, "vx": 1}}}
+}
