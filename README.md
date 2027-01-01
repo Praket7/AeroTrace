@@ -105,3 +105,5 @@ The [asset budget report](docs/asset-budget.md) inventories prototype browser ge
 The static build includes a [synthetic interactive walkthrough](docs/public-build.md#synthetic-walkthrough-at-075). It is illustrative fixture data, not a recorded flight; the public recorded-replay release gate remains open.
 
 The [replay browser test](docs/replay-browser-test.md) exercises the current synthetic fixture and documents its browser-run limitations and the missing recorded-camera selection case.
+
+The [local batch queue](docs/batch-queue.md) runs bounded paired synthetic delay fixtures with per-run status and cooperative cancellation. It does not launch or validate simulator flights.
