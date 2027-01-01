@@ -35,6 +35,14 @@ class PinnedLogOracleTests(unittest.TestCase):
         self.assertFalse(direct.file_corruption)
         source_sets = [d for d in direct.data_list if d.name == 'vehicle_local_position']
         imported = import_ulog(path)
+        expected_dropouts = [
+            {'timestamp_us': int(item.timestamp), 'duration_ms': int(item.duration)}
+            for item in decoded.dropouts
+        ]
+        self.assertEqual(imported['dropouts'], expected_dropouts)
+        self.assertEqual(imported['missing_data']['recorded_dropout_count'], len(decoded.dropouts))
+        self.assertEqual(imported['missing_data']['recorded_dropout_duration_ms'],
+                         sum(int(item.duration) for item in decoded.dropouts))
         self.assertEqual(len(imported['instances']), len(source_sets))
 
         selected = []
@@ -101,6 +109,8 @@ class PinnedLogOracleTests(unittest.TestCase):
                            'vz_reset_counter', 'heading_reset_counter')
             }),
             'selected_checks': selected,
+            'dropouts': imported['dropouts'],
+            'unavailable_component_counts': imported['missing_data']['unavailable_component_counts'],
             'interpretation': 'PX4 estimator outputs; source estimates, not independent ground truth',
         }
         print('ULOG_ORACLE_REPORT=' + json.dumps(report, separators=(',', ':')))

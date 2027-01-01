@@ -1,12 +1,16 @@
 import struct
+import io
 import importlib.util
 import math
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 from aerotrace.ulog_import import (RESET_COUNTERS, RESET_DELTAS, ULogImportError,
-                                   _reset_values, import_ulog)
+                                   _dropout_inventory, _reset_values,
+                                   _validate_ulog_packet_stream, import_ulog)
 
 
 class ResetMappingTests(unittest.TestCase):
@@ -39,6 +43,61 @@ class ResetMappingTests(unittest.TestCase):
     def test_nonfinite_delta_is_json_null(self):
         deltas, _ = _reset_values({'delta_xy': [math.nan]}, 0)
         self.assertIsNone(deltas['delta_xy'])
+
+
+class DropoutInventoryTests(unittest.TestCase):
+    def test_preserves_parser_anchor_and_duration_without_expanding_samples(self):
+        dropouts = [SimpleNamespace(timestamp=1234567, duration=12),
+                    SimpleNamespace(timestamp=9876543, duration=0)]
+        self.assertEqual(_dropout_inventory(dropouts), [
+            {'timestamp_us': 1234567, 'duration_ms': 12},
+            {'timestamp_us': 9876543, 'duration_ms': 0},
+        ])
+
+    def test_rejects_negative_dropout_values(self):
+        for dropout in (SimpleNamespace(timestamp=-1, duration=2),
+                        SimpleNamespace(timestamp=1, duration=-2)):
+            with self.subTest(dropout=dropout), self.assertRaises(ULogImportError):
+                _dropout_inventory([dropout])
+
+    def test_import_reports_recorded_dropouts_and_missing_components(self):
+        data = {
+            'timestamp': [10, 20], 'x': [1.0, 2.0], 'y': [3.0, 4.0], 'z': [5.0, 6.0],
+            'vx': [7.0, 8.0], 'vy': [9.0, 10.0], 'vz': [11.0, 12.0],
+            'xy_valid': [1, 0], 'z_valid': [1, 1],
+            'v_xy_valid': [1, 1], 'v_z_valid': [1, 1],
+        }
+        fake_log = SimpleNamespace(
+            file_corruption=False,
+            data_list=[SimpleNamespace(name='vehicle_local_position', multi_id=0, data=data)],
+            dropouts=[SimpleNamespace(timestamp=10, duration=3)],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'valid-header.ulg'
+            path.write_bytes(b'ULog\x01\x12\x35\x01' + bytes(8))
+            with patch.dict('sys.modules', {'pyulog': SimpleNamespace(ULog=lambda *a, **k: fake_log)}):
+                result = import_ulog(path)
+        self.assertEqual(result['dropouts'], [{'timestamp_us': 10, 'duration_ms': 3}])
+        self.assertEqual(result['missing_data']['recorded_dropout_count'], 1)
+        self.assertEqual(result['missing_data']['recorded_dropout_duration_ms'], 3)
+        self.assertEqual(result['missing_data']['unavailable_component_counts'], {'0': {'x': 1, 'y': 1}})
+        self.assertEqual(len(result['instances'][0]['samples']), 2)
+        self.assertEqual(result['instances'][0]['samples'][1]['position_ned_m'], [None, None, 6.0])
+
+
+class ULogPacketValidationTests(unittest.TestCase):
+    def test_rejects_bad_header_and_truncated_packets_without_pyulog(self):
+        good_header = b'ULog\x01\x12\x35\x01' + bytes(8)
+        for data in (b'', b'bad header', good_header[:-1],
+                     good_header + b'\x01',
+                     good_header + struct.pack('<HB', 2, ord('O')) + b'\x01',
+                     good_header[:7] + b'\x02' + good_header[8:]):
+            with self.subTest(data=data[-8:]), self.assertRaises(ULogImportError):
+                _validate_ulog_packet_stream(io.BytesIO(data))
+
+    def test_accepts_complete_zero_length_packet(self):
+        header = b'ULog\x01\x12\x35\x01' + bytes(8)
+        _validate_ulog_packet_stream(io.BytesIO(header + struct.pack('<HB', 0, ord('O'))))
 
 
 def packet(kind, payload):

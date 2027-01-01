@@ -19,6 +19,34 @@ def _reset_values(data, index):
     return deltas, counters
 
 
+def _dropout_inventory(dropouts):
+    """Preserve pyulog dropout marks without inferring missing sample values."""
+    records = []
+    for dropout in dropouts:
+        timestamp = int(dropout.timestamp)
+        duration = int(dropout.duration)
+        if timestamp < 0 or duration < 0:
+            raise ULogImportError('invalid dropout timestamp or duration')
+        records.append({'timestamp_us': timestamp, 'duration_ms': duration})
+    return records
+
+
+def _validate_ulog_packet_stream(stream):
+    """Reject unsupported headers and physically truncated packets."""
+    header = stream.read(16)
+    if len(header) != 16 or header[:7] != bytes((85, 76, 111, 103, 1, 18, 53)) or header[7] not in (0, 1):
+        raise ULogImportError('invalid or unsupported ULog header')
+    while True:
+        packet = stream.read(3)
+        if not packet:
+            return
+        if len(packet) != 3:
+            raise ULogImportError('truncated message header')
+        size = struct.unpack('<H', packet[:2])[0]
+        if len(stream.read(size)) != size:
+            raise ULogImportError('truncated message payload')
+
+
 class ULogImportError(ValueError):
     """The input cannot be safely interpreted as a supported ULog."""
 
@@ -32,28 +60,19 @@ def import_ulog(path):
     try:
         # pyulog tolerates truncated final packets, so reject those explicitly.
         with open(path, 'rb') as stream:
-            header = stream.read(16)
-            # Version 0 is used by historical logs and is accepted by pyulog.
-            # Version 1 is the current PX4 format documented in the ULog spec.
-            # Do not extend this allowlist to future versions implicitly.
-            if len(header) != 16 or header[:7] != b'ULog\x01\x12\x35' or header[7] not in (0, 1):
-                raise ULogImportError('invalid or unsupported ULog header')
-            while True:
-                packet = stream.read(3)
-                if not packet:
-                    break
-                if len(packet) != 3:
-                    raise ULogImportError('truncated message header')
-                size = struct.unpack('<H', packet[:2])[0]
-                if len(stream.read(size)) != size:
-                    raise ULogImportError('truncated message payload')
+            _validate_ulog_packet_stream(stream)
         log = ULog(str(path), message_name_filter_list=['vehicle_local_position'])
         if log.file_corruption:
             raise ULogImportError('decoder reported file corruption')
         datasets = [d for d in log.data_list if d.name == 'vehicle_local_position']
+        dropouts = _dropout_inventory(log.dropouts)
         result = {'source': 'recorded_ulog', 'clock': 'px4_boot_us_unaligned',
                   'frame': 'px4_local_ned', 'units': {'timestamp': 'us', 'position': 'm', 'velocity': 'm/s'},
-                  'instances': [], 'warnings': []}
+                  'instances': [], 'warnings': [],
+                  'dropouts': dropouts,
+                  'missing_data': {'recorded_dropout_count': len(dropouts),
+                                   'recorded_dropout_duration_ms': sum(d['duration_ms'] for d in dropouts),
+                                   'unavailable_component_counts': {}}}
         if not datasets:
             result['warnings'].append('vehicle_local_position topic missing or empty')
         for dataset in datasets:
@@ -63,10 +82,11 @@ def import_ulog(path):
             instance = {'instance': int(dataset.multi_id), 'missing_fields': missing,
                         'reset_delta_fields': [key for key in RESET_DELTAS if key in data],
                         'reset_counter_fields': [key for key in RESET_COUNTERS if key in data],
-                        'samples': []}
+                        'samples': [], 'unavailable_component_counts': {}}
             result['instances'].append(instance)
             if 'timestamp' not in data:
                 result['warnings'].append('instance %s missing timestamp; samples unavailable' % dataset.multi_id)
+                result['missing_data']['unavailable_component_counts'][str(instance['instance'])] = {}
                 continue
             count = len(data['timestamp'])
             checked_fields = required + RESET_DELTAS + RESET_COUNTERS
@@ -91,6 +111,12 @@ def import_ulog(path):
                         else:
                             sample[dest].append(value)
                 instance['samples'].append(sample)
+            unavailable_counts = {}
+            for sample in instance['samples']:
+                for field in sample['unavailable']:
+                    unavailable_counts[field] = unavailable_counts.get(field, 0) + 1
+            instance['unavailable_component_counts'] = unavailable_counts
+            result['missing_data']['unavailable_component_counts'][str(instance['instance'])] = unavailable_counts
         return result
     except ULogImportError:
         raise
