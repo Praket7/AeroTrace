@@ -89,3 +89,5 @@ The courtyard includes a preliminary localized wear study; its actual renderer v
 The partial [daylight preset](docs/daylight-preset.md) records a shared sun direction and renderer-specific ambient and exposure assumptions. Contact-shadow captures and renderer acceptance remain outstanding.
 
 A separately generated [low-sun preview](docs/low-sun.md) changes the Gazebo sun direction only. Matched sensor captures and mission comparison remain outstanding.
+
+[Sensor timing](docs/sensor-timing.md) measures fixture capture intervals and delivery ages with declared clock bounds; no live sensor timing has been validated.

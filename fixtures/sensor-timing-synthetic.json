@@ -1,0 +1,8 @@
+{
+  "evidence_type": "synthetic_fixture",
+  "description": "Invented capture and policy-delivery timestamps; not a live or recorded stream",
+  "clock": "synthetic_sim",
+  "time_unit": "ns",
+  "captures": [["c1", 1000000000, 0], ["c2", 1050000000, 0], ["c3", 1100000000, 0], ["c4", 1150000000, 0]],
+  "deliveries": [["d1", "c1", 1100000000, 0], ["d2", "c2", 1150000000, 0], ["d3", "c2", 1200000000, 0], ["d4", "c4", 1250000000, 0]]
+}
