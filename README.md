@@ -58,7 +58,7 @@ See the [release readiness report](docs/release-readiness.md) for the P0 accepta
 
 The declared compatibility-profile interpreter is Python 3.10.18. The current
 repository code and tests use only its standard library; PX4 and native setup
-dependencies are not fully pinned. See [setup limitations](docs/compatibility.md#python-and-dependency-reproducibility).
+Python packages have a hash-locked resolution for this profile; Homebrew-native dependencies remain unlocked. See [setup limits and evidence](docs/compatibility.md#lock-and-platform-limits).
 Run the standard-library checks with `python3 -m unittest discover -s tests -v`.
 Run `python3 scripts/preflight.py --px4-dir /path/to/PX4-Autopilot` for local
 compatibility checks. Fixture mode is synthetic and never counts as live proof.

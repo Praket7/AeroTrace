@@ -199,6 +199,35 @@ binary target, Ninja is missing, and `$HOME/PX4-Autopilot` is untagged at
 submodules. No simulator was running (`gz topic -l` reported `No route to
 host`), so no live camera or telemetry evidence exists. The native findings,
 commands and setup references are in [compatibility.md](compatibility.md).
-`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_preflight`
-passed 10 focused tests; these checks validate reporting and mocked/fixed
-inputs, not a clean setup or live launch.
+The pinned recipe now installs `px4-sim` before the tagged helper, addressing
+its fresh-host skip branch, and provides a 51-distribution hash-locked Python
+resolution. Lock validation is not a native Homebrew lock. The recipe was not
+run on its supported macOS 15 target; no clean launch or live topic capture is
+claimed. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_preflight
+tests.test_setup_recipe` validates preflight behavior and recipe/lock shape,
+not PX4/Gazebo runtime behavior.
+
+## Supported PX4/Gazebo setup recipe (AT-122, 2027-01-01)
+
+`docs/compatibility.md` now gives a clean macOS 15 Sequoia arm64 setup path
+for CPython 3.10.18, PX4 v1.16.0 at full commit
+`6ea3539157ca358c70a515878b77077af7d4611d`, and Gazebo Harmonic. The
+versioned PX4 helper only attempts to install `px4-sim` when Homebrew already
+reports that formula or `--reinstall` is used. The recipe installs the formula
+explicitly before invoking `--sim-tools`, covering the clean-host branch.
+
+`locks/px4-v1.16.0-macos-arm64-py310.lock` pins 51 Python distributions with
+SHA-256 artifacts. It was resolved from PX4 v1.16.0's official
+`Tools/setup/requirements.txt` (source SHA-256
+`4d7629de0147b76b8b74cdb2b60039f6dcab61f11ecf7bb938839e85b86027f3`) in a
+fresh CPython 3.10.18 venv with pip 23.0.1. The lock passed
+`env -u PYTHONPATH /tmp/aerotrace-px4-lock-venv/bin/python -m pip install --dry-run --require-hashes --ignore-installed -r locks/px4-v1.16.0-macos-arm64-py310.lock`.
+The temp venv and resolver report are not repository artifacts. Homebrew native
+formula and transitive dependency versions remain unlocked.
+
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_preflight tests.test_setup_recipe`
+passed 12 tests. `git diff --check` passed. The current host probe still finds
+macOS 27.3.1, an untagged PX4 checkout with 28 unresolved recursive submodules,
+and no supported clean-host launch evidence. No PX4/Gazebo process or live
+sensor message was validated. P0-01 therefore remains open, and the actual
+macOS 15 setup and camera/odometry smoke commands remain untested.
