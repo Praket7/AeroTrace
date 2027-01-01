@@ -1,5 +1,17 @@
 # First-release readiness (AT-100)
 
+## Deployment reproducibility (AT-186, partial; 2027-01-01)
+
+Pinned release `0.1.0`, Node `24.19.0`, npm `11.17.0` and exact direct npm
+dependency versions. Successful builds emit a deterministic schema-v1 manifest
+with toolchain, release, file sizes and SHA-256 inventory. `npm ci
+--ignore-scripts --no-audit --no-fund --cache /tmp/aerotrace-at186-npm`
+succeeded; `node --test tests/web/build-manifest.test.mjs` passed (1 test).
+`npm run build` remains blocked before artifact creation by 27 existing asset
+provenance findings. No deployment artifact or hosted deployment was verified.
+Details and the full finding categories are in
+[static public build](public-build.md#at-186-deployment-reproducibility-2027-01-01).
+
 ## Public demo onboarding (AT-185, partial; 2027-01-01)
 
 Added a three-step in-page path from opening the public synthetic demo, through

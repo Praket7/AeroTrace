@@ -18,7 +18,40 @@ that a 404 does not itself reject the fetch promise. Scene and fixture loaders
 check the response and show unavailable states. A failed observer module load
 also replaces its loading message.
 
+The root package is versioned as `0.1.0` and declares Node `24.19.0` and npm
+`11.17.0`; Netlify pins the Node version as well. Direct package versions are
+exact in both `package.json` and `package-lock.json`. A successful build writes
+`dist/public/build-manifest.json` (schema version 1), listing the release and
+toolchain versions plus sorted paths, byte lengths and SHA-256 hashes for all
+other output files. The manifest intentionally has no build timestamp, so
+identical output files and declared versions yield identical manifest bytes.
+The build checks the actual Node and npm versions before asset validation. The
+hashes identify bytes; they do not authenticate the source, dependencies, or
+build host.
+
 ## Evidence and limits
+
+### AT-186 deployment reproducibility (2027-01-01)
+
+Pinned the package release to `0.1.0`, Node to `24.19.0`, npm to `11.17.0`,
+and direct npm dependencies to exact versions in both package files. The
+versioned manifest implementation is covered by
+`node --test tests/web/build-manifest.test.mjs` (1 passed): it checks stable
+repeat output, sorted paths, recorded sizes and hashes, and a changed-file hash
+change. A clean dependency install, `npm ci --ignore-scripts --no-audit
+--no-fund --cache /tmp/aerotrace-at186-npm`, succeeded under Node v24.19.0 and
+npm 11.17.0.
+
+`npm run build` did not produce an artifact: the pre-copy provenance gate
+reported 27 existing findings (a courtyard SDF hash mismatch, unapproved or
+unconfirmed redistribution for three visual-reference images, and missing
+provenance for 20 scene assets). Consequently, no built manifest or deployment
+artifact was inspected, and no deployment was published. Resolve the asset
+findings before claiming an end-to-end reproducible static deployment. npm
+documents that `npm ci` uses the lockfile and fails when the package manifest
+does not match it ([official npm documentation](https://docs.npmjs.com/cli/v11/commands/npm-ci/));
+Netlify's checked-in config selects the Node version and publish directory
+([official Netlify build configuration](https://docs.netlify.com/build/configure-builds/overview/)).
 
 ### AT-183 public build verification (2027-01-01)
 

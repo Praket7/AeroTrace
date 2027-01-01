@@ -2,6 +2,7 @@ import { cp, mkdir, rm, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { scanPublicTree } from './public-privacy.mjs';
+import { writeBuildManifest } from './build-manifest.mjs';
 
 // Keep the source URL layout so the same static files work below any URL prefix.
 const files = [
@@ -30,6 +31,13 @@ const files = [
   'docs/baseline-mission.md', 'docs/PRD.md', 'docs/reference-workstation.md'
 ];
 const output = resolve('dist/public');
+const packageJson = JSON.parse(await (await import('node:fs/promises')).readFile('package.json', 'utf8'));
+const expectedNode = packageJson.engines.node;
+const expectedNpm = packageJson.engines.npm;
+const actualNpm = process.env.npm_config_user_agent?.match(/npm\/(\S+)/)?.[1];
+if (process.version !== `v${expectedNode}` || actualNpm !== expectedNpm) {
+  throw new Error(`Build requires Node ${expectedNode} and npm ${expectedNpm}; found ${process.version} and ${actualNpm ?? 'unknown npm'}`);
+}
 // Rights and inventory failures must stop publication before the previous build
 // is removed or any new files are copied.
 execFileSync('python3', ['scripts/validate_assets.py'], {stdio: 'inherit'});
@@ -50,4 +58,9 @@ if (privacyFindings.length) {
   process.exitCode = 1;
   throw new Error('Refusing to complete public build with privacy findings');
 }
-console.log('Static synthetic workstation built at dist/public/web/');
+await writeBuildManifest(output, {
+  releaseVersion: packageJson.version,
+  nodeVersion: process.version,
+  npmVersion: actualNpm
+});
+console.log(`Static synthetic workstation ${packageJson.version} built at dist/public/web/`);
