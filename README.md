@@ -63,3 +63,5 @@ A [bounded visual correction proposal](docs/visual-correction.md) converts synth
 A synthetic [mission state machine](docs/mission-state.md) declares acquisition, approach, hold, success and failure transitions. It is not connected to observations or flight control. A separate [sampled mission outcome rule](docs/mission-outcome.md) evaluates configured tolerance, dwell, timeout and failure reasons; it is not integrated with the state machine or a runner.
 
 A synthetic [policy deadline supervisor](docs/policy-timeout.md) applies a zero-velocity fallback and records in-memory timeout and recovery events. It requires an independent scheduler and is not connected to SITL or hardware.
+
+A reproducible [classical baseline image-sequence fixture](docs/baseline-mission.md) records detector and velocity-proposal outputs, including loss. It is open-loop synthetic data; the supported simulator mission and its outcome remain untested.
