@@ -90,6 +90,17 @@ class MavlinkReceiverTests(unittest.TestCase):
         self.assertIsNone(self.receiver.recv(timeout=0))
         self.assertLess(time.monotonic() - started, .05)
 
+    def test_fresh_quaternion_attitude_is_retained_for_visual_control(self):
+        encoder = self.common.MAVLink(None, srcSystem=42, srcComponent=17)
+        packet = encoder.attitude_quaternion_encode(1200, 1.0, 0.0, 0.0, 0.0,
+                                                    0.0, 0.0, 0.0).pack(encoder)
+        self.sender.sendto(packet, self.receiver.address)
+        self.assertIsNone(self.receiver.recv(timeout=1))
+        attitude = self.receiver.latest_attitude
+        self.assertEqual(attitude['quaternion_wxyz'], (1.0, 0.0, 0.0, 0.0))
+        self.assertEqual(attitude['time_boot_ms'], 1200)
+        self.assertGreater(attitude['received_monotonic_s'], 0)
+
     def test_sequence_gap_duplicate_out_of_order_and_wrap(self):
         self.send_local(254)
         self.assertIsNotNone(self.receiver.recv(timeout=1))

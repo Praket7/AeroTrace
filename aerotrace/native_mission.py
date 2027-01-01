@@ -37,6 +37,22 @@ def _write_durable_json(path, value):
             os.unlink(temporary)
 
 
+def _fresh_attitude_transform(attitude, now_monotonic_s, stale_after_s):
+    """Build a body-FRD to local-NED rotation only from a fresh PX4 sample."""
+    if (not isinstance(attitude, dict) or
+            type(now_monotonic_s) not in (int, float) or
+            type(attitude.get('received_monotonic_s')) not in (int, float) or
+            now_monotonic_s - attitude['received_monotonic_s'] > stale_after_s):
+        raise TimeoutError('PX4 attitude is stale or unavailable; visual phase stopped')
+    w, x, y, z = attitude['quaternion_wxyz']
+    rotation = ((1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)),
+                (2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)),
+                (2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)))
+    from aerotrace.frame_transform import FrameTransform
+    return FrameTransform('body_frd', 'local_ned', 'body', 'px4_local_origin',
+                          rotation, (0, 0, 0))
+
+
 def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
                        camera_topic, mavlink_port=14555, dialect='common',
                        readiness_timeout_s=30.0, stale_after_s=1.0,
@@ -169,8 +185,8 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
 
     if simulation_opt_in is not True:
         raise PermissionError('mission requires --simulation-only explicit opt-in')
-    if middle_phase not in ('hold', 'waypoint'):
-        raise ValueError("middle_phase must be 'hold' or 'waypoint'")
+    if middle_phase not in ('hold', 'waypoint', 'visual_track'):
+        raise ValueError("middle_phase must be 'hold', 'waypoint', or 'visual_track'")
     if not calibration_path or not Path(calibration_path).is_file():
         raise ValueError('explicit calibration file is required before SITL launch')
     calibration = load_calibration(calibration_path)
@@ -251,7 +267,13 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
             raise TimeoutError('native camera and LOCAL_POSITION_NED did not become ready')
         if latest_frame.source_clock != calibration.source_clock:
             raise ValueError('camera source clock does not match explicit calibration')
-        runner = SITLMissionRunner(launcher, None,
+        if middle_phase == 'visual_track':
+            from aerotrace.sitl_visual_controller import SITLVisualController
+            visual_controller = SITLVisualController(mode='sitl',
+                max_frame_age_ns=int(stale_after_s * 1_000_000_000), max_speed_m_s=0.5)
+        else:
+            visual_controller = None
+        runner = SITLMissionRunner(launcher, visual_controller,
             clock_mapper=lambda clock, stamp: calibration.map_time(clock, stamp),
             velocity_transform=calibration.transform,
             stale_after_ns=int(stale_after_s * 1_000_000_000)).start()
@@ -284,16 +306,37 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                     break
                 sleep(0.005)
             if frame is None or latest_frame_seen is None or latest_sample_seen is None:
+                if latest_frame is not None:
+                    stopped = runner.command_velocity((0.0, 0.0, 0.0), phase='camera_stream_lost',
+                                                       input_frame_id=latest_frame.frame_id)
+                    evidence['decisions'].append({**stopped, 'status': 'camera_stream_lost'})
                 raise TimeoutError('camera or telemetry stream became stale; stopping setpoints')
             if monotonic() - latest_frame_seen > stale_after_s or monotonic() - latest_sample_seen > stale_after_s:
+                stopped = runner.command_velocity((0.0, 0.0, 0.0), phase='camera_or_telemetry_stale',
+                                                   input_frame_id=latest_frame.frame_id)
+                evidence['decisions'].append({**stopped, 'status': 'stale_input'})
                 raise TimeoutError('camera or telemetry stream became stale; stopping setpoints')
             if frame.source_clock != calibration.source_clock:
                 raise ValueError('camera source clock changed during mission')
             mapped_frame_ns = calibration.map_time(frame.source_clock, frame.source_time_ns)
             if (latest_frame is not None and frame.source_time_ns <= latest_frame.source_time_ns):
                 raise TimeoutError('camera source timestamp stopped advancing; stopping setpoints')
-            decision = runner.command_velocity(velocity, phase=phase,
-                                               input_frame_id=frame.frame_id)
+            if phase == 'visual_track':
+                attitude = getattr(telemetry, 'latest_attitude', None)
+                try:
+                    attitude_transform = _fresh_attitude_transform(attitude, monotonic(), stale_after_s)
+                except TimeoutError:
+                    stopped = runner.command_velocity((0.0, 0.0, 0.0), phase='attitude_stale',
+                                                       input_frame_id=frame.frame_id)
+                    evidence['decisions'].append({**stopped, 'status': 'stale_attitude'})
+                    raise
+                decision = runner.update(frame, now_source_ns=frame.source_time_ns,
+                    now_clock=frame.source_clock, velocity_transform=attitude_transform,
+                    attitude_received_monotonic_s=attitude['received_monotonic_s'])
+                decision['phase'] = phase
+            else:
+                decision = runner.command_velocity(velocity, phase=phase,
+                                                   input_frame_id=frame.frame_id)
             evidence['decisions'].append({**decision, 'frame_source_time_ns': frame.source_time_ns,
                 'frame_source_clock': frame.source_clock,
                 'mapped_sim_time_ns': mapped_frame_ns,

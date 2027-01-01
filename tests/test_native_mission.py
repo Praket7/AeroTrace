@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from aerotrace.native_mission import OwnedSITL, load_calibration, require_loopback_identity
+from aerotrace.native_mission import (OwnedSITL, _fresh_attitude_transform,
+                                      load_calibration, require_loopback_identity)
 
 
 class FakeProcess:
@@ -19,6 +20,16 @@ class FakeProcess:
 
 
 class NativeMissionTests(unittest.TestCase):
+    def test_visual_attitude_transform_requires_fresh_sample(self):
+        attitude = {'quaternion_wxyz': (1.0, 0.0, 0.0, 0.0),
+                    'received_monotonic_s': 4.9}
+        transform = _fresh_attitude_transform(attitude, 5.0, .2)
+        self.assertEqual(transform.rotation, ((1.0, 0.0, 0.0),
+                                              (0.0, 1.0, 0.0),
+                                              (0.0, 0.0, 1.0)))
+        with self.assertRaisesRegex(TimeoutError, 'stale or unavailable'):
+            _fresh_attitude_transform(attitude, 5.2, .2)
+
     def test_owned_launch_identity_and_cleanup(self):
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, 'Makefile').touch()

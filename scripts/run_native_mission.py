@@ -23,7 +23,7 @@ def main(argv=None):
     parser.add_argument('--stale-after', type=float, default=1.0, help='stream freshness threshold in seconds')
     parser.add_argument('--simulation-only', action='store_true',
                         help='explicitly authorize simulated takeoff, setpoints and landing')
-    parser.add_argument('--mission-phase', choices=('hold', 'waypoint'), default='hold')
+    parser.add_argument('--mission-phase', choices=('hold', 'waypoint', 'visual_track'), default='hold')
     parser.add_argument('--takeoff-height-m', type=float, default=0.6)
     parser.add_argument('--middle-duration', type=float, default=2.0, help='seconds')
     args = parser.parse_args(argv)

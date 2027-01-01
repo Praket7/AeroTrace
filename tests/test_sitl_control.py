@@ -243,6 +243,22 @@ class SITLMissionRunnerTests(unittest.TestCase):
         finally:
             runner.close()
 
+    def test_visual_update_uses_fresh_attitude_transform_and_records_it(self):
+        from aerotrace.frame_transform import FrameTransform
+        runner, _, frame = self.setup_runner()
+        # 90 degree yaw: body forward becomes local east/right.
+        transform = FrameTransform('body_frd', 'local_ned', 'body', 'ned',
+            ((0, -1, 0), (1, 0, 0), (0, 0, 1)), (0, 0, 0))
+        runner.start()
+        try:
+            decision = runner.update(frame, now_source_ns=120, now_clock='gazebo_clock',
+                velocity_transform=transform, attitude_received_monotonic_s=1.25)
+            self.assertEqual(decision['velocity_m_s'], [0.1, 0.2, 0.0])
+            self.assertEqual(decision['attitude_received_monotonic_s'], 1.25)
+            self.assertEqual(decision['transform_rotation'], [list(r) for r in transform.rotation])
+        finally:
+            runner.close()
+
     def test_stale_or_unmapped_input_stops_and_fails_closed(self):
         runner, _, frame = self.setup_runner()
         runner.start()

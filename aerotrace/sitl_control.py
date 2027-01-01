@@ -369,7 +369,8 @@ class SITLMissionRunner:
                 return
             self._stop.wait(self.period_s)
 
-    def update(self, frame, *, now_source_ns, now_clock, telemetry_fresh=True):
+    def update(self, frame, *, now_source_ns, now_clock, telemetry_fresh=True,
+               velocity_transform=None, attitude_received_monotonic_s=None):
         """Apply one policy frame; return its ID and source-clock provenance."""
         import time
         if self._error is not None:
@@ -403,9 +404,14 @@ class SITLMissionRunner:
         policy_frame = replace(frame, source_time_ns=capture_sim_ns,
                                source_clock='mapped_simulation_clock')
         command = self.controller.update(policy_frame, now_ns=now_sim_ns)
+        transform = velocity_transform or self.velocity_transform
+        if (not isinstance(transform, type(self.velocity_transform))
+                or transform.source_frame != 'body_frd' or transform.target_frame != 'local_ned'):
+            self._fail_closed('fresh body-to-NED attitude transform is unavailable')
+            raise RuntimeError('fresh body-to-NED attitude transform is unavailable')
         vector = (command.forward_m_s, command.right_m_s, 0.0)
-        origin = self.velocity_transform.transform_point((0, 0, 0))
-        endpoint = self.velocity_transform.transform_point(vector)
+        origin = transform.transform_point((0, 0, 0))
+        endpoint = transform.transform_point(vector)
         target = tuple(endpoint[i] - origin[i] for i in range(3))
         if command.status != 'tracking':
             target = (0.0, 0.0, 0.0)
@@ -416,7 +422,9 @@ class SITLMissionRunner:
         decision = {'input_frame_id': frame_id, 'source_clock': source_clock,
                     'source_time_ns': stamp, 'mapped_sim_time_ns': capture_sim_ns,
                     'velocity_m_s': list(target), 'status': command.status,
-                    'reference_frame': 'local_ned'}
+                    'reference_frame': 'local_ned',
+                    'attitude_received_monotonic_s': attitude_received_monotonic_s,
+                    'transform_rotation': [list(row) for row in transform.rotation]}
         self.decisions.append(decision)
         return decision
 

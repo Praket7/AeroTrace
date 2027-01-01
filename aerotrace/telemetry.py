@@ -68,6 +68,7 @@ class MavlinkTelemetryReceiver:
         self._socket.bind(('127.0.0.1', port))
         self._socket.settimeout(0.25)
         self._last_sequence = {}
+        self.latest_attitude = None
         self._counts = dict(datagrams=0, valid_packets=0, mapped_messages=0,
                             malformed_packets=0, sequence_gaps=0, sequence_duplicates=0,
                             sequence_out_of_order=0, foreign_sources=0)
@@ -140,6 +141,16 @@ class MavlinkTelemetryReceiver:
                         continue
                 self._last_sequence[stream] = seq
                 if message.get_type() != 'LOCAL_POSITION_NED':
+                    if message.get_type() == 'ATTITUDE_QUATERNION':
+                        values = tuple(getattr(message, key, None) for key in ('q1', 'q2', 'q3', 'q4'))
+                        if all(type(v) in (int, float) and math.isfinite(v) for v in values):
+                            norm = math.sqrt(sum(v * v for v in values))
+                            if abs(norm - 1.0) <= 0.02:
+                                self.latest_attitude = {
+                                    'quaternion_wxyz': tuple(v / norm for v in values),
+                                    'received_monotonic_s': time.monotonic(),
+                                    'time_boot_ms': int(getattr(message, 'time_boot_ms', 0)),
+                                    'source_system': system, 'source_component': component}
                     continue
                 mapped = map_local_position(message.to_dict(), source_system=system,
                                             source_component=component,
