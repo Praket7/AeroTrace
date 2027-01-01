@@ -231,3 +231,26 @@ macOS 27.3.1, an untagged PX4 checkout with 28 unresolved recursive submodules,
 and no supported clean-host launch evidence. No PX4/Gazebo process or live
 sensor message was validated. P0-01 therefore remains open, and the actual
 macOS 15 setup and camera/odometry smoke commands remain untested.
+
+## Local SITL process supervisor (AT-123, 2027-01-01)
+
+`scripts/sitl_supervisor.py` wraps the documented pinned camera launch
+`make px4_sitl gz_x500_mono_cam`. It checks caller-selected loopback UDP ports
+before launch, captures combined output in an append-only log, rejects an
+early child exit inside a bounded startup window, and terminates the process
+group on Ctrl-C with a five-second escalation to force kill. PX4 v1.16's
+official [simulation guide](https://docs.px4.io/v1.16/en/simulation/) is cited
+for the make-target contract and explains why the supervisor does not assume
+local port assignments. Port probing is an availability check with a race
+before process bind; remaining alive through the window does not establish
+simulator or sensor readiness.
+
+At 2027-01-01 15:31 UTC,
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_sitl_supervisor
+tests.test_preflight tests.test_setup_recipe` passed 17 tests. They used fake
+processes and a temporary occupied UDP port. `python3 scripts/preflight.py`
+reported Python 3.10.18, Gazebo `gz-sim 8.16.0`, macOS 27.3.1 arm64 (outside
+the supported macOS 15 profile), missing Ninja, and no PX4 checkout supplied.
+The native supervisor launch was not attempted because this environment does
+not have a verified pinned PX4 checkout; no live Gazebo, camera or telemetry
+validation is claimed. P0-01 remains open.

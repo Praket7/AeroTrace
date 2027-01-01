@@ -39,13 +39,16 @@ The lock contains the complete dependency resolution for the tagged PX4 requirem
 
 ## Launch and smoke evidence
 
-In the pinned PX4 checkout, launch the camera vehicle with the documented PX4 make target:
+Use the local supervisor from the AeroTrace checkout to launch the camera vehicle with the documented PX4 make target:
 
 ```sh
-make px4_sitl gz_x500_mono_cam
+python3 scripts/sitl_supervisor.py --px4-dir "$HOME/src/PX4-Autopilot" \
+  --startup-timeout 30 --log "$TMPDIR/aerotrace-sitl/camera-sitl.log"
 ```
 
-Leave that process running. In a second terminal configured with the same Python and environment, from AeroTrace:
+The supervisor starts only the pinned `make px4_sitl gz_x500_mono_cam` command, appends stdout and stderr to the chosen log, and requires the process to remain alive for the startup window. If it exits during that window, startup fails with the status and log path. Ctrl-C sends termination to the process group and escalates after five seconds. It stays attached after the startup window; stopping it stops the supervised launch. Supply `--udp-port PORT` once per locally-bound UDP port your site configuration requires to be free; the supervisor probes those loopback ports before launch and aborts on a conflict. The probe is not a reservation, so another process can claim a port in the gap. No port is assumed by default because PX4's v1.16 guide distinguishes remote MAVLink ports from local UDP ports and says startup scripts specify them; the Gazebo integration directly uses Gazebo APIs. A surviving process is not proof of Gazebo readiness or sensor delivery; use the live preflight below for those checks. See the [PX4 v1.16 simulation port and launch reference](https://docs.px4.io/v1.16/en/simulation/). This is local process supervision only, with no daemon, remote control or multi-instance management.
+
+In a second terminal configured with the same Python and environment, from AeroTrace:
 
 ```sh
 python3 scripts/preflight.py --px4-dir "$HOME/src/PX4-Autopilot"
