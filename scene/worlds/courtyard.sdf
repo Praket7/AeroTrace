@@ -2549,5 +2549,85 @@
         </collision>
       </link>
     </model>
+    <model name="wear_pad_south_1">
+      <static>true</static>
+      <pose>7.45 -1.14 0.025 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.13 0.035 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.33 0.34 0.29 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wear_pad_south_2">
+      <static>true</static>
+      <pose>8.35 -1.135 0.025 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.09 0.045 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.33 0.34 0.29 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wear_pad_west_1">
+      <static>true</static>
+      <pose>6.86 -0.48 0.025 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.11 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.33 0.34 0.29 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wear_threshold_1">
+      <static>true</static>
+      <pose>-0.28 5.96 0.081 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.22 0.08 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.32 0.33 0.31 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wear_threshold_2">
+      <static>true</static>
+      <pose>0.19 6.01 0.081 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.14 0.055 0.001</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.34 0.35 0.32 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
   </world>
 </sdf>

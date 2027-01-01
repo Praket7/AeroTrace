@@ -83,3 +83,5 @@ A standalone [experiment evidence report](docs/experiment-report.md) exports one
 Procedural concrete, painted-steel, bare-metal and asphalt study maps and their limitations are documented in [material swatches](docs/material-swatches.md). They have not yet been compared in Gazebo and the browser.
 
 The [texture scale and UV audit](docs/texture-uv-audit.md) contains labeled CPU projection fixtures for proposed courtyard mappings; the scene's actual renderer integration and grazing-motion review remain open.
+
+The courtyard includes a preliminary localized wear study; its actual renderer views and visual acceptance remain open. See [courtyard documentation](docs/courtyard.md#localized-wear-study-at-065-partial).
