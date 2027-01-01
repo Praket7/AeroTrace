@@ -21,12 +21,12 @@
       <static>true</static>
       <link name="camera_link">
         <sensor name="camera" type="camera">
-          <pose>0 -24 7 0 0.28 1.5707963267948966</pose>
+          <pose>0 -24 7 0 0.28 1.570796327</pose>
           <always_on>true</always_on>
           <update_rate>5</update_rate>
           <topic>/courtyard/validation_camera/image</topic>
           <camera>
-            <horizontal_fov>1.0471975511965976</horizontal_fov>
+            <horizontal_fov>1.047197551</horizontal_fov>
             <image>
               <width>640</width>
               <height>480</height>
@@ -838,7 +838,7 @@
     </model>
     <model name="conduit_left_elbow">
       <static>true</static>
-      <pose>-2.0799999999999996 5.91 3.22 0 0 0</pose>
+      <pose>-2.08 5.91 3.22 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -854,7 +854,7 @@
     </model>
     <model name="conduit_left_end">
       <static>true</static>
-      <pose>-1.8599999999999999 5.955 3.22 0 0 0</pose>
+      <pose>-1.86 5.955 3.22 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -918,7 +918,7 @@
     </model>
     <model name="conduit_right_elbow">
       <static>true</static>
-      <pose>2.0799999999999996 5.91 3.22 0 0 0</pose>
+      <pose>2.08 5.91 3.22 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -934,7 +934,7 @@
     </model>
     <model name="conduit_right_end">
       <static>true</static>
-      <pose>1.8599999999999999 5.955 3.22 0 0 0</pose>
+      <pose>1.86 5.955 3.22 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1078,7 +1078,7 @@
     </model>
     <model name="asphalt_fleck_05">
       <static>true</static>
-      <pose>-16.599999999999998 -13.5 0.007 0 0 0</pose>
+      <pose>-16.6 -13.5 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1174,7 +1174,7 @@
     </model>
     <model name="asphalt_fleck_11">
       <static>true</static>
-      <pose>-16.599999999999998 -8.4 0.007 0 0 0</pose>
+      <pose>-16.6 -8.4 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1190,7 +1190,7 @@
     </model>
     <model name="asphalt_fleck_12">
       <static>true</static>
-      <pose>-19.7 -3.3000000000000007 0.007 0 0 0</pose>
+      <pose>-19.7 -3.3 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1206,7 +1206,7 @@
     </model>
     <model name="asphalt_fleck_13">
       <static>true</static>
-      <pose>-19.08 -3.3000000000000007 0.007 0 0 0</pose>
+      <pose>-19.08 -3.3 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1222,7 +1222,7 @@
     </model>
     <model name="asphalt_fleck_14">
       <static>true</static>
-      <pose>-18.46 -3.3000000000000007 0.007 0 0 0</pose>
+      <pose>-18.46 -3.3 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1238,7 +1238,7 @@
     </model>
     <model name="asphalt_fleck_15">
       <static>true</static>
-      <pose>-17.84 -3.3000000000000007 0.007 0 0 0</pose>
+      <pose>-17.84 -3.3 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1254,7 +1254,7 @@
     </model>
     <model name="asphalt_fleck_16">
       <static>true</static>
-      <pose>-17.22 -3.3000000000000007 0.007 0 0 0</pose>
+      <pose>-17.22 -3.3 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1270,7 +1270,7 @@
     </model>
     <model name="asphalt_fleck_17">
       <static>true</static>
-      <pose>-16.599999999999998 -3.3000000000000007 0.007 0 0 0</pose>
+      <pose>-16.6 -3.3 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1286,7 +1286,7 @@
     </model>
     <model name="asphalt_fleck_18">
       <static>true</static>
-      <pose>-19.7 1.799999999999999 0.007 0 0 0</pose>
+      <pose>-19.7 1.8 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1302,7 +1302,7 @@
     </model>
     <model name="asphalt_fleck_19">
       <static>true</static>
-      <pose>-19.08 1.799999999999999 0.007 0 0 0</pose>
+      <pose>-19.08 1.8 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1318,7 +1318,7 @@
     </model>
     <model name="asphalt_fleck_20">
       <static>true</static>
-      <pose>-18.46 1.799999999999999 0.007 0 0 0</pose>
+      <pose>-18.46 1.8 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1334,7 +1334,7 @@
     </model>
     <model name="asphalt_fleck_21">
       <static>true</static>
-      <pose>-17.84 1.799999999999999 0.007 0 0 0</pose>
+      <pose>-17.84 1.8 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1350,7 +1350,7 @@
     </model>
     <model name="asphalt_fleck_22">
       <static>true</static>
-      <pose>-17.22 1.799999999999999 0.007 0 0 0</pose>
+      <pose>-17.22 1.8 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1366,7 +1366,7 @@
     </model>
     <model name="asphalt_fleck_23">
       <static>true</static>
-      <pose>-16.599999999999998 1.799999999999999 0.007 0 0 0</pose>
+      <pose>-16.6 1.8 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1382,7 +1382,7 @@
     </model>
     <model name="asphalt_fleck_24">
       <static>true</static>
-      <pose>-19.7 6.899999999999999 0.007 0 0 0</pose>
+      <pose>-19.7 6.9 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1398,7 +1398,7 @@
     </model>
     <model name="asphalt_fleck_25">
       <static>true</static>
-      <pose>-19.08 6.899999999999999 0.007 0 0 0</pose>
+      <pose>-19.08 6.9 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1414,7 +1414,7 @@
     </model>
     <model name="asphalt_fleck_26">
       <static>true</static>
-      <pose>-18.46 6.899999999999999 0.007 0 0 0</pose>
+      <pose>-18.46 6.9 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1430,7 +1430,7 @@
     </model>
     <model name="asphalt_fleck_27">
       <static>true</static>
-      <pose>-17.84 6.899999999999999 0.007 0 0 0</pose>
+      <pose>-17.84 6.9 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1446,7 +1446,7 @@
     </model>
     <model name="asphalt_fleck_28">
       <static>true</static>
-      <pose>-17.22 6.899999999999999 0.007 0 0 0</pose>
+      <pose>-17.22 6.9 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1462,7 +1462,7 @@
     </model>
     <model name="asphalt_fleck_29">
       <static>true</static>
-      <pose>-16.599999999999998 6.899999999999999 0.007 0 0 0</pose>
+      <pose>-16.6 6.9 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1558,7 +1558,7 @@
     </model>
     <model name="asphalt_fleck_35">
       <static>true</static>
-      <pose>-16.599999999999998 12.0 0.007 0 0 0</pose>
+      <pose>-16.6 12.0 0.007 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1590,7 +1590,7 @@
     </model>
     <model name="gravel_stone_01">
       <static>true</static>
-      <pose>16.549999999999997 -13.84 0.011 0 0 0</pose>
+      <pose>16.55 -13.84 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1622,7 +1622,7 @@
     </model>
     <model name="gravel_stone_03">
       <static>true</static>
-      <pose>17.349999999999998 -14.0 0.011 0 0 0</pose>
+      <pose>17.35 -14.0 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1670,7 +1670,7 @@
     </model>
     <model name="gravel_stone_06">
       <static>true</static>
-      <pose>18.549999999999997 -14.0 0.011 0 0 0</pose>
+      <pose>18.55 -14.0 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1702,7 +1702,7 @@
     </model>
     <model name="gravel_stone_08">
       <static>true</static>
-      <pose>19.349999999999998 -13.68 0.011 0 0 0</pose>
+      <pose>19.35 -13.68 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1750,7 +1750,7 @@
     </model>
     <model name="gravel_stone_11">
       <static>true</static>
-      <pose>16.549999999999997 -8.28 0.011 0 0 0</pose>
+      <pose>16.55 -8.28 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1782,7 +1782,7 @@
     </model>
     <model name="gravel_stone_13">
       <static>true</static>
-      <pose>17.349999999999998 -8.44 0.011 0 0 0</pose>
+      <pose>17.35 -8.44 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1830,7 +1830,7 @@
     </model>
     <model name="gravel_stone_16">
       <static>true</static>
-      <pose>18.549999999999997 -8.44 0.011 0 0 0</pose>
+      <pose>18.55 -8.44 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1862,7 +1862,7 @@
     </model>
     <model name="gravel_stone_18">
       <static>true</static>
-      <pose>19.349999999999998 -8.6 0.011 0 0 0</pose>
+      <pose>19.35 -8.6 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1894,7 +1894,7 @@
     </model>
     <model name="gravel_stone_20">
       <static>true</static>
-      <pose>16.15 -2.8799999999999994 0.011 0 0 0</pose>
+      <pose>16.15 -2.88 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1910,7 +1910,7 @@
     </model>
     <model name="gravel_stone_21">
       <static>true</static>
-      <pose>16.549999999999997 -3.1999999999999993 0.011 0 0 0</pose>
+      <pose>16.55 -3.2 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1926,7 +1926,7 @@
     </model>
     <model name="gravel_stone_22">
       <static>true</static>
-      <pose>16.95 -3.039999999999999 0.011 0 0 0</pose>
+      <pose>16.95 -3.04 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1942,7 +1942,7 @@
     </model>
     <model name="gravel_stone_23">
       <static>true</static>
-      <pose>17.349999999999998 -2.8799999999999994 0.011 0 0 0</pose>
+      <pose>17.35 -2.88 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1958,7 +1958,7 @@
     </model>
     <model name="gravel_stone_24">
       <static>true</static>
-      <pose>17.75 -3.1999999999999993 0.011 0 0 0</pose>
+      <pose>17.75 -3.2 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1974,7 +1974,7 @@
     </model>
     <model name="gravel_stone_25">
       <static>true</static>
-      <pose>18.15 -3.039999999999999 0.011 0 0 0</pose>
+      <pose>18.15 -3.04 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -1990,7 +1990,7 @@
     </model>
     <model name="gravel_stone_26">
       <static>true</static>
-      <pose>18.549999999999997 -2.8799999999999994 0.011 0 0 0</pose>
+      <pose>18.55 -2.88 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2006,7 +2006,7 @@
     </model>
     <model name="gravel_stone_27">
       <static>true</static>
-      <pose>18.95 -3.1999999999999993 0.011 0 0 0</pose>
+      <pose>18.95 -3.2 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2022,7 +2022,7 @@
     </model>
     <model name="gravel_stone_28">
       <static>true</static>
-      <pose>19.349999999999998 -3.039999999999999 0.011 0 0 0</pose>
+      <pose>19.35 -3.04 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2038,7 +2038,7 @@
     </model>
     <model name="gravel_stone_29">
       <static>true</static>
-      <pose>19.75 -2.8799999999999994 0.011 0 0 0</pose>
+      <pose>19.75 -2.88 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2054,7 +2054,7 @@
     </model>
     <model name="gravel_stone_30">
       <static>true</static>
-      <pose>16.15 2.200000000000003 0.011 0 0 0</pose>
+      <pose>16.15 2.2 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2070,7 +2070,7 @@
     </model>
     <model name="gravel_stone_31">
       <static>true</static>
-      <pose>16.549999999999997 2.360000000000003 0.011 0 0 0</pose>
+      <pose>16.55 2.36 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2086,7 +2086,7 @@
     </model>
     <model name="gravel_stone_32">
       <static>true</static>
-      <pose>16.95 2.5200000000000027 0.011 0 0 0</pose>
+      <pose>16.95 2.52 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2102,7 +2102,7 @@
     </model>
     <model name="gravel_stone_33">
       <static>true</static>
-      <pose>17.349999999999998 2.200000000000003 0.011 0 0 0</pose>
+      <pose>17.35 2.2 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2118,7 +2118,7 @@
     </model>
     <model name="gravel_stone_34">
       <static>true</static>
-      <pose>17.75 2.360000000000003 0.011 0 0 0</pose>
+      <pose>17.75 2.36 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2134,7 +2134,7 @@
     </model>
     <model name="gravel_stone_35">
       <static>true</static>
-      <pose>18.15 2.5200000000000027 0.011 0 0 0</pose>
+      <pose>18.15 2.52 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2150,7 +2150,7 @@
     </model>
     <model name="gravel_stone_36">
       <static>true</static>
-      <pose>18.549999999999997 2.200000000000003 0.011 0 0 0</pose>
+      <pose>18.55 2.2 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2166,7 +2166,7 @@
     </model>
     <model name="gravel_stone_37">
       <static>true</static>
-      <pose>18.95 2.360000000000003 0.011 0 0 0</pose>
+      <pose>18.95 2.36 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2182,7 +2182,7 @@
     </model>
     <model name="gravel_stone_38">
       <static>true</static>
-      <pose>19.349999999999998 2.5200000000000027 0.011 0 0 0</pose>
+      <pose>19.35 2.52 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2198,7 +2198,7 @@
     </model>
     <model name="gravel_stone_39">
       <static>true</static>
-      <pose>19.75 2.200000000000003 0.011 0 0 0</pose>
+      <pose>19.75 2.2 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2214,7 +2214,7 @@
     </model>
     <model name="gravel_stone_40">
       <static>true</static>
-      <pose>16.15 7.760000000000002 0.011 0 0 0</pose>
+      <pose>16.15 7.76 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2230,7 +2230,7 @@
     </model>
     <model name="gravel_stone_41">
       <static>true</static>
-      <pose>16.549999999999997 7.920000000000002 0.011 0 0 0</pose>
+      <pose>16.55 7.92 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2246,7 +2246,7 @@
     </model>
     <model name="gravel_stone_42">
       <static>true</static>
-      <pose>16.95 7.600000000000001 0.011 0 0 0</pose>
+      <pose>16.95 7.6 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2262,7 +2262,7 @@
     </model>
     <model name="gravel_stone_43">
       <static>true</static>
-      <pose>17.349999999999998 7.760000000000002 0.011 0 0 0</pose>
+      <pose>17.35 7.76 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2278,7 +2278,7 @@
     </model>
     <model name="gravel_stone_44">
       <static>true</static>
-      <pose>17.75 7.920000000000002 0.011 0 0 0</pose>
+      <pose>17.75 7.92 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2294,7 +2294,7 @@
     </model>
     <model name="gravel_stone_45">
       <static>true</static>
-      <pose>18.15 7.600000000000001 0.011 0 0 0</pose>
+      <pose>18.15 7.6 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2310,7 +2310,7 @@
     </model>
     <model name="gravel_stone_46">
       <static>true</static>
-      <pose>18.549999999999997 7.760000000000002 0.011 0 0 0</pose>
+      <pose>18.55 7.76 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2326,7 +2326,7 @@
     </model>
     <model name="gravel_stone_47">
       <static>true</static>
-      <pose>18.95 7.920000000000002 0.011 0 0 0</pose>
+      <pose>18.95 7.92 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2342,7 +2342,7 @@
     </model>
     <model name="gravel_stone_48">
       <static>true</static>
-      <pose>19.349999999999998 7.600000000000001 0.011 0 0 0</pose>
+      <pose>19.35 7.6 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2358,7 +2358,7 @@
     </model>
     <model name="gravel_stone_49">
       <static>true</static>
-      <pose>19.75 7.760000000000002 0.011 0 0 0</pose>
+      <pose>19.75 7.76 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2390,7 +2390,7 @@
     </model>
     <model name="gravel_stone_51">
       <static>true</static>
-      <pose>16.549999999999997 13.0 0.011 0 0 0</pose>
+      <pose>16.55 13.0 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2422,7 +2422,7 @@
     </model>
     <model name="gravel_stone_53">
       <static>true</static>
-      <pose>17.349999999999998 13.32 0.011 0 0 0</pose>
+      <pose>17.35 13.32 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2470,7 +2470,7 @@
     </model>
     <model name="gravel_stone_56">
       <static>true</static>
-      <pose>18.549999999999997 13.32 0.011 0 0 0</pose>
+      <pose>18.55 13.32 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>
@@ -2502,7 +2502,7 @@
     </model>
     <model name="gravel_stone_58">
       <static>true</static>
-      <pose>19.349999999999998 13.16 0.011 0 0 0</pose>
+      <pose>19.35 13.16 0.011 0 0 0</pose>
       <link name="body">
         <visual name="visual">
           <geometry>

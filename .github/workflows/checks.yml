@@ -6,6 +6,21 @@ on:
   workflow_dispatch:
 
 jobs:
+  scene-determinism:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/build_scene.py --check
+      - run: python scripts/build_scene.py --service-yard --check
+      - run: PYTHONPATH=tests python -m unittest tests.test_scene
+
   fast-unit:
     runs-on: ubuntu-latest
     steps:

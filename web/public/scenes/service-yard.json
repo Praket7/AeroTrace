@@ -55,14 +55,14 @@
       -20,
       18,
       0,
-      0.5895918845908111,
-      2.3036114285814033
+      0.589591885,
+      2.303611429
     ],
     "topic": "/service_yard/validation_camera/image",
     "update_rate_hz": 5,
     "width_px": 640,
     "height_px": 480,
-    "horizontal_fov_rad": 1.0471975511965976,
+    "horizontal_fov_rad": 1.047197551,
     "near_clip_m": 0.1,
     "far_clip_m": 100,
     "frame_axes": {
@@ -72,8 +72,8 @@
     },
     "projection": "pinhole, zero distortion",
     "intrinsics_px": {
-      "fx": 554.2562584220409,
-      "fy": 554.2562584220409,
+      "fx": 554.256258422,
+      "fy": 554.256258422,
       "cx": 320.0,
       "cy": 240.0
     }

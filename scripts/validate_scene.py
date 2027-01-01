@@ -84,12 +84,15 @@ def validate(data, root):
                     model.find('pose').attrib or model.find('./link/pose') is not None or
                     model.find('./link/visual/pose') is not None or len(model.findall('./link')) != 1 or
                     len(model.findall('./link/visual')) != 1): raise ValueError('unsupported pose or model structure')
-                if pose[:3] != obj.get('center_m') or visual != obj.get('size_m'): raise ValueError('visual bounds differ from manifest')
+                if (len(visual) != 3 or len(obj.get('center_m', [])) != 3 or len(obj.get('size_m', [])) != 3 or
+                    any(abs(a-b) > 5.1e-10 for a, b in zip(pose[:3], obj['center_m'])) or
+                    any(abs(a-b) > 5.1e-10 for a, b in zip(visual, obj['size_m']))):
+                    raise ValueError('visual bounds differ from manifest')
                 if len(colliders) != int(obj.get('collision') is True): raise ValueError('collision count differs from manifest')
                 if colliders:
                     collider = colliders[0]
                     size = [float(x) for x in collider.findtext('./geometry/box/size', '').split()]
-                    if collider.find('pose') is not None or size != visual: raise ValueError('collision bounds differ from visual box')
+                    if collider.find('pose') is not None or any(abs(a-b) > 1e-12 for a, b in zip(size, visual)): raise ValueError('collision bounds differ from visual box')
             except (ValueError, TypeError) as exc: error(f'{path}:{name}', f'{exc}; inspect or regenerate SDF')
         if sensor_id:
             camera = mapped.get(sensor_id)

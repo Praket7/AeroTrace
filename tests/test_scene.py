@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 from scripts.build_scene import (BROWSER_OUTPUT, LOW_SUN_BROWSER_OUTPUT, MANIFEST, OUTPUT,
                                  asset_provenance_hash, debug_report, generate, generate_browser,
-                                 low_sun_variant, seeded_variant, validate)
+                                 low_sun_variant, seeded_variant, validate, _canonicalize_numbers)
 from scripts.project_scene_landmarks import project
 
 class SceneTests(unittest.TestCase):
@@ -24,6 +24,15 @@ class SceneTests(unittest.TestCase):
         broken = copy.deepcopy(self.data)
         broken['lighting']['direction_world_enu'] = [0, 0, 1]
         with self.assertRaises(ValueError): validate(broken)
+
+    def test_generated_numbers_use_documented_canonical_precision(self):
+        # Differences below half a nanounit collapse; geometry-scale changes remain visible.
+        self.assertEqual(_canonicalize_numbers({'fx': 554.2562584220409}),
+                         _canonicalize_numbers({'fx': 554.2562584220499}))
+        self.assertNotEqual(_canonicalize_numbers({'x_m': 1.000000001}),
+                            _canonicalize_numbers({'x_m': 1.000000002}))
+        exported = json.loads(generate_browser(self.data))
+        self.assertEqual(exported['validation_camera']['intrinsics_px']['fx'], 554.256258422)
 
     def test_native_world_declares_validation_camera_in_metric_frame(self):
         camera = self.data['gazebo_sensor']
@@ -42,7 +51,8 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(sensor.attrib['type'], 'camera')
         self.assertEqual(sensor.findtext('topic'), camera['topic'])
         self.assertEqual(float(sensor.findtext('update_rate')), camera['update_rate_hz'])
-        self.assertEqual([float(v) for v in sensor.findtext('pose').split()], camera['pose_m_rpy'])
+        for actual, expected in zip([float(v) for v in sensor.findtext('pose').split()], camera['pose_m_rpy']):
+            self.assertAlmostEqual(actual, expected, delta=5.1e-10)
         self.assertEqual(sensor.findtext('./camera/image/format'), 'R8G8B8')
         self.assertEqual(int(sensor.findtext('./camera/image/width')), camera['width_px'])
         self.assertEqual(int(sensor.findtext('./camera/image/height')), camera['height_px'])
@@ -229,7 +239,8 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(set(models), set(self.objects))
         for name, obj in self.objects.items():
             model = models[name]
-            self.assertEqual([float(v) for v in model.findtext('pose').split()[:3]], obj['center_m'])
+            for actual, expected in zip([float(v) for v in model.findtext('pose').split()[:3]], obj['center_m']):
+                self.assertAlmostEqual(actual, expected, delta=5.1e-10)
             visual = model.find('./link/visual/geometry/box/size').text
             collision = model.find('./link/collision/geometry/box/size')
             self.assertEqual(collision is not None, obj['collision'])
@@ -257,8 +268,15 @@ class SceneTests(unittest.TestCase):
                                            pose[axis] + sign * size[axis] / 2, places=9)
         fixture = json.loads((MANIFEST.parent.parent / 'fixtures/scene-landmarks.json').read_text())
         self.assertEqual((fixture['units'], fixture['frame']), (browser['units'], browser['frame']))
-        self.assertEqual({k: browser['validation_camera'][k] for k in self.data['gazebo_sensor']},
-                         self.data['gazebo_sensor'])
+        actual_camera = {k: browser['validation_camera'][k] for k in self.data['gazebo_sensor']}
+        for key, expected in self.data['gazebo_sensor'].items():
+            if isinstance(expected, list):
+                for actual, source in zip(actual_camera[key], expected):
+                    self.assertAlmostEqual(actual, source, delta=5.1e-10)
+            elif isinstance(expected, float):
+                self.assertAlmostEqual(actual_camera[key], expected, delta=5.1e-10)
+            else:
+                self.assertEqual(actual_camera[key], expected)
         intrinsics = browser['validation_camera']['intrinsics_px']
         self.assertAlmostEqual(intrinsics['fx'], intrinsics['fy'])
         self.assertEqual((intrinsics['cx'], intrinsics['cy']), (320, 240))

@@ -19,6 +19,21 @@ LOW_SUN_BROWSER_OUTPUT = ROOT / 'web/public/scenes/courtyard-low-sun.json'
 LOW_SUN_DIRECTION = [-0.5, 0.3, -0.15]
 VARIANT_SCHEMA = 'courtyard-variation-v1'
 VARIANT_OFFSET_BOUND_M = 0.25
+CANONICAL_DECIMAL_PLACES = 9
+
+def _canonicalize_numbers(value):
+    """Round generated numeric values to a platform-independent nanounit grid."""
+    if isinstance(value, float):
+        rounded = round(value, CANONICAL_DECIMAL_PLACES)
+        return 0.0 if rounded == 0 else rounded
+    if isinstance(value, list):
+        return [_canonicalize_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _canonicalize_numbers(item) for key, item in value.items()}
+    return value
+
+def _format_number(value):
+    return str(_canonicalize_numbers(value))
 
 def asset_provenance_hash(data):
     """Hash canonical asset records, independent of JSON whitespace/order."""
@@ -27,7 +42,7 @@ def asset_provenance_hash(data):
     return hashlib.sha256(payload).hexdigest()
 
 def _canonical_hash(value):
-    payload = json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+    payload = json.dumps(_canonicalize_numbers(value), sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
     return hashlib.sha256(payload).hexdigest()
 
 def seeded_variant(data, seed):
@@ -47,14 +62,15 @@ def seeded_variant(data, seed):
                            for value, delta in zip(obj['center_m'], offset)]
         changes.append({'id': obj['id'], 'offset_m': offset})
     validate(variant)
-    scene_hash = _canonical_hash(variant)
-    variant['variation'] = {
+    variation = {
         'schema': VARIANT_SCHEMA, 'seed': seed,
         'offset_bound_m': VARIANT_OFFSET_BOUND_M,
         'asset_provenance_sha256': asset_provenance_hash(data),
-        'scene_sha256': scene_hash,
         'object_offsets': changes,
     }
+    variant['variation'] = {**variation, 'scene_sha256': _canonical_hash({
+        'scene': variant, 'variation': variation,
+    })}
     return variant
 
 def validate(data):
@@ -173,7 +189,7 @@ def generate(data):
     scene = ET.SubElement(world, 'scene')
     lighting = data['lighting']
     gz = lighting['gazebo']
-    values = lambda v: ' '.join(map(str, v))
+    values = lambda v: ' '.join(map(_format_number, v))
     ET.SubElement(scene, 'ambient').text = values(gz['ambient_rgba'])
     ET.SubElement(scene, 'background').text = values(gz['background_rgba'])
     light = ET.SubElement(world, 'light', name='sun', type='directional')
@@ -196,29 +212,29 @@ def generate(data):
     sensor = ET.SubElement(link, 'sensor', name='camera', type='camera')
     ET.SubElement(sensor, 'pose').text = values(camera['pose_m_rpy'])
     ET.SubElement(sensor, 'always_on').text = 'true'
-    ET.SubElement(sensor, 'update_rate').text = str(camera['update_rate_hz'])
+    ET.SubElement(sensor, 'update_rate').text = _format_number(camera['update_rate_hz'])
     ET.SubElement(sensor, 'topic').text = camera['topic']
     specification = ET.SubElement(sensor, 'camera')
-    ET.SubElement(specification, 'horizontal_fov').text = str(camera['horizontal_fov_rad'])
+    ET.SubElement(specification, 'horizontal_fov').text = _format_number(camera['horizontal_fov_rad'])
     image = ET.SubElement(specification, 'image')
     ET.SubElement(image, 'width').text = str(camera['width_px'])
     ET.SubElement(image, 'height').text = str(camera['height_px'])
     ET.SubElement(image, 'format').text = 'R8G8B8'
     clip = ET.SubElement(specification, 'clip')
-    ET.SubElement(clip, 'near').text = str(camera['near_clip_m'])
-    ET.SubElement(clip, 'far').text = str(camera['far_clip_m'])
+    ET.SubElement(clip, 'near').text = _format_number(camera['near_clip_m'])
+    ET.SubElement(clip, 'far').text = _format_number(camera['far_clip_m'])
     for obj in data['objects']:
         model = ET.SubElement(world, 'model', name=obj['id'])
         ET.SubElement(model, 'static').text = 'true'
-        ET.SubElement(model, 'pose').text = ' '.join(map(str, obj['center_m'])) + ' 0 0 0'
+        ET.SubElement(model, 'pose').text = ' '.join(map(_format_number, obj['center_m'])) + ' 0 0 0'
         link = ET.SubElement(model, 'link', name='body')
         for kind in (['visual', 'collision'] if obj['collision'] else ['visual']):
             part = ET.SubElement(link, kind, name=kind)
             geo = ET.SubElement(part, 'geometry')
-            ET.SubElement(ET.SubElement(geo, 'box'), 'size').text = ' '.join(map(str, obj['size_m']))
+            ET.SubElement(ET.SubElement(geo, 'box'), 'size').text = ' '.join(map(_format_number, obj['size_m']))
             if kind == 'visual':
                 material = ET.SubElement(part, 'material')
-                ET.SubElement(material, 'diffuse').text = ' '.join(map(str, obj['color']))
+                ET.SubElement(material, 'diffuse').text = ' '.join(map(_format_number, obj['color']))
     ET.indent(sdf, space='  ')
     return ET.tostring(sdf, encoding='unicode', xml_declaration=True) + '\n'
 
@@ -249,7 +265,7 @@ def generate_browser(data):
                      'size_m': o['size_m'], 'color': o['color']}
                     for o in data['objects']],
     }
-    return json.dumps(scene, indent=2, ensure_ascii=False) + '\n'
+    return json.dumps(_canonicalize_numbers(scene), indent=2, ensure_ascii=False) + '\n'
 
 def debug_report(data):
     """A readable diagnostic inventory, not a renderer or a collision test."""
