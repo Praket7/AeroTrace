@@ -1,1 +1,10 @@
-{"name":"aerotrace-observer","private":true,"dependencies":{"three":"0.180.0"}}
+{
+  "name": "aerotrace-observer",
+  "private": true,
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "scripts": {
+    "build": "node scripts/build-public.mjs"
+  }
+}

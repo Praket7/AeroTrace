@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile, stat} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+const root = resolve('dist/public');
+const assets = ['web/', 'web/styles.css', 'web/workstation.js', 'web/observer.mjs',
+  'web/observer-scene.mjs', 'web/observer-quality.mjs', 'web/scene-hierarchy.mjs',
+  'web/policy-camera.mjs', 'web/telemetry-inspector.mjs', 'web/playback.mjs',
+  'web/timeline.mjs', 'web/investigation.mjs', 'web/comparison.mjs',
+  'web/public/scenes/courtyard.json', 'fixtures/policy-camera-delivered.json',
+  'fixtures/telemetry-inspector-synthetic.json', 'tests/fixtures/synthetic_run/telemetry.jsonl',
+  'node_modules/three/build/three.module.js', 'node_modules/three/build/three.core.js',
+  'node_modules/three/examples/jsm/controls/OrbitControls.js', 'node_modules/three/LICENSE',
+  'docs/motion-regression.md', 'docs/projection-calibration.md', 'docs/baseline-mission.md', 'docs/PRD.md'];
+
+test('static build serves its local dependencies and reports missing scene data', async () => {
+  const server = createServer(async (req, res) => {
+    try {
+      const path = resolve(root, '.' + new URL(req.url, 'http://localhost').pathname.replace(/^\/prefix/, ''));
+      if (!path.startsWith(root + '/')) throw Error('invalid path');
+      const file = (await stat(path)).isDirectory() ? `${path}/index.html` : path;
+      res.end(await readFile(file));
+    } catch { res.writeHead(404).end('missing'); }
+  });
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${server.address().port}/prefix/`;
+  try {
+    for (const asset of assets) assert.equal((await fetch(base + asset)).status, 200, asset);
+    assert.equal((await fetch(base + 'web/public/scenes/missing.json')).status, 404);
+    const html = await (await fetch(base + 'web/')).text();
+    assert.match(html, /SYNTHETIC/);
+    assert.match(html, /application module or dependency could not be loaded/);
+    const status = {textContent: ''};
+    const observer = {textContent: ''};
+    globalThis.document = {getElementById: id => id === 'scene-hierarchy-status' ? status : observer};
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = url => originalFetch(base + (url.includes('courtyard.json') ? 'web/public/scenes/missing.json' : 'tests/fixtures/synthetic_run/telemetry.jsonl'));
+    try {
+      await import(pathToFileURL(resolve(root, 'web/scene-hierarchy.mjs')));
+      await new Promise(done => setTimeout(done, 100));
+      assert.match(status.textContent, /Scene hierarchy unavailable/);
+      assert.deepEqual(await readFile(resolve(root, 'web/observer.mjs')), await readFile('web/observer.mjs'));
+      await import(pathToFileURL(resolve('web/observer.mjs')));
+      assert.match(observer.textContent, /Observer unavailable: Scene or fixture could not be loaded/);
+    } finally { globalThis.fetch = originalFetch; delete globalThis.document; }
+  } finally { await new Promise(done => server.close(done)); }
+});

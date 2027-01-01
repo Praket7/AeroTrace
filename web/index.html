@@ -9,7 +9,7 @@
   <script src="workstation.js" defer></script>
   <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
   <script type="module" src="scene-hierarchy.mjs"></script>
-  <script type="module" src="observer.mjs"></script>
+  <script type="module" src="observer.mjs" onerror="document.getElementById('observer-message').textContent = 'Observer unavailable: application module or dependency could not be loaded.'"></script>
   <script type="module" src="policy-camera.mjs"></script>
   <script type="module" src="telemetry-inspector.mjs"></script>
   <script type="module" src="playback.mjs"></script>

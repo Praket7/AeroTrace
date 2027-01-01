@@ -70,5 +70,5 @@ try {
   applyQuality();
   message.textContent = `${description.scene_id} · simplified observer geometry · synthetic fixture pose [${pose.measurements.position.value.join(', ')}] m ENU`;
 } catch (error) {
-  message.textContent = `Observer unavailable: ${error.message}. Serve the repository root and install dependencies.`;
+  message.textContent = `Observer unavailable: ${error.message}. Check the static deployment assets and reload.`;
 }
