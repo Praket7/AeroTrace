@@ -1,0 +1,42 @@
+{
+  "artifacts": {
+    "scene": "scene.txt",
+    "telemetry": "telemetry.jsonl"
+  },
+  "camera": {
+    "clock": "synthetic_sim",
+    "encoding": "mono8",
+    "height_px": 2,
+    "path": "camera.gray",
+    "role": "synthetic policy input fixture",
+    "source_time_ns": 0,
+    "step_bytes": 2,
+    "width_px": 2
+  },
+  "clock": {
+    "arrival": "not recorded",
+    "mapping": "not applicable; single synthetic clock",
+    "simulation": "synthetic_sim nanoseconds since fixture start"
+  },
+  "code_revision": "fixture specification v1 (hand-authored)",
+  "created_utc": "2027-01-01T06:53:33Z",
+  "policy": {
+    "name": "none; hand-authored outcome",
+    "version": "not applicable"
+  },
+  "provenance": "Hand-authored synthetic data; not a recording of a simulator or physical flight.",
+  "run_id": "synthetic-fixture-001",
+  "scene": {
+    "rendering_settings": "none; hand-authored bytes",
+    "revision": "synthetic-fixture-v1",
+    "sha256": "c9a31f60b44f8040f424e65254e09929a353807757fddf12dfb981e4fb31b438"
+  },
+  "schema_version": 1,
+  "seeds": {
+    "scenario": 0
+  },
+  "versions": {
+    "gazebo": "not used",
+    "px4": "not used"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "artifacts": [
+    {
+      "path": "camera.gray",
+      "sha256": "81f9456ee0bb909b7fb7c887c21c21f9fc45430e881dd5d92450609410fc3936"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "a5b118976f09f3fdd2086c29d784f60a91c374cd5ac86ff925a0f73e92d71c4a"
+    },
+    {
+      "path": "scene.txt",
+      "sha256": "c9a31f60b44f8040f424e65254e09929a353807757fddf12dfb981e4fb31b438"
+    },
+    {
+      "path": "telemetry.jsonl",
+      "sha256": "fd598bda8145c5ff93069411ee6ad124611b2aea1e0b399f466963d4687df8c5"
+    }
+  ],
+  "schema_version": 1
+}

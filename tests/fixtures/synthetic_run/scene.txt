@@ -1,0 +1,1 @@
+Synthetic fixture scene: flat plane, target at world origin, ENU metres.

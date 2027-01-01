@@ -15,6 +15,8 @@ no live camera or telemetry messages have been proven. See
 workstation and browser integration are not yet delivered. Reference images
 are generated concepts and contain illustrative data.
 
+A hand-authored [synthetic fixture bundle](docs/synthetic-fixture-bundle.md) verifies repeatable decoding and known camera, timing, and position outcomes without a simulator. It is not a recorded or physically validated run.
+
 ## Planned first release
 
 - One reproducible industrial courtyard scenario.
