@@ -86,6 +86,17 @@ class LivePreflightTests(unittest.TestCase):
             self.assertTrue(self.preflight.check_gazebo())
         self.assertIn("Gazebo gz-sim: 8.16.0", output.getvalue())
 
+    def test_missing_gazebo_recommends_clean_host_formula_install(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        output = StringIO()
+        with patch.object(self.preflight, "run", return_value=(127, "unavailable")), redirect_stdout(output):
+            self.assertFalse(self.preflight.check_gazebo())
+        report = output.getvalue()
+        self.assertIn("brew tap PX4/px4 && brew install px4-sim", report)
+        self.assertIn("./Tools/setup/macos.sh --sim-tools", report)
+
     def run_live(self, camera_type="gz.msgs.Image", telemetry_type="gz.msgs.Odometry",
                  camera_payload=None, telemetry_payload=None):
         from unittest.mock import patch

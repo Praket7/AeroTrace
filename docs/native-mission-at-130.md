@@ -46,3 +46,31 @@ submodules, then captured process logs and actual camera and telemetry samples.
 - [PX4 v1.16 macOS development setup](https://docs.px4.io/v1.16/en/dev_setup/dev_env_mac)
 - [PX4 v1.16 Gazebo simulation guide](https://docs.px4.io/v1.16/en/sim_gazebo_gz/)
 - [Gazebo Harmonic macOS binary support](https://gazebosim.org/docs/harmonic/install_osx/)
+
+## Follow-up native checkout inspection
+
+At 2027-01-01 17:12 UTC, inspected the task-supplied checkout at
+`/Users/pcg/Projects/AeroTrace-ops/native/PX4-Autopilot` without modifying it.
+`git describe --tags --exact-match` returned `v1.16.0`; `git rev-parse HEAD`
+returned `6ea3539157ca358c70a515878b77077af7d4611d`. Recursive submodule status
+reported 22 missing or non-pinned entries (including `Tools/simulation/gz`);
+only three entries matched their recorded commits. The checkout is 1.0G and
+has local submodule modifications, so it was not used as a build directory.
+There is no prepared PX4 build under this worktree. Preflight observed Python
+3.10.18, macOS 27.3.1 arm64, Gazebo `gz-sim 8.16.0`, Git 2.55.0, GNU Make
+3.81, CMake 4.5.1 and Apple clang 21.0.0; Ninja was unavailable. The host is
+outside the documented macOS 15 binary target.
+
+Ran `gz topic -l` with Gazebo Transport available; it exited 0 with empty
+stdout, so no runtime topics were advertised at inspection time. No SITL
+process was launched: the supplied dependency tree is not a clean writable
+build, no prepared build exists, and the supported host profile is not met.
+Consequently there are no native process logs, camera messages, or odometry
+messages from this attempt. P0-01 remains open. Preflight remediation now
+explicitly installs `px4-sim` before invoking the pinned helper, consistent
+with the helper's checked-in `px4-sim` branch behavior.
+
+Focused verification: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v
+tests.test_preflight tests.test_sitl_supervisor` passed all 17 tests. This
+covers repository diagnostics and mocked supervision; it does not establish
+native launch behavior.

@@ -57,7 +57,9 @@ def check_gazebo():
     print(f"{'PASS' if ok else 'FAIL'} Gazebo gz-sim: {detected}; expected Harmonic gz-sim "
           f"{MANIFEST['gazebo']['gz_sim_major']}.x (command: `gz sim --versions`)")
     if not ok:
-        print("  Action: from the pinned PX4 checkout run `./Tools/setup/macos.sh --sim-tools`, then rerun preflight")
+        print("  Action: from the pinned PX4 checkout, install the simulator formula first "
+              "(`brew tap PX4/px4 && brew install px4-sim`), then run "
+              "`./Tools/setup/macos.sh --sim-tools` and rerun preflight")
     return ok
 
 
