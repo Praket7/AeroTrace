@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Start owned local PX4/Gazebo SITL and record camera plus PX4 telemetry readiness."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from aerotrace.native_mission import run_native_capture
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--px4-dir', required=True, help='local PX4 checkout containing Makefile')
+    parser.add_argument('--calibration', required=True, help='explicit version 1 calibration JSON')
+    parser.add_argument('--manifest', required=True, help='validated AeroTrace run manifest JSON')
+    parser.add_argument('--output-root', required=True)
+    parser.add_argument('--camera-topic', required=True)
+    parser.add_argument('--mavlink-port', type=int, default=14555)
+    parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect')
+    parser.add_argument('--readiness-timeout', type=float, default=30.0, help='seconds')
+    parser.add_argument('--stale-after', type=float, default=1.0, help='stream freshness threshold in seconds')
+    args = parser.parse_args(argv)
+    try:
+        with open(args.manifest, encoding='utf-8') as stream:
+            manifest = json.load(stream)
+        result = run_native_capture(
+            px4_dir=args.px4_dir, calibration_path=args.calibration,
+            manifest=manifest, output_root=args.output_root,
+            camera_topic=args.camera_topic, mavlink_port=args.mavlink_port,
+            dialect=args.dialect, readiness_timeout_s=args.readiness_timeout,
+            stale_after_s=args.stale_after)
+    except Exception as exc:
+        parser.exit(2, f'native capture failed: {type(exc).__name__}: {exc}\n')
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
