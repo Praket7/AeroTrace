@@ -1,0 +1,50 @@
+// Synthetic samples on a simulation-time axis; null is an intentionally missing sample.
+export const samples = [
+  {time: 0, value: -1}, {time: 2000, value: -2}, {time: 4000, value: null},
+  {time: 6000, value: -4}, {time: 8000, value: -3}, {time: 10000, value: -2}
+];
+export const events = [{time: 2000, label: 'Synthetic policy decision'}, {time: 6000, label: 'Synthetic perturbation'}];
+
+export function sampleAt(time, data = samples) {
+  const sample = data.find(item => item.time === time);
+  return sample && Number.isFinite(sample.value) ? sample.value : null;
+}
+
+export function mountTimeline(doc, seek) {
+  const svg = doc.getElementById('timeline-plot');
+  const selected = doc.getElementById('timeline-selected');
+  const cursor = doc.getElementById('timeline-cursor');
+  const ns = 'http://www.w3.org/2000/svg';
+  const x = time => 20 + time / 10000 * 960;
+  const y = value => 10 + (-value / 5) * 80;
+  let previous = null;
+  for (const sample of samples) {
+    if (!Number.isFinite(sample.value)) { previous = null; continue; }
+    if (previous) {
+      const line = doc.createElementNS(ns, 'line');
+      for (const [key, value] of Object.entries({x1:x(previous.time), y1:y(previous.value), x2:x(sample.time), y2:y(sample.value)})) line.setAttribute(key, value);
+      line.setAttribute('class', 'plot-line'); svg.insertBefore(line, cursor);
+    }
+    const point = doc.createElementNS(ns, 'circle');
+    for (const [key, value] of Object.entries({cx:x(sample.time), cy:y(sample.value), r:6})) point.setAttribute(key, value);
+    point.setAttribute('class', 'plot-point'); svg.insertBefore(point, cursor);
+    previous = sample;
+  }
+  for (const event of events) {
+    const marker = doc.createElementNS(ns, 'line');
+    for (const [key, value] of Object.entries({x1:x(event.time), x2:x(event.time), y1:82, y2:98})) marker.setAttribute(key, value);
+    marker.setAttribute('class', 'plot-event'); svg.insertBefore(marker, cursor);
+  }
+  const choices = doc.getElementById('timeline-choices');
+  for (const item of [...samples.map(s => ({time:s.time, label: Number.isFinite(s.value) ? `Sample ${s.value} m` : 'Missing sample'})), ...events]) {
+    const button = doc.createElement('button');
+    button.type = 'button'; button.textContent = `${(item.time / 1000).toFixed(1)} s · ${item.label}`;
+    button.addEventListener('click', () => seek(item.time)); choices.appendChild(button);
+  }
+  return state => {
+    const pos = x(state.cursor); cursor.setAttribute('x1', pos); cursor.setAttribute('x2', pos);
+    const value = sampleAt(state.cursor);
+    const at = events.filter(event => event.time === state.cursor).map(event => event.label).join(', ');
+    selected.textContent = `${(state.cursor / 1000).toFixed(2)} s · ${value === null ? 'No telemetry sample at cursor' : `Down position: ${value.toFixed(2)} m (local NED)`}${at ? ` · ${at}` : ''}`;
+  };
+}

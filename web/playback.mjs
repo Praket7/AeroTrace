@@ -1,3 +1,5 @@
+import { mountTimeline } from './timeline.mjs';
+
 // Synthetic transport clock. Times are milliseconds relative to the fixture start.
 export function createPlayback({ duration = 10000, step = 100, now = () => performance.now() } = {}) {
   if (!Number.isFinite(duration) || duration < 0 || !Number.isFinite(step) || step <= 0) throw new RangeError('Invalid playback bounds');
@@ -27,6 +29,7 @@ export function mountPlayback(doc, clock = createPlayback()) {
   const play = doc.getElementById('playback-play'), step = doc.getElementById('playback-step');
   const seek = doc.getElementById('playback-seek'), speed = doc.getElementById('playback-speed');
   const status = doc.getElementById('playback-status'), time = doc.getElementById('playback-time');
+  let renderTimeline = () => {};
   function render(state) {
     play.textContent = state.playing ? 'Pause' : 'Play';
     play.setAttribute('aria-label', state.playing ? 'Pause playback' : 'Resume playback');
@@ -35,7 +38,8 @@ export function mountPlayback(doc, clock = createPlayback()) {
     seek.max = state.duration; seek.value = state.cursor;
     seek.setAttribute('aria-valuetext', `${(state.cursor / 1000).toFixed(2)} seconds of ${(state.duration / 1000).toFixed(2)} seconds`);
     time.textContent = `${(state.cursor / 1000).toFixed(2)} / ${(state.duration / 1000).toFixed(2)} s`;
-    status.textContent = state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture';
+    status.textContent = state.cursor >= state.duration ? 'End of fixture · seek back to play or step' : state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture';
+    renderTimeline(state);
   }
   play.addEventListener('click', () => render(clock.state().playing ? clock.pause() : clock.play()));
   step.addEventListener('click', () => render(clock.step()));
@@ -49,6 +53,7 @@ export function mountPlayback(doc, clock = createPlayback()) {
     else if (event.key === 'Home') { event.preventDefault(); render(clock.seek(0)); }
     else if (event.key === 'End') { event.preventDefault(); render(clock.seek(clock.state().duration)); }
   });
+  if (doc.getElementById('timeline-plot')) renderTimeline = mountTimeline(doc, value => render(clock.seek(value)));
   render(clock.state());
   function tick() { render(clock.update()); requestAnimationFrame(tick); }
   requestAnimationFrame(tick);
