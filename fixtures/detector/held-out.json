@@ -1,0 +1,10 @@
+{
+  "data_kind": "hand_authored_synthetic_fixture",
+  "sequences": [
+    {"sequence_id": "eval-positive-dim", "samples": [
+      {"case_id": "dim-positive", "kind": "complete", "intensity": 190, "label_present": true}]},
+    {"sequence_id": "eval-negative", "samples": [
+      {"case_id": "held-out-partial", "kind": "partial", "label_present": false},
+      {"case_id": "held-out-empty", "kind": "absent", "label_present": false}]}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "data_kind": "hand_authored_synthetic_fixture",
+  "threshold_candidates": [160, 180, 200, 220],
+  "sequences": [
+    {"sequence_id": "cal-clean-positive", "samples": [
+      {"case_id": "positive-shift-minus-4", "kind": "complete", "shift": -4, "label_present": true},
+      {"case_id": "positive-shift-plus-4", "kind": "complete", "shift": 4, "label_present": true}]},
+    {"sequence_id": "cal-negative", "samples": [
+      {"case_id": "partial-outline", "kind": "partial", "label_present": false},
+      {"case_id": "empty-frame", "kind": "absent", "label_present": false}]}
+  ]
+}

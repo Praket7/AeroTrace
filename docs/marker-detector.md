@@ -6,4 +6,10 @@ For a matched outline, confidence is a normalized geometric coverage margin: ave
 
 The input frame's encoding and row stride follow the ROS `sensor_msgs/Image` message fields; encoding determines channel interpretation and `step` is the full row length in bytes ([ROS 2 message definition](https://github.com/ros2/common_interfaces/blob/rolling/sensor_msgs/msg/Image.msg)). The detector does not infer camera intrinsics or physical pose from these image-space bounds.
 
+## Manifest split evaluation
+
+`scripts/evaluate_detector.py` reads separate [calibration](../fixtures/detector/calibration.json) and [held-out](../fixtures/detector/held-out.json) manifests. Each sample has an explicit sequence ID and label. The evaluator rejects duplicate IDs within either manifest and any calibration/held-out sequence overlap. It selects the threshold with the fewest calibration classification failures (lowest numeric threshold breaks ties), then reports each held-out prediction, detector status and failure flag, plus TP/TN/FP/FN counts. These manifests generate simple mono8 pixels from declared synthetic cases; they are not recorded camera sequences.
+
+Evidence recorded 2027-01-01: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_detector_evaluation` passed 3 tests, including overlap and duplicate-ID rejection. `PYTHONDONTWRITEBYTECODE=1 python3 scripts/evaluate_detector.py` selected threshold 160 after all four candidates tied at 0/4 calibration failures; held-out results were 0/3 failures (1 TP, 2 TN, 0 FP, 0 FN). This fixture is too small to establish meaningful threshold calibration or generalization. Licensed labeled sensor data, broader sequence-level splits and renderer/recorded/physical evaluation remain unavailable.
+
 Evidence recorded 2027-01-01: `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_marker_detector test_visual_correction` passed 8 tests. These are constructed synthetic frames only; no Gazebo image, recorded flight, or physical validation was available.
