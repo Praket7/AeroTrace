@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Scene lighting preset export (AT-153, partial; 2027-01-01)
+
+The existing `daylight-v1` and direction-only `low-sun-v1` now generate browser scene exports as well as Gazebo SDF worlds. Their world-ENU light-travel vectors and independent renderer exposure assumptions are recorded in [scene lighting presets](daylight-preset.md). `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_scene` passed 16 tests, `node tests/browser/observer-scene.mjs` passed browser scene construction and daylight light-direction assertions, and `python3 scripts/build_scene.py --check` passed. A Chrome screenshot attempt aborted during Playwright launch; no native Gazebo render was captured. Renderer appearance, actual shadow behavior and exposure differences remain unmeasured. This is reproducibility/configuration evidence only, not visual calibration or physical validation.
+
 ## Independent bundle replay (AT-150, 2027-01-01)
 
 Added `scripts/replay_bundle.py`, which verifies a bundle, indexes camera and telemetry samples with explicit nanosecond timestamps, and returns deterministic samples at or before each `--seek-ns` cursor. The CLI runs without a simulator. Updated the hand-authored fixture manifest to the current structured provenance shape and regenerated its inventory digests. At 2027-01-01 18:01 UTC, `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_bundle test_bundle_replay_process test_synthetic_bundle_fixture` passed 10 tests. The fresh-process test repeats the same cursor sequence in two independent processes and compares results, including a backward seek. All bundle contents are synthetic; they establish deterministic local bundle consumption only. No captured run, actual flight/simulator evidence, browser replay or exporter interoperability was tested. Checksum validation does not authenticate the bundle's origin. See [bundle integrity](bundle-integrity.md).

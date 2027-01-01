@@ -13,6 +13,7 @@ MANIFEST = ROOT / 'scene/manifests/courtyard.json'
 OUTPUT = ROOT / 'scene/worlds/courtyard.sdf'
 BROWSER_OUTPUT = ROOT / 'web/public/scenes/courtyard.json'
 LOW_SUN_OUTPUT = ROOT / 'scene/worlds/courtyard-low-sun.sdf'
+LOW_SUN_BROWSER_OUTPUT = ROOT / 'web/public/scenes/courtyard-low-sun.json'
 LOW_SUN_DIRECTION = [-0.5, 0.3, -0.15]
 
 def validate(data):
@@ -243,6 +244,7 @@ def main():
     result = generate(data)
     browser_result = generate_browser(data)
     low_sun_result = generate(low_sun_variant(data))
+    low_sun_browser_result = generate_browser(low_sun_variant(data))
     if args.debug_report:
         args.debug_report.write_text(debug_report(data))
         print('wrote diagnostic report', args.debug_report)
@@ -254,14 +256,18 @@ def main():
             raise SystemExit('generated browser scene is stale')
         if not LOW_SUN_OUTPUT.exists() or LOW_SUN_OUTPUT.read_text() != low_sun_result:
             raise SystemExit('generated low-sun world is stale')
+        if not LOW_SUN_BROWSER_OUTPUT.exists() or LOW_SUN_BROWSER_OUTPUT.read_text() != low_sun_browser_result:
+            raise SystemExit('generated low-sun browser scene is stale')
         print('scene manifest valid; generated worlds and browser scene match')
     else:
         OUTPUT.write_text(result)
         LOW_SUN_OUTPUT.write_text(low_sun_result)
+        LOW_SUN_BROWSER_OUTPUT.write_text(low_sun_browser_result)
         BROWSER_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         BROWSER_OUTPUT.write_text(browser_result)
         print('wrote', OUTPUT.relative_to(ROOT))
         print('wrote', LOW_SUN_OUTPUT.relative_to(ROOT))
+        print('wrote', LOW_SUN_BROWSER_OUTPUT.relative_to(ROOT))
         print('wrote', BROWSER_OUTPUT.relative_to(ROOT))
 
 if __name__ == '__main__':

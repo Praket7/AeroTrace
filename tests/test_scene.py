@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_scene import BROWSER_OUTPUT, MANIFEST, OUTPUT, debug_report, generate, generate_browser, low_sun_variant, validate
+from scripts.build_scene import BROWSER_OUTPUT, LOW_SUN_BROWSER_OUTPUT, MANIFEST, OUTPUT, debug_report, generate, generate_browser, low_sun_variant, validate
 from scripts.project_scene_landmarks import project
 
 class SceneTests(unittest.TestCase):
@@ -59,9 +59,16 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(variant['lighting']['direction_world_enu'], [-0.5, 0.3, -0.15])
         root = ET.fromstring(generate(variant))
         self.assertEqual(root.find('./world/light/direction').text, '-0.5 0.3 -0.15')
+        browser = json.loads(generate_browser(variant))
+        self.assertEqual(browser['lighting']['preset'], 'low-sun-v1')
+        self.assertEqual(browser['lighting']['direction_world_enu'], [-0.5, 0.3, -0.15])
+        self.assertEqual(browser['lighting']['observer'], self.data['lighting']['observer'])
         variant['lighting']['preset'] = self.data['lighting']['preset']
         variant['lighting']['direction_world_enu'] = self.data['lighting']['direction_world_enu']
         self.assertEqual(variant, self.data)
+
+    def test_low_sun_browser_export_is_current(self):
+        self.assertEqual(LOW_SUN_BROWSER_OUTPUT.read_text(), generate_browser(low_sun_variant(self.data)))
 
     def test_provenance_rejects_unknown_license_and_asset(self):
         for change in ('license', 'asset'):
