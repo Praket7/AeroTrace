@@ -20,6 +20,28 @@ also replaces its loading message.
 
 ## Evidence and limits
 
+### AT-183 public build verification (2027-01-01)
+
+With Node v24.19.0 and npm 11.17.0, `npm run build` stopped in
+`scripts/validate_assets.py` before creating or replacing `dist/public`.
+The current inventory reports 27 findings: one SHA-256 mismatch for
+`scene/worlds/courtyard.sdf`, six missing/unapproved license or redistribution
+findings for the three visual-reference boards, and 20 missing provenance
+records for scene assets. This matches the intentional fail-closed gate; no
+static artifact was produced. The focused checks
+`python3 -m unittest tests.test_asset_provenance` (5 passed) and
+`node --test tests/web/demo.test.mjs` (2 passed) passed. They verify the
+provenance validator/gate behavior and demo fixture parsing, not a successful
+public build.
+
+Playwright and its Chromium executable are installed in the workstation, but
+there is no `dist/public` artifact to serve. Therefore this attempt did not
+inspect rendered assets, browser network requests, offline behavior, broken
+asset UI, or browser interaction. No download size, runtime performance, or
+visitor behavior is claimed. Resolve the listed provenance findings, then
+build and inspect the resulting artifact in Chromium with network logging and
+offline reload checks.
+
 On 2027-01-01 UTC, `npm ci --cache /tmp/aerotrace-at074-npm-cache` and
 `npm run build` succeeded. The generated directory contained 25 files totaling
 2,250,894 bytes uncompressed; this is an inventory, not a measured browser
