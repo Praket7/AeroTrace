@@ -16,6 +16,10 @@ The Investigation panel now renders each available decision's delivered-frame ID
 
 Offline baseline/model comparison now declares policy kind, contract version and input capabilities, rejects incompatible descriptors, and records a digest of each complete input request to show shared lineage. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_learned_evaluation` passed 2 focused tests, including synthetic equal-input identity and rejection of mismatched contract versions and capabilities. This metadata does not enforce capabilities against trusted code. No real model, recorded flight or simulator comparison was performed. See [policy comparison interface](policy-comparison.md).
 
+## Policy mission evaluation (AT-140, 2027-01-01)
+
+Added a held-out baseline mission manifest evaluator for success/failure counts, rates among labeled outcomes, and outcome coverage. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_mission_evaluation` passed 3 tests over a synthetic contract fixture, including missing labels and invalid policy/split rejection. The repository has no real held-out baseline mission sequence with supported outcome labels; the existing open-loop fixture has no vehicle position or mission outcome. Therefore no real policy success, failure, or coverage metric is claimed. See [held-out baseline mission evaluation](policy-mission-evaluation.md).
+
 Assessment as of 2027-01-01 13:00 UTC, against [PRD sections 12, 35 and 37](PRD.md#12-verification-and-acceptance). **The first release is not ready.** The checked-in examples and tests primarily exercise synthetic data, not a recorded or physically validated flight. A passing component test is supporting evidence, not acceptance of its end-to-end gate. No launch, mission, screenshot review or deployment was performed for this assessment. Earlier evidence is linked below with its own date and scope.
 
 ## P0 acceptance trace

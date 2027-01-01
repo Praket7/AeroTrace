@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "data_kind": "hand_authored_synthetic_fixture",
+  "policy_kind": "baseline",
+  "split": "held_out",
+  "sequences": [
+    {"sequence_id": "fixture-success", "outcome": "success", "outcome_basis": "synthetic mission label"},
+    {"sequence_id": "fixture-failure", "outcome": "failure", "outcome_basis": "synthetic mission label"},
+    {"sequence_id": "fixture-unlabeled", "outcome": null}
+  ]
+}
