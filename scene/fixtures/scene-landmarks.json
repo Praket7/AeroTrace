@@ -1,0 +1,12 @@
+{
+  "units": "m",
+  "frame": "right-handed: +X east, +Y north, +Z up",
+  "description": "Fixed points in centered object-local coordinates and expected world coordinates; no renderer involved.",
+  "landmarks": [
+    {"id": "pad_southwest_top", "object": "pad", "local_m": [-1.25, -1.25, 0.006], "world_m": [6.75, -1.25, 0.02]},
+    {"id": "pad_mark_north_end", "object": "pad_orientation", "local_m": [0, 0.25, 0.0025], "world_m": [8, 0.95, 0.0255]},
+    {"id": "building_northeast_top", "object": "building", "local_m": [6, 3.85, 2], "world_m": [6, 14, 4]},
+    {"id": "door_center", "object": "door", "local_m": [0, 0, 0], "world_m": [0, 6.245, 1.1]},
+    {"id": "bollard_top", "object": "bollard_0", "local_m": [0, 0, 0.5], "world_m": [-6, 5, 1]}
+  ]
+}

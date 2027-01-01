@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_scene import MANIFEST, OUTPUT, debug_report, generate, validate
+from scripts.build_scene import BROWSER_OUTPUT, MANIFEST, OUTPUT, debug_report, generate, generate_browser, validate
 
 class SceneTests(unittest.TestCase):
     def setUp(self):
@@ -97,6 +97,36 @@ class SceneTests(unittest.TestCase):
             collision = model.find('./link/collision/geometry/box/size')
             self.assertEqual(collision is not None, obj['collision'])
             if collision is not None: self.assertEqual(visual, collision.text)
+
+    def test_browser_and_sdf_landmarks_and_bounds(self):
+        browser = json.loads(BROWSER_OUTPUT.read_text())
+        self.assertEqual(BROWSER_OUTPUT.read_text(), generate_browser(self.data))
+        self.assertEqual(browser['units'], 'm')
+        self.assertEqual(browser['frame'], self.data['frame'])
+        boxes = {o['id']: o for o in browser['objects']}
+        models = {m.attrib['name']: m for m in ET.parse(OUTPUT).getroot().findall('./world/model')}
+        self.assertEqual(set(boxes), set(models))
+        for name, box in boxes.items():
+            model = models[name]
+            pose = [float(v) for v in model.findtext('pose').split()]
+            self.assertEqual(pose[3:], [0, 0, 0])
+            self.assertIsNone(model.find('link/pose'))
+            self.assertIsNone(model.find('link/visual/pose'))
+            size = [float(v) for v in model.findtext('link/visual/geometry/box/size').split()]
+            for axis in range(3):
+                for sign in (-1, 1):
+                    self.assertAlmostEqual(box['center_m'][axis] + sign * box['size_m'][axis] / 2,
+                                           pose[axis] + sign * size[axis] / 2, places=9)
+        fixture = json.loads((MANIFEST.parent.parent / 'fixtures/scene-landmarks.json').read_text())
+        self.assertEqual((fixture['units'], fixture['frame']), (browser['units'], browser['frame']))
+        for point in fixture['landmarks']:
+            with self.subTest(landmark=point['id']):
+                box = boxes[point['object']]
+                pose = [float(v) for v in models[point['object']].findtext('pose').split()]
+                for axis, local in enumerate(point['local_m']):
+                    self.assertLessEqual(abs(local), box['size_m'][axis] / 2 + 1e-9)
+                    self.assertAlmostEqual(box['center_m'][axis] + local, point['world_m'][axis], places=9)
+                    self.assertAlmostEqual(pose[axis] + local, point['world_m'][axis], places=9)
 
     def test_boundary_props_roles_and_clearance(self):
         for name in ('wall_n20', 'wall_20', 'wall_south', 'wall_north',

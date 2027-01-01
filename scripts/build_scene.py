@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'scene/manifests/courtyard.json'
 OUTPUT = ROOT / 'scene/worlds/courtyard.sdf'
+BROWSER_OUTPUT = ROOT / 'web/public/scenes/courtyard.json'
 
 def validate(data):
     if data['units'] != 'm' or data['frame'] != 'right-handed: +X east, +Y north, +Z up':
@@ -117,6 +118,19 @@ def generate(data):
     ET.indent(sdf, space='  ')
     return ET.tostring(sdf, encoding='unicode', xml_declaration=True) + '\n'
 
+def generate_browser(data):
+    """Export centered boxes in the manifest world frame, without axis conversion."""
+    validate(data)
+    scene = {
+        'schema_version': 1, 'scene_id': data['scene_id'],
+        'units': data['units'], 'frame': data['frame'],
+        'geometry': 'centered axis-aligned boxes',
+        'objects': [{'id': o['id'], 'center_m': o['center_m'],
+                     'size_m': o['size_m'], 'color': o['color']}
+                    for o in data['objects']],
+    }
+    return json.dumps(scene, indent=2, ensure_ascii=False) + '\n'
+
 def debug_report(data):
     """A readable diagnostic inventory, not a renderer or a collision test."""
     validate(data)
@@ -136,6 +150,7 @@ def main():
     args = parser.parse_args()
     data = json.loads(MANIFEST.read_text())
     result = generate(data)
+    browser_result = generate_browser(data)
     if args.debug_report:
         args.debug_report.write_text(debug_report(data))
         print('wrote diagnostic report', args.debug_report)
@@ -143,10 +158,15 @@ def main():
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text() != result:
             raise SystemExit('generated world is stale')
-        print('scene manifest valid; generated world matches')
+        if not BROWSER_OUTPUT.exists() or BROWSER_OUTPUT.read_text() != browser_result:
+            raise SystemExit('generated browser scene is stale')
+        print('scene manifest valid; generated world and browser scene match')
     else:
         OUTPUT.write_text(result)
+        BROWSER_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        BROWSER_OUTPUT.write_text(browser_result)
         print('wrote', OUTPUT.relative_to(ROOT))
+        print('wrote', BROWSER_OUTPUT.relative_to(ROOT))
 
 if __name__ == '__main__':
     main()

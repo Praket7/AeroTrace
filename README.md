@@ -4,7 +4,7 @@ A visual drone simulation and flight-policy debugging workstation. The goal is t
 
 ## Status
 
-Version 1 recording contracts and synthetic coordinate-transform checks are available; see [schemas and evidence](docs/schemas.md). They do not establish live integration. An original-geometry industrial courtyard blockout, canonical scene contract and reproducible SDF generator are available; see [scene provenance and evidence](docs/courtyard.md). Analytical pad markings, approach/occlusion fixtures, and a recessed building assembly are specified and tested; a labeled facade geometry projection is available. Rendered scene and flight acceptance remain open.
+Version 1 recording contracts and synthetic coordinate-transform checks are available; see [schemas and evidence](docs/schemas.md). They do not establish live integration. An original-geometry industrial courtyard blockout, canonical scene contract and reproducible SDF and browser-data exports are available; see [scene provenance and evidence](docs/courtyard.md). Analytical pad markings, approach/occlusion fixtures, and a recessed building assembly are specified and tested; a labeled facade geometry projection is available. Rendered scene and flight acceptance remain open.
 
 P0-01 has a pinned compatibility profile and executable prerequisite/topic
 checks, but the live integration gate remains open. The profile targets PX4
@@ -43,3 +43,5 @@ The courtyard manifest assigns collision roles to every object. Run `python3 scr
 The original [X500 observer mesh](scene/observer/x500-observer.obj) is a static, visual-only scale approximation with [pivots and bounds](scene/observer/x500-observer.json); see the [courtyard notes](docs/courtyard.md) for its source dimensions and limitations. Regenerate it with `python3 scripts/build_observer.py` or verify it with `python3 scripts/build_observer.py --check`.
 
 Asset provenance and rights gaps are tracked in the [asset inventory](scene/manifests/asset-provenance.json). Run `python3 scripts/validate_assets.py` to check shipped visual assets; it currently reports unresolved license and redistribution status for the three generated concept boards. See [provenance scope and evidence](docs/courtyard.md#asset-provenance-inventory-at-007).
+
+The [scene transform fixture](docs/courtyard.md#browser-and-gazebo-scene-transforms-at-008) compares exported box bounds and landmarks in the common Z-up world frame; it does not validate renderer output.
