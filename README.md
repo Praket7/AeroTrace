@@ -131,3 +131,5 @@ mesh contents, sensor cameras, or physics contacts. See
 The [held-out camera evaluation](docs/measured-camera-evaluation.md) reports reprojection residuals for supplied calibration and chessboard images with declared corner uncertainty. Its automated example is synthetic; no measured camera result is included.
 
 For an offline comparison of a trusted local model with the classical visual controller, see [learned policy evaluation](docs/learned-evaluation.md). This matched-frame evaluation is not a live or closed-loop flight test.
+
+A synthetic [declared reconstruction view envelope](docs/view-envelope.md) flags camera positions and directions outside a configured box and cone. It does not establish actual capture coverage or real-site validation.
