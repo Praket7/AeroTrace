@@ -127,6 +127,39 @@ class MissionLauncherTests(unittest.TestCase):
             self.assertEqual(launcher.transition(MissionEvent.TARGET_ACQUIRED), MissionState.APPROACH)
         self.assertTrue(transport.closed)
 
+    def test_velocity_setpoint_is_encoded_and_bounded(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        transport = self.FakeTransport(())
+        with MissionLauncher(transport) as launcher:
+            launcher.send_velocity_setpoint(.2, -.1, 0)
+            with self.assertRaises(ValueError):
+                launcher.send_velocity_setpoint(.51, 0)
+        parser = mavlink.MAVLink(None)
+        messages = []
+        for byte in transport.sent[-1]:
+            message = parser.parse_char(bytes((byte,)))
+            if message is not None:
+                messages.append(message)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(messages[0].get_type(), 'SET_POSITION_TARGET_LOCAL_NED')
+        self.assertEqual(messages[0].coordinate_frame, mavlink.MAV_FRAME_LOCAL_NED)
+        self.assertAlmostEqual(messages[0].vx, .2)
+        self.assertAlmostEqual(messages[0].vy, -.1)
+        self.assertAlmostEqual(messages[0].vz, 0)
+
+    def test_reported_offboard_comes_from_px4_heartbeat(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        heartbeat = mavlink.MAVLink_heartbeat_message(
+            mavlink.MAV_TYPE_QUADROTOR, mavlink.MAV_AUTOPILOT_PX4,
+            mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, 6 << 16,
+            mavlink.MAV_STATE_ACTIVE, 3)
+        transport = self.FakeTransport((heartbeat.pack(encoder),))
+        with MissionLauncher(transport) as launcher:
+            self.assertEqual(launcher.wait_reported_offboard(), 'offboard_reported')
+
     def test_rejection_timeout_and_close_are_bounded(self):
         from aerotrace.sitl_control import MissionLauncher
         transport = self.FakeTransport((self.ack(176, 2),))

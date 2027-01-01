@@ -33,8 +33,8 @@ def open_control_transport(endpoint=SITL_ENDPOINT):
 class MissionLauncher:
     """Bounded PX4 Offboard mode request over the fixed local UDP transport.
 
-    This starts the control phase only; it does not arm, take off, or generate
-    setpoints. A caller must stream valid setpoints before and during use.
+    This control boundary never arms or takes off. The caller must stream
+    bounded velocity setpoints before and during use.
     """
 
     def __init__(self, transport=None, *, ack_timeout=2.0, clock=time.monotonic):
@@ -56,6 +56,53 @@ class MissionLauncher:
         self.ack_timeout = float(ack_timeout)
         self._closed = False
         self._machine = None
+
+    def send_velocity_setpoint(self, forward_m_s, right_m_s, down_m_s=0.0):
+        """Transmit one local-NED velocity setpoint to the pinned SITL peer."""
+        import math
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        values = (forward_m_s, right_m_s, down_m_s)
+        if any(type(value) not in (int, float) or not math.isfinite(value)
+               or abs(value) > 0.5 for value in values):
+            raise ValueError('velocity setpoints must be finite and within 0.5 m/s')
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        # Ignore position, acceleration, yaw and yaw rate; velocity is active.
+        message = mavlink.MAVLink_set_position_target_local_ned_message(
+            int(self._clock() * 1_000) & 0xffffffff,
+            1, 1, mavlink.MAV_FRAME_LOCAL_NED, 0x0DC7,
+            0.0, 0.0, 0.0, float(forward_m_s), float(right_m_s), float(down_m_s),
+            0.0, 0.0, 0.0, 0.0, 0.0)
+        return self._transport.send(message.pack(encoder))
+
+    def wait_reported_offboard(self, timeout=2.0):
+        """Wait for PX4 HEARTBEAT custom mode to report main mode OFFBOARD."""
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        if type(timeout) not in (int, float) or not 0 < timeout <= 10:
+            raise ValueError('timeout must be in (0, 10] seconds')
+        from pymavlink.dialects.v20 import common as mavlink
+        parser = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        parser.robust_parsing = True
+        deadline = self._clock() + timeout
+        while True:
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                raise TimeoutError('timed out waiting for PX4 reported Offboard mode')
+            self._transport.settimeout(remaining)
+            try:
+                chunk = self._transport.recv(4096)
+            except socket.timeout as exc:
+                raise TimeoutError('timed out waiting for PX4 reported Offboard mode') from exc
+            for byte in chunk:
+                packet = parser.parse_char(bytes((byte,)))
+                if packet is None or packet.get_type() != 'HEARTBEAT':
+                    continue
+                if packet.get_header().srcSystem != 1:
+                    continue
+                if ((packet.custom_mode >> 16) & 0xff) == 6:
+                    return 'offboard_reported'
 
     def enter_offboard(self):
         """Request PX4 Offboard and return only after its matching accepted ACK."""
