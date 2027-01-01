@@ -1,0 +1,12 @@
+{
+  "evidence_type": "fixture",
+  "label": "synthetic schema exercise; not recorded from PX4 or Gazebo",
+  "camera": {
+    "topic": "/world/default/model/x500_0/link/camera_link/sensor/camera/image",
+    "sample": "SYNTHETIC gz.msgs.Image placeholder"
+  },
+  "telemetry": {
+    "topic": "/world/default/model/x500_0/odometry",
+    "sample": "SYNTHETIC pose placeholder; units and frame intentionally unspecified"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "profile": "px4-sitl-gazebo-harmonic-macos-arm64",
+  "platform": {
+    "os": "macOS",
+    "architecture": "arm64",
+    "baseline": "15 Sequoia",
+    "note": "Gazebo documents binary arm64 support for Sequoia; newer macOS releases are unqualified by that source."
+  },
+  "px4": {
+    "repository": "https://github.com/PX4/PX4-Autopilot.git",
+    "ref": "v1.16.0",
+    "commit": "6ea3539",
+    "sitl_target": "px4_sitl",
+    "camera_model_target": "gz_x500_mono_cam"
+  },
+  "gazebo": {
+    "release": "Harmonic",
+    "gz_sim_major": 8,
+    "installation": "Use Tools/setup/macos.sh --sim-tools from the pinned PX4 checkout."
+  },
+  "python": "3.10.18 (run the pinned v1.16 setup helper with this python3)",
+  "ros2": "Not required for the initial PX4 SITL + Gazebo camera/telemetry gate"
+}

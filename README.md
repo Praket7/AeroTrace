@@ -4,7 +4,14 @@ A visual drone simulation and flight-policy debugging workstation. The goal is t
 
 ## Status
 
-Initial implementation planning. The simulator, browser workstation and PX4 integration are not yet delivered. The design targets are in [the PRD](docs/PRD.md) and [visual references](docs/visual-references/README.md). Reference images are generated concepts and contain illustrative data.
+P0-01 has a pinned compatibility profile and executable prerequisite/topic
+checks, but the live integration gate remains open. The profile targets PX4
+v1.16.0, Gazebo Harmonic and macOS 15 Sequoia on Apple Silicon. The current
+observed host is macOS 27.3.1, outside Gazebo's documented macOS binary target;
+no live camera or telemetry messages have been proven. See
+[the compatibility gate and evidence](docs/compatibility.md). The simulator
+workstation and browser integration are not yet delivered. Reference images
+are generated concepts and contain illustrative data.
 
 ## Planned first release
 
@@ -16,7 +23,9 @@ Initial implementation planning. The simulator, browser workstation and PX4 inte
 
 ## Development
 
-Implementation and setup instructions will be added alongside the code. The initial compatibility gate must verify the native simulator and camera transport on the supported platform. A prerecorded demo will be labeled as such.
+Run the standard-library checks with `python3 -m unittest discover -s tests -v`.
+Run `python3 scripts/preflight.py --px4-dir /path/to/PX4-Autopilot` for local
+compatibility checks. Fixture mode is synthetic and never counts as live proof.
 
 ## License
 
