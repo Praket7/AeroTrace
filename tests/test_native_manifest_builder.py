@@ -44,7 +44,7 @@ class NativeManifestBuilderTests(unittest.TestCase):
         self.calibration.write_text(json.dumps({'schema_version': 1, 'clock': {'sample_count': 3}}))
         with self.assertRaisesRegex(ManifestError, 'native raw_evidence'):
             self.build()
-        self.calibration.write_text(json.dumps({'schema_version': 1, 'clock': {'sample_count': 3},
+        self.calibration.write_text(json.dumps({'schema_version': 1, 'clock': {'sample_count': 3, 'uncertainty_ns': 12},
             'raw_evidence': {'sha256': 'b' * 64}}))
         with self.assertRaisesRegex(ManifestError, 'synthetic'):
             self.build(px4_version='synthetic fixture')
@@ -54,6 +54,15 @@ class NativeManifestBuilderTests(unittest.TestCase):
             'disclosure': {'inputs': ['camera', 'simulator_state'], 'privileged_simulator_state': False}}))
         with self.assertRaises(ManifestError):
             self.build()
+
+    def test_accepts_shared_clock_snapshot_with_unquantified_uncertainty(self):
+        self.calibration.write_text(json.dumps({'schema_version': 1,
+            'clock': {'mapping': 'shared_clock_identity', 'sample_count': 5,
+                'clock_sample_count': 8, 'uncertainty_ns': None,
+                'uncertainty_semantics': 'unquantified; identity follows the declared shared Gazebo simulation-clock convention; observed clock bounds establish coverage only and do not measure timestamp error'},
+            'raw_evidence': {'sha256': 'c' * 64}}))
+        result = self.build()
+        self.assertIn('shared_clock_identity', result['clock']['mapping'])
 
 
 if __name__ == '__main__':

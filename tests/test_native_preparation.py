@@ -1,7 +1,11 @@
 import unittest
+import json
+import tempfile
+from pathlib import Path
 
 from aerotrace.native_preparation import (PreparationError, calibration_snapshot,
-                                          fit_clock, quaternion_rotation_wxyz)
+                                          fit_clock, paired_gazebo_clock, quaternion_rotation_wxyz, shared_gazebo_clock)
+from scripts.prepare_native_calibration import main as prepare_main
 
 
 class NativePreparationTests(unittest.TestCase):
@@ -50,6 +54,64 @@ class NativePreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(PreparationError, 'origin definitions'):
             calibration_snapshot(attitude_wxyz=[1, 0, 0, 0], position_ned_m=[0, 0, 0],
                 body_origin='', ned_origin='origin', clock_source='clock', clock=clock)
+
+    def test_shared_gazebo_clock_uses_observed_bounds_and_camera_acquisition_stamps(self):
+        clocks = [i * 100 for i in range(8)]
+        data = {'evidence_type': 'native_owned_sitl_observation', 'clock_domain': 'gazebo_sim_time_ns',
+            'attitude_source': 'PX4_ATTITUDE_QUATERNION', 'clock_pairs': [],
+            'clock_bounds': {'clock_topic': '/world/yard/clock', 'clock_message_type': 'gz.msgs.Clock',
+                'first_observed_sim_time_ns': 0, 'last_observed_sim_time_ns': 700, 'sample_count': 8},
+            'samples': {'gazebo_clock': [{'message_type': 'gz.msgs.Clock', 'sim_time_ns': t} for t in clocks],
+                'camera': [{'message_type': 'gz.msgs.Image', 'source_clock': 'gazebo_sim_time_ns',
+                    'source_time_ns': t, 'provenance': 'gazebo_transport'} for t in (100, 200, 300, 400, 500)]}}
+        result = shared_gazebo_clock(data)
+        self.assertEqual(result['mapping'], 'shared_clock_identity')
+        self.assertEqual(result['sample_count'], 5)
+        self.assertEqual(result['uncertainty_ns'], None)
+        self.assertIn('unquantified', result['uncertainty_semantics'])
+        for mutate, message in [
+            (lambda d: d.update(clock_domain='px4_boot_ms'), 'clock'),
+            (lambda d: d['samples']['camera'][-1].update(source_time_ns=701), 'outside'),
+            (lambda d: d['samples']['camera'][2].update(source_clock='px4_boot_ms'), 'domain'),
+            (lambda d: d['samples']['camera'][2].update(source_time_ns=200), 'monotonic'),
+            (lambda d: d['clock_bounds'].update(last_observed_sim_time_ns=701), 'contradict'),
+        ]:
+            bad = __import__('copy').deepcopy(data); mutate(bad)
+            with self.assertRaisesRegex(PreparationError, message): shared_gazebo_clock(bad)
+
+    def test_native_prepare_cli_accepts_sanitized_recorder_shape(self):
+        data = {'evidence_type': 'native_owned_sitl_observation', 'clock_domain': 'gazebo_sim_time_ns',
+            'attitude_source': 'PX4_ATTITUDE_QUATERNION', 'clock_pairs': [],
+            'clock_bounds': {'clock_topic': '/world/yard/clock', 'clock_message_type': 'gz.msgs.Clock',
+                'first_observed_sim_time_ns': 0, 'last_observed_sim_time_ns': 700, 'sample_count': 8},
+            'attitude_wxyz': [1, 0, 0, 0], 'position_ned_m': [1, 2, -3],
+            'samples': {'gazebo_clock': [{'message_type': 'gz.msgs.Clock', 'sim_time_ns': i * 100} for i in range(8)],
+                'camera': [{'message_type': 'gz.msgs.Image', 'source_clock': 'gazebo_sim_time_ns',
+                    'source_time_ns': i * 100, 'provenance': 'gazebo_transport'} for i in range(1, 6)]}}
+        with tempfile.TemporaryDirectory() as folder:
+            source, output = Path(folder) / 'private.json', Path(folder) / 'calibration.json'
+            source.write_text(json.dumps(data))
+            self.assertEqual(prepare_main([str(source), '--output', str(output),
+                '--body-origin', 'PX4 vehicle body origin', '--ned-origin', 'PX4 local NED origin']), 0)
+            clock = json.loads(output.read_text())['clock']
+            self.assertEqual(clock['mapping'], 'shared_clock_identity')
+            self.assertEqual(clock['sample_count'], 5)
+            self.assertIsNone(clock['uncertainty_ns'])
+
+    def test_independent_clock_fit_requires_explicit_paired_event_provenance(self):
+        rows = [{'pair_id': f'event-{i}', 'provenance': 'same-event hardware trigger',
+            'source_clock': 'camera_hw_clock', 'target_clock': 'gazebo_sim_time_ns',
+            'uncertainty_ns': 7, 'source_ns': i * 1_000_000_000,
+            'sim_time_ns': i * 1_000_000_000 + 100} for i in range(1, 6)]
+        data = {'evidence_type': 'native_owned_sitl_observation', 'clock_domain': 'gazebo_sim_time_ns',
+            'attitude_source': 'PX4_ATTITUDE_QUATERNION', 'paired_source_clock': 'camera_hw_clock',
+            'pairing_method': 'hardware trigger ID', 'clock_pairs': rows}
+        result = paired_gazebo_clock(data)
+        self.assertEqual(result['source_clock'], 'camera_hw_clock')
+        self.assertGreaterEqual(result['uncertainty_ns'], 8)
+        rows[2].pop('pair_id')
+        with self.assertRaisesRegex(PreparationError, 'event identity'):
+            paired_gazebo_clock(data)
 
 
 if __name__ == '__main__':

@@ -41,6 +41,13 @@ def build_manifest(*, scene_path, calibration_path, policy_path, px4_version,
     sample_count = clock.get('sample_count', 0) if isinstance(clock, dict) else 0
     if calibration.get('schema_version') != 1 or type(sample_count) is not int or sample_count < 2:
         raise ManifestError('calibration must be a measured schema v1 snapshot with at least two clock samples')
+    if clock.get('mapping') == 'shared_clock_identity':
+        if (sample_count < 5 or clock.get('uncertainty_ns') is not None or
+                clock.get('uncertainty_semantics') != 'unquantified; identity follows the declared shared Gazebo simulation-clock convention; observed clock bounds establish coverage only and do not measure timestamp error' or
+                clock.get('clock_sample_count', 0) < 1):
+            raise ManifestError('shared-clock calibration requires camera coverage, observed clock samples, and explicit unquantified uncertainty semantics')
+    elif type(clock.get('uncertainty_ns')) is not int or clock['uncertainty_ns'] <= 0:
+        raise ManifestError('paired clock calibration requires positive measured uncertainty')
     if not isinstance(policy, dict):
         raise ManifestError('policy configuration must be a JSON object')
     # Keep only declared policy metadata; configuration must be directly serializable and reviewable.
@@ -55,7 +62,7 @@ def build_manifest(*, scene_path, calibration_path, policy_path, px4_version,
         'seeds': {'scenario': seed},
         'clock': {'simulation': 'Gazebo simulation time, nanoseconds since simulation start',
                   'arrival': 'UTC RFC 3339 timestamp',
-                  'mapping': 'calibration snapshot offset_ns; uncertainty recorded in calibration evidence'},
+                  'mapping': f"calibration snapshot {clock.get('mapping')}; uncertainty semantics recorded in calibration evidence"},
         'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z'),
         'native_evidence': {'calibration_sha256': sha256(calibration_path),
                             'raw_observation_sha256': digest,

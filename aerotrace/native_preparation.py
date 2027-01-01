@@ -6,6 +6,53 @@ class PreparationError(ValueError):
     pass
 
 
+def shared_gazebo_clock(data):
+    """Validate camera acquisition stamps against observed samples of their declared shared clock."""
+    if not isinstance(data, dict) or data.get('evidence_type') != 'native_owned_sitl_observation':
+        raise PreparationError('evidence_type must identify an owned native SITL observation')
+    domain = data.get('clock_domain')
+    if domain != 'gazebo_sim_time_ns':
+        raise PreparationError('camera and observed clock must use gazebo_sim_time_ns')
+    if data.get('attitude_source') != 'PX4_ATTITUDE_QUATERNION':
+        raise PreparationError('actual PX4 ATTITUDE_QUATERNION observations are required')
+    samples = data.get('samples')
+    bounds = data.get('clock_bounds')
+    if not isinstance(samples, dict) or not isinstance(bounds, dict):
+        raise PreparationError('native camera samples and observed clock bounds are required')
+    clocks, cameras = samples.get('gazebo_clock'), samples.get('camera')
+    if not isinstance(clocks, list) or not clocks or not isinstance(cameras, list) or len(cameras) < 5:
+        raise PreparationError('at least one observed Gazebo clock sample and five camera stamps are required')
+    times = []
+    for row in clocks:
+        if not isinstance(row, dict) or row.get('message_type') != 'gz.msgs.Clock' or type(row.get('sim_time_ns')) is not int or row['sim_time_ns'] < 0:
+            raise PreparationError('invalid observed gz.msgs.Clock sample')
+        times.append(row['sim_time_ns'])
+    if any(b <= a for a, b in zip(times, times[1:])):
+        raise PreparationError('observed Gazebo clock samples must be strictly monotonic')
+    lo, hi = min(times), max(times)
+    if (bounds.get('first_observed_sim_time_ns') != lo or bounds.get('last_observed_sim_time_ns') != hi or
+            bounds.get('sample_count') != len(times) or bounds.get('clock_message_type') != 'gz.msgs.Clock' or
+            bounds.get('clock_topic') is None):
+        raise PreparationError('clock bounds contradict observed Gazebo clock samples')
+    camera_times = []
+    for row in cameras:
+        if (not isinstance(row, dict) or row.get('message_type') != 'gz.msgs.Image' or
+                row.get('source_clock') != domain or row.get('provenance') != 'gazebo_transport' or
+                type(row.get('source_time_ns')) is not int or row['source_time_ns'] < 0):
+            raise PreparationError('camera stamp provenance or clock domain is invalid')
+        camera_times.append(row['source_time_ns'])
+    if any(b <= a for a, b in zip(camera_times, camera_times[1:])):
+        raise PreparationError('camera acquisition stamps must be strictly monotonic')
+    if any(t < lo or t > hi for t in camera_times):
+        raise PreparationError('camera acquisition stamp falls outside observed Gazebo clock bounds')
+    if data.get('clock_pairs') not in (None, []):
+        raise PreparationError('shared-clock evidence cannot also claim independent clock pairs')
+    return {'mapping': 'shared_clock_identity', 'source_clock': domain, 'offset_ns': 0,
+            'slope': 1.0, 'uncertainty_ns': None, 'sample_count': len(camera_times),
+            'clock_sample_count': len(times), 'observed_bounds_ns': [lo, hi],
+            'uncertainty_semantics': 'unquantified; identity follows the declared shared Gazebo simulation-clock convention; observed clock bounds establish coverage only and do not measure timestamp error'}
+
+
 def fit_clock(samples, *, max_residual_ns=20_000_000, max_rate_error_ppm=2000):
     """Fit source_ns -> Gazebo sim_time_ns; reject sparse/unstable domains.
 
@@ -47,6 +94,36 @@ def fit_clock(samples, *, max_residual_ns=20_000_000, max_rate_error_ppm=2000):
             'interpretation': 'source timestamp mapped to observed Gazebo simulation clock; samples must be paired at acquisition, not by arrival coincidence'}
 
 
+def paired_gazebo_clock(data):
+    """Require auditable same-event evidence before fitting independent clock domains."""
+    if (not isinstance(data, dict) or data.get('evidence_type') != 'native_owned_sitl_observation' or
+            data.get('clock_domain') != 'gazebo_sim_time_ns' or
+            data.get('attitude_source') != 'PX4_ATTITUDE_QUATERNION'):
+        raise PreparationError('paired evidence must identify the native observation and Gazebo target domain')
+    source = data.get('paired_source_clock')
+    method = data.get('pairing_method')
+    rows = data.get('clock_pairs')
+    if not isinstance(source, str) or not source.strip() or source == 'gazebo_sim_time_ns':
+        raise PreparationError('independent pairs require a distinct named source clock')
+    if not isinstance(method, str) or not method.strip() or not isinstance(rows, list) or len(rows) < 5:
+        raise PreparationError('independent pairs require a declared method and at least five paired observations')
+    ids, uncertainty = set(), []
+    for row in rows:
+        if (not isinstance(row, dict) or not isinstance(row.get('pair_id'), str) or not row['pair_id'].strip() or
+                not isinstance(row.get('provenance'), str) or not row['provenance'].strip() or
+                row.get('source_clock') != source or row.get('target_clock') != 'gazebo_sim_time_ns' or
+                type(row.get('uncertainty_ns')) is not int or row['uncertainty_ns'] <= 0):
+            raise PreparationError('each independent pair requires event identity, matching clock domains, provenance, and positive uncertainty')
+        ids.add(row['pair_id']); uncertainty.append(row['uncertainty_ns'])
+    if len(ids) != len(rows):
+        raise PreparationError('independent pair event identities must be unique')
+    result = fit_clock(rows)
+    result['uncertainty_ns'] += max(uncertainty)
+    result['source_clock'] = source
+    result['uncertainty_semantics'] = 'maximum declared paired-observation bound plus retained fit residual and representation floor; conditional on supplied pairing provenance and bounds'
+    return result
+
+
 def quaternion_rotation_wxyz(q):
     """Return local-NED-from-body-FRD rotation from measured PX4 attitude."""
     if not isinstance(q, (list, tuple)) or len(q) != 4 or any(
@@ -68,13 +145,17 @@ def calibration_snapshot(*, attitude_wxyz, position_ned_m, body_origin, ned_orig
     if not isinstance(position_ned_m, (list, tuple)) or len(position_ned_m) != 3 or any(
             isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in position_ned_m):
         raise PreparationError('observed PX4 local-NED position must have three finite metre values')
-    if not isinstance(clock_source, str) or not clock_source.strip() or clock['uncertainty_ns'] <= 0:
+    if not isinstance(clock_source, str) or not clock_source.strip() or not isinstance(clock, dict):
         raise PreparationError('a named clock and positive measured uncertainty are required')
+    if clock.get('mapping') == 'shared_clock_identity':
+        if clock.get('uncertainty_ns') is not None or clock.get('source_clock') != clock_source or clock.get('sample_count', 0) < 5:
+            raise PreparationError('shared-clock identity requires matching domain, camera sample count, and unquantified uncertainty')
+    elif type(clock.get('uncertainty_ns')) is not int or clock['uncertainty_ns'] <= 0:
+        raise PreparationError('independent clock mapping requires positive measured uncertainty')
     return {'schema_version': 1,
-            'clock': {'mapping': 'offset_ns', 'source_clock': clock_source,
+            'clock': {**clock, 'mapping': clock.get('mapping', 'offset_ns'), 'source_clock': clock_source,
                       'offset_ns': clock['offset_ns'], 'slope': clock['slope'],
-                      'uncertainty_ns': clock['uncertainty_ns'],
-                      'sample_count': clock['sample_count']},
+                      'uncertainty_ns': clock.get('uncertainty_ns'), 'sample_count': clock['sample_count']},
             'velocity_transform': {'source_frame': 'body_frd', 'target_frame': 'local_ned',
                 'source_origin': body_origin, 'target_origin': ned_origin,
                 'rotation': quaternion_rotation_wxyz(attitude_wxyz),
