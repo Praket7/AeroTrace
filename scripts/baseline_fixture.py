@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aerotrace.gazebo_camera import CameraFrame
-from aerotrace.marker_detector import detect_marker
+from aerotrace.marker_detector import Detection, detect_marker
 from aerotrace.visual_correction import visual_correction
 
 
@@ -31,7 +31,8 @@ def run():
         sample = frame(shift, offset_ns)
         detection = detect_marker(sample)
         proposal = visual_correction(sample)
-        samples.append({'fixture_offset_ns': offset_ns, 'marker_center_px': list(detection.center_px) if detection else None,
+        samples.append({'fixture_offset_ns': offset_ns,
+                        'marker_center_px': list(detection.center_px) if isinstance(detection, Detection) else None,
                         'status': proposal.status, 'forward_m_s': proposal.forward_m_s, 'right_m_s': proposal.right_m_s})
     return {'kind': 'hand_authored_synthetic_open_loop_fixture',
             'outcome': 'mission_not_evaluated_no_vehicle_or_position', 'samples': samples}
