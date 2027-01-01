@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { formatAlignment, investigationAt, mountInvestigation } from '../../web/investigation.mjs';
+import { formatAlignment, investigationAt, mountInvestigation, validateDecisionTrace } from '../../web/investigation.mjs';
 
 assert.equal(investigationAt(2000).captureId, 'fixture-capture-1');
 assert.equal(investigationAt(2001), null);
 assert.equal(investigationAt(6000).decision, undefined);
+assert.equal(validateDecisionTrace(investigationAt(2000)).valid, true);
+assert.match(validateDecisionTrace({...investigationAt(2000), deliveryId: 'wrong'}).text, /source frame link does not match/);
+assert.match(validateDecisionTrace(null).text, /no policy trace evidence/);
 assert.match(formatAlignment(investigationAt(2000).alignments[0], 2000), /source camera_device 1900000000 ns; mapped simulation 2000000000 ns; uncertainty ±2000000 ns; fresh/);
 assert.match(formatAlignment(investigationAt(4000).alignments[0], 4000), /mapped simulation time unavailable; uncertainty unavailable.*No validated mapping/);
 assert.match(formatAlignment(investigationAt(8000).alignments[0], 8000), /Reset boundary.*new mapping segment/);
@@ -18,11 +21,13 @@ const get = id => doc.getElementById(`investigation-${id}`);
 render({cursor: 2000});
 assert.match(get('frames').textContent, /fixture-capture-1.*fixture-delivery-1/);
 assert.match(get('decision').textContent, /Hold position/);
+assert.match(get('trace').textContent, /fixture-delivery-1; confidence 82%; decision time 1990–2000 ms.*Marker detected/);
 assert.match(get('true').textContent, /1.00, 2.00, -2.00 m/);
 assert.equal(get('original').hidden, false);
 render({cursor: 6000});
 assert.equal(get('original').hidden, true);
 assert.match(get('decision').textContent, /No decision/);
+assert.match(get('trace').textContent, /Trace unavailable/);
 assert.match(get('estimated').textContent, /Unavailable/);
 assert.match(get('relationship').textContent, /unsupported/);
 assert.match(get('alignment').textContent, /STALE/);
