@@ -1,11 +1,13 @@
 import copy
 import json
 import subprocess
+import io
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from aerotrace.gazebo_camera import parse_image, read_once
+from aerotrace.gazebo_camera import CameraStream, parse_image, read_once
 from aerotrace.schema import ValidationError
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/gazebo-camera-synthetic.json').read_text())
@@ -19,6 +21,12 @@ class CameraAdapterTest(unittest.TestCase):
         self.assertEqual((frame.encoding, frame.data, frame.source_time_ns), ('rgb8', bytes(range(6)), 12000000345))
         self.assertEqual(frame.provenance, 'synthetic_fixture')
         self.assertEqual(frame.source_clock, 'gazebo_header_unverified')
+        self.assertIsNone(frame.frame_id)
+
+    def test_preserves_header_frame_id(self):
+        message = copy.deepcopy(FIXTURE['message'])
+        message['header']['data'] = [{'key': 'frame_id', 'value': 'camera_frame_42'}]
+        self.assertEqual(parse(message).frame_id, 'camera_frame_42')
 
     def test_invalid_images(self):
         for key, value in [('width', True), ('height', 0), ('step', 5), ('data', '!!!'),
@@ -44,3 +52,34 @@ class CameraAdapterTest(unittest.TestCase):
         run.return_value = subprocess.CompletedProcess([], 0, '', '')
         self.assertEqual(read_once('/camera').status, 'unavailable')
         self.assertEqual(read_once('invalid').status, 'unavailable')
+
+    @patch('aerotrace.gazebo_camera.subprocess.run')
+    def test_stream_backpressure_and_disconnect(self, run):
+        info = subprocess.CompletedProcess([], 0, 'Publishers [Address, Message Type]:\n  tcp://localhost:1, gz.msgs.Image\n', '')
+        run.return_value = info
+        class Process:
+            def __init__(self, *args, **kwargs):
+                self.stdout = io.StringIO(''.join(json.dumps(FIXTURE['message']) + '\n' for _ in range(4)))
+            def poll(self): return 0
+            def terminate(self): pass
+            def wait(self, timeout=None): return 0
+            def kill(self): pass
+        stream = CameraStream('/camera', capacity=2, popen=Process).start()
+        deadline = time.monotonic() + 1
+        while stream.stats().received < 4 and time.monotonic() < deadline:
+            time.sleep(0.001)
+        stats = stream.stats()
+        self.assertEqual((stats.received, stats.enqueued, stats.dropped), (4, 2, 2))
+        self.assertEqual(stats.status, 'disconnected')
+        frames = [stream.receive(), stream.receive()]
+        self.assertEqual([f.source_time_ns for f in frames], [12000000345] * 2)
+        self.assertIsNone(stream.receive(timeout=0))
+        stream.close()
+        self.assertEqual(stream.stats().status, 'stopped')
+
+    @patch('aerotrace.gazebo_camera.subprocess.run')
+    def test_stream_disconnect_before_publisher(self, run):
+        run.return_value = subprocess.CompletedProcess([], 1, '', '')
+        stream = CameraStream('/camera').start()
+        self.assertEqual(stream.stats().status, 'disconnected')
+        self.assertIsNone(stream.receive(timeout=0))

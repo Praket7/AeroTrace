@@ -4,6 +4,8 @@ import binascii
 import json
 import re
 import subprocess
+import threading
+from queue import Empty, Full, Queue
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -24,6 +26,7 @@ class CameraFrame:
     source_clock: str
     arrival_utc: str
     provenance: str
+    frame_id: str | None = None
 
 @dataclass(frozen=True)
 class CameraResult:
@@ -71,8 +74,15 @@ def parse_image(message, *, topic, arrival_utc, provenance):
         sec = int(sec)
     if type(sec) is not int or not 0 <= sec <= 2**63 - 1 or type(nsec) is not int or not 0 <= nsec < 1_000_000_000:
         raise ValidationError('invalid source timestamp')
+    frame_id = None
+    metadata = header.get('data', [])
+    if isinstance(metadata, list):
+        values = [item.get('value') for item in metadata
+                  if isinstance(item, dict) and item.get('key') == 'frame_id']
+        if len(values) == 1 and isinstance(values[0], str) and values[0].strip():
+            frame_id = values[0]
     return CameraFrame(topic, width, height, step, encoding, raw, sec * 1_000_000_000 + nsec,
-                       'gazebo_header_unverified', arrival_utc, provenance)
+                       'gazebo_header_unverified', arrival_utc, provenance, frame_id)
 
 
 def read_once(topic, timeout_s=5):
@@ -99,3 +109,121 @@ def read_once(topic, timeout_s=5):
         return CameraResult('unavailable', reason=f'Gazebo transport unavailable: {type(exc).__name__}')
     except (ValueError, ValidationError):
         return CameraResult('unavailable', reason='malformed or unsupported Gazebo image')
+
+
+@dataclass(frozen=True)
+class CameraStreamStats:
+    received: int
+    enqueued: int
+    dropped: int
+    malformed: int
+    status: str
+    reason: str | None
+
+
+class CameraStream:
+    """Continuous local `gz topic` receiver with a bounded drop-newest queue."""
+
+    def __init__(self, topic, *, capacity=2, timeout_s=5, popen=subprocess.Popen):
+        if not isinstance(topic, str) or not topic.startswith('/') or any(c.isspace() for c in topic):
+            raise ValueError('topic must be an absolute Gazebo topic')
+        if type(capacity) is not int or capacity < 1:
+            raise ValueError('capacity must be a positive integer')
+        if not isinstance(timeout_s, (int, float)) or isinstance(timeout_s, bool) or not 0 < timeout_s <= 60:
+            raise ValueError('timeout must be between 0 and 60 seconds')
+        self.topic, self.capacity, self.timeout_s = topic, capacity, timeout_s
+        self._popen = popen
+        self._queue = Queue(maxsize=capacity)
+        self._lock = threading.Lock()
+        self._process = None
+        self._reader = None
+        self._stop = threading.Event()
+        self._received = self._enqueued = self._dropped = self._malformed = 0
+        self._status, self._reason = 'stopped', None
+
+    def start(self):
+        """Start receiving; publisher discovery and subscription are separate CLI calls."""
+        if self._reader and self._reader.is_alive():
+            raise RuntimeError('camera stream already running')
+        try:
+            info = subprocess.run(['gz', 'topic', '-i', '-t', self.topic], capture_output=True,
+                                  text=True, timeout=self.timeout_s)
+            section = info.stdout.split('Publishers [Address, Message Type]:', 1)
+            section = section[1].split('Subscribers [Address, Message Type]:', 1)[0] if len(section) == 2 else ''
+            types = re.findall(r'^\s*\S+,\s*(\S+)\s*$', section, re.MULTILINE)
+            if info.returncode or not types or set(types) != {'gz.msgs.Image'}:
+                self._set_state('disconnected', 'no supported gz.msgs.Image publisher')
+                return self
+            self._process = self._popen(['gz', 'topic', '-e', '-t', self.topic, '--json-output'],
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                        bufsize=1)
+            self._set_state('connected', None)
+            self._reader = threading.Thread(target=self._read_loop, name='aerotrace-camera-reader', daemon=True)
+            self._reader.start()
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:
+            self._set_state('disconnected', f'Gazebo transport unavailable: {type(exc).__name__}')
+        return self
+
+    def _set_state(self, status, reason):
+        with self._lock:
+            self._status, self._reason = status, reason
+
+    def _read_loop(self):
+        try:
+            for line in self._process.stdout:
+                if self._stop.is_set():
+                    break
+                try:
+                    message = json.loads(line)
+                    arrival = datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
+                    frame = parse_image(message, topic=self.topic, arrival_utc=arrival, provenance='gazebo_transport')
+                except (json.JSONDecodeError, ValidationError, ValueError):
+                    with self._lock:
+                        self._malformed += 1
+                    continue
+                with self._lock:
+                    self._received += 1
+                    try:
+                        self._queue.put_nowait(frame)
+                        self._enqueued += 1
+                    except Full:
+                        self._dropped += 1
+            if not self._stop.is_set():
+                code = self._process.poll()
+                self._set_state('disconnected', f'Gazebo image stream ended (exit {code})')
+        except (OSError, ValueError) as exc:
+            if not self._stop.is_set():
+                self._set_state('disconnected', f'Gazebo image stream failed: {type(exc).__name__}')
+
+    def receive(self, timeout=None):
+        """Return next queued frame or None when timeout expires / stream is empty."""
+        try:
+            return self._queue.get(timeout=timeout)
+        except Empty:
+            return None
+
+    def stats(self):
+        with self._lock:
+            return CameraStreamStats(self._received, self._enqueued, self._dropped,
+                                     self._malformed, self._status, self._reason)
+
+    def close(self):
+        """Stop the CLI child and mark the receiver stopped."""
+        self._stop.set()
+        process = self._process
+        if process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=2)
+        if self._reader is not None:
+            self._reader.join(timeout=2)
+        self._set_state('stopped', None)
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *_):
+        self.close()

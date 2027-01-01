@@ -271,3 +271,21 @@ tests.test_gazebo_topics tests.test_gazebo_camera tests.test_preflight` passed
 empty topic listing. No actual topic name/type or message sample was discovered,
 and no live probe was run. The pinned SITL is not active/available in this
 environment, so P0-01 live sensor acceptance evidence remains open.
+
+## Continuous Gazebo camera transport (AT-125, 2027-01-01)
+
+`aerotrace.gazebo_camera.CameraStream` starts a continuous `gz topic -e`
+receiver with a bounded FIFO, drop-newest backpressure, per-process drop and
+malformed-message counters, and disconnected/stopped status. Frames retain the
+Gazebo header timestamp and UTC arrival time. The adapter preserves an optional
+`frame_id` only when a publisher places exactly one nonempty value in generic
+header metadata; Gazebo Image has no dedicated frame-ID field. Details and
+versioned Gazebo message/CLI sources are in [camera transport](gazebo-camera.md).
+
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_gazebo_camera`
+passed 6 tests. These are constructed payloads and mocked processes, including
+queue overflow and stream disconnect. The local `gz topic -h` reports
+continuous echo and JSON output support, but topic discovery previously
+returned no topics, so no live camera frame or transport rate was observed.
+Source clock meaning, real frame-ID metadata, policy delivery and physical
+camera behavior remain unverified; P0-01 and P0-03 remain open.
