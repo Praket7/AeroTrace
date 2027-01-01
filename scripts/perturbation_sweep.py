@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aerotrace.delay_queue import DelayQueue
 from aerotrace.frame_identity import CapturedFrame
 from aerotrace.gazebo_camera import parse_image
+from aerotrace.sensor_noise import add_uniform_noise
 
 # Fixed settings keep the fixture small and make every trial reproducible.
 DELAYS_NS = (0, 10, 20)
@@ -62,6 +63,16 @@ def run():
                  'age_ns': 0, 'image': blur(image, sigma)} for t, image in zip(TIMES_NS, images)]
         trials.append({'config': {'kind': 'blur', 'sigma_px': sigma, 'radius_px': math.ceil(3 * sigma),
                                   'boundary': 'nearest', 'delay_ns': 0}, 'deliveries': rows})
+    seed, amplitude = 86, 2.0
+    rows = [{'delivery_time_ns': t, 'status': 'delivered', 'capture_time_ns': t,
+             'age_ns': 0, 'original_image': [row[:] for row in image],
+             'image': add_uniform_noise(image, seed=seed + i, amplitude=amplitude),
+             'seed': seed + i} for i, (t, image) in enumerate(zip(TIMES_NS, images))]
+    trials.append({'config': {'kind': 'noise', 'distribution': 'uniform',
+                              'amplitude_intensity': amplitude, 'seed_start': seed,
+                              'seed_per_frame': 'seed_start + frame index',
+                              'clipping': 'none', 'delay_ns': 0, 'blur_sigma_px': 0.0},
+                   'deliveries': rows})
     return {'evidence_type': 'synthetic_open_loop_fixture', 'clock': 'synthetic simulation nanoseconds',
             'image_unit': 'synthetic intensity', 'trials': trials}
 

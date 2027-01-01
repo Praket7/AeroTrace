@@ -86,7 +86,7 @@ A synthetic [policy deadline supervisor](docs/policy-timeout.md) applies a zero-
 
 A reproducible [classical baseline image-sequence fixture](docs/baseline-mission.md) records detector and velocity-proposal outputs, including loss. It is open-loop synthetic data; the supported simulator mission and its outcome remain untested. A [no-perturbation repeat](docs/baseline-mission.md#no-perturbation-fixture-repeat-at-060) retains individual synthetic trials and summarizes fixture output variation; it does not measure flight repeatability.
 
-A bounded [synthetic perturbation sweep](docs/perturbation-sweep.md) exercises separate delay and Gaussian blur settings on reproducible fixture images. It does not yet run a policy or a recorded or closed-loop mission.
+A bounded [synthetic perturbation sweep](docs/perturbation-sweep.md) exercises separate delay, Gaussian blur and seeded noise on reproducible fixture images. It does not yet run a policy or a recorded or closed-loop mission.
 
 A standalone [experiment evidence report](docs/experiment-report.md) exports one verified bundle's declared configuration, events, and sampled position metric. The example is synthetic; paired comparisons and recorded-run integration remain open.
 
