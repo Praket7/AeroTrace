@@ -129,3 +129,5 @@ mesh contents, sensor cameras, or physics contacts. See
 [scene validation evidence](docs/scene-validation.md).
 
 The [held-out camera evaluation](docs/measured-camera-evaluation.md) reports reprojection residuals for supplied calibration and chessboard images with declared corner uncertainty. Its automated example is synthetic; no measured camera result is included.
+
+For an offline comparison of a trusted local model with the classical visual controller, see [learned policy evaluation](docs/learned-evaluation.md). This matched-frame evaluation is not a live or closed-loop flight test.
