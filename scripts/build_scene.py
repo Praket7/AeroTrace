@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate the original-geometry manifest and generate a deterministic SDF world."""
 import argparse
+import copy
 import json
 import math
 import html
@@ -11,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'scene/manifests/courtyard.json'
 OUTPUT = ROOT / 'scene/worlds/courtyard.sdf'
 BROWSER_OUTPUT = ROOT / 'web/public/scenes/courtyard.json'
+LOW_SUN_OUTPUT = ROOT / 'scene/worlds/courtyard-low-sun.sdf'
+LOW_SUN_DIRECTION = [-0.5, 0.3, -0.15]
 
 def validate(data):
     if data['units'] != 'm' or data['frame'] != 'right-handed: +X east, +Y north, +Z up':
@@ -29,13 +32,13 @@ def validate(data):
     lighting = data['lighting']
     direction = lighting.get('direction_world_enu')
     gz = lighting['gazebo']
-    if (lighting.get('preset') != 'daylight-v1' or not vector(direction, 3)
+    if (lighting.get('preset') not in ('daylight-v1', 'low-sun-v1') or not vector(direction, 3)
             or direction[2] >= 0 or not any(direction)
             or not vector(gz.get('sun_pose_m_rpy'), 6)
             or any(not vector(gz.get(k), 4) or any(x < 0 or x > 1 for x in gz[k])
                    for k in ('ambient_rgba', 'background_rgba', 'sun_diffuse_rgba'))
             or gz.get('cast_shadows') is not True):
-        raise ValueError('invalid daylight preset')
+        raise ValueError('invalid lighting preset')
     assets = {a['id']: a for a in data['assets']}
     if len(assets) != len(data['assets']) or not assets:
         raise ValueError('duplicate or missing asset')
@@ -101,6 +104,13 @@ def validate(data):
         if view['eye_m'] == view['target_m']:
             raise ValueError('zero view direction')
 
+def low_sun_variant(data):
+    """Copy the baseline, changing only the labeled light direction."""
+    variant = copy.deepcopy(data)
+    variant['lighting']['preset'] = 'low-sun-v1'
+    variant['lighting']['direction_world_enu'] = LOW_SUN_DIRECTION.copy()
+    return variant
+
 def generate(data):
     validate(data)
     sdf = ET.Element('sdf', version='1.8')
@@ -164,6 +174,7 @@ def main():
     data = json.loads(MANIFEST.read_text())
     result = generate(data)
     browser_result = generate_browser(data)
+    low_sun_result = generate(low_sun_variant(data))
     if args.debug_report:
         args.debug_report.write_text(debug_report(data))
         print('wrote diagnostic report', args.debug_report)
@@ -173,12 +184,16 @@ def main():
             raise SystemExit('generated world is stale')
         if not BROWSER_OUTPUT.exists() or BROWSER_OUTPUT.read_text() != browser_result:
             raise SystemExit('generated browser scene is stale')
-        print('scene manifest valid; generated world and browser scene match')
+        if not LOW_SUN_OUTPUT.exists() or LOW_SUN_OUTPUT.read_text() != low_sun_result:
+            raise SystemExit('generated low-sun world is stale')
+        print('scene manifest valid; generated worlds and browser scene match')
     else:
         OUTPUT.write_text(result)
+        LOW_SUN_OUTPUT.write_text(low_sun_result)
         BROWSER_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         BROWSER_OUTPUT.write_text(browser_result)
         print('wrote', OUTPUT.relative_to(ROOT))
+        print('wrote', LOW_SUN_OUTPUT.relative_to(ROOT))
         print('wrote', BROWSER_OUTPUT.relative_to(ROOT))
 
 if __name__ == '__main__':

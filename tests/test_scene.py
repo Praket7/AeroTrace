@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_scene import BROWSER_OUTPUT, MANIFEST, OUTPUT, debug_report, generate, generate_browser, validate
+from scripts.build_scene import BROWSER_OUTPUT, MANIFEST, OUTPUT, debug_report, generate, generate_browser, low_sun_variant, validate
 
 class SceneTests(unittest.TestCase):
     def setUp(self):
@@ -21,6 +21,16 @@ class SceneTests(unittest.TestCase):
         broken = copy.deepcopy(self.data)
         broken['lighting']['direction_world_enu'] = [0, 0, 1]
         with self.assertRaises(ValueError): validate(broken)
+
+    def test_low_sun_changes_only_direction_and_label(self):
+        variant = low_sun_variant(self.data)
+        self.assertEqual(variant['lighting']['preset'], 'low-sun-v1')
+        self.assertEqual(variant['lighting']['direction_world_enu'], [-0.5, 0.3, -0.15])
+        root = ET.fromstring(generate(variant))
+        self.assertEqual(root.find('./world/light/direction').text, '-0.5 0.3 -0.15')
+        variant['lighting']['preset'] = self.data['lighting']['preset']
+        variant['lighting']['direction_world_enu'] = self.data['lighting']['direction_world_enu']
+        self.assertEqual(variant, self.data)
 
     def test_provenance_rejects_unknown_license_and_asset(self):
         for change in ('license', 'asset'):
