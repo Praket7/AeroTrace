@@ -51,6 +51,30 @@ class LivePreflightTests(unittest.TestCase):
         self.assertIn("expected 0.0.0", output.getvalue())
         self.assertEqual(self.preflight.MANIFEST["python"], expected)
 
+    def test_native_tool_inventory_reports_exact_versions_and_missing_tool_action(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        responses = [(0, "git version 2.55.0"), (0, "GNU Make 3.81"),
+                     (0, "cmake version 4.5.1"), (127, "not found"),
+                     (0, "Apple clang 21.0.0")]
+        output = StringIO()
+        with patch.object(self.preflight, "run", side_effect=responses), redirect_stdout(output):
+            self.assertFalse(self.preflight.check_build_tools())
+        report = output.getvalue()
+        self.assertIn("cmake version 4.5.1", report)
+        self.assertIn("FAIL build tool ninja", report)
+        self.assertIn("./Tools/setup/macos.sh --sim-tools", report)
+
+    def test_gazebo_reports_full_installed_patch_version(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        output = StringIO()
+        with patch.object(self.preflight, "run", return_value=(0, "8.16.0")), redirect_stdout(output):
+            self.assertTrue(self.preflight.check_gazebo())
+        self.assertIn("Gazebo gz-sim: 8.16.0", output.getvalue())
+
     def run_live(self, camera_type="gz.msgs.Image", telemetry_type="gz.msgs.Odometry",
                  camera_payload=None, telemetry_payload=None):
         from unittest.mock import patch

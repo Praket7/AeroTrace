@@ -40,37 +40,75 @@ def check_host():
     minor = re.match(r"^(\d+)\.(\d+)", version)
     supported_release = bool(minor and int(minor[1]) == 15)
     host_ok = ok and supported_release
-    print(f"{'PASS' if host_ok else 'FAIL'} host: {system} {version or 'unknown'} {arch}; documented binary target is macOS 15 Sequoia arm64")
+    actual = f"{system} {version or 'unknown'} {arch}"
+    if host_ok:
+        print(f"PASS host: {actual}; matches documented macOS 15 Sequoia arm64 target")
+    else:
+        print(f"FAIL host: {actual}; profile requires macOS 15 Sequoia arm64 (Gazebo binary support is only documented for that target); use a supported host or treat this install as unqualified")
     return host_ok
 
 
 def check_gazebo():
     code, output = run(["gz", "sim", "--versions"])
-    version = re.search(r"(?:^|\n)(\d+)\.(\d+)\.\d+", output)
-    ok = code == 0 and version is not None and int(version[1]) == MANIFEST["gazebo"]["gz_sim_major"]
-    print(f"{'PASS' if ok else 'FAIL'} Gazebo Harmonic gz-sim 8.x: {output or 'gz sim --versions unavailable'}")
+    version = re.search(r"(?:^|\n)(\d+\.\d+\.\d+)(?:\s|$)", output)
+    ok = (code == 0 and version is not None and
+          int(version[1].split(".")[0]) == MANIFEST["gazebo"]["gz_sim_major"])
+    detected = version[1] if version else (output or "unavailable")
+    print(f"{'PASS' if ok else 'FAIL'} Gazebo gz-sim: {detected}; expected Harmonic gz-sim "
+          f"{MANIFEST['gazebo']['gz_sim_major']}.x (command: `gz sim --versions`)")
+    if not ok:
+        print("  Action: from the pinned PX4 checkout run `./Tools/setup/macos.sh --sim-tools`, then rerun preflight")
     return ok
+
+
+def check_build_tools():
+    """Report the native tools installed by PX4's macOS setup helper."""
+    tools = (("git", ["git", "--version"]), ("make", ["make", "--version"]),
+             ("cmake", ["cmake", "--version"]), ("ninja", ["ninja", "--version"]),
+             ("clang", ["clang", "--version"]))
+    passed = True
+    for name, command in tools:
+        code, output = run(command)
+        first_line = output.splitlines()[0] if output else "unavailable"
+        found = code == 0
+        print(f"{'PASS' if found else 'FAIL'} build tool {name}: {first_line} (command: `{ ' '.join(command) }`)")
+        passed &= found
+    if not passed:
+        print("  Action: run `./Tools/setup/macos.sh --sim-tools` from the pinned PX4 checkout, then verify the missing command(s) with the commands printed above")
+    return passed
 
 
 def check_px4(path):
     if not path:
-        print("BLOCKED PX4 checkout: pass --px4-dir; source revision cannot be inferred safely")
+        print("BLOCKED PX4 checkout: no checkout supplied; run `git clone --branch v1.16.0 --recurse-submodules https://github.com/PX4/PX4-Autopilot.git` and pass its path with --px4-dir")
         return False
     repo = Path(path).expanduser()
     code, revision = run(["git", "-C", str(repo), "describe", "--tags", "--exact-match"])
-    code_head, head = run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"])
-    code_target, _ = run(["make", "-C", str(repo), "-n", MANIFEST["px4"]["sitl_target"]])
-    code_commit, commit = run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"])
+    code_commit, commit = run(["git", "-C", str(repo), "rev-parse", "HEAD"])
+    code_target, _ = run(["make", "-C", str(repo), "-n",
+                          MANIFEST["px4"]["sitl_target"],
+                          MANIFEST["px4"]["camera_model_target"]])
     pinned = (code == 0 and revision.strip() == MANIFEST["px4"]["ref"] and
               code_commit == 0 and commit.startswith(MANIFEST["px4"]["commit"]))
-    code_submodules, submodules = run(["git", "-C", str(repo), "submodule", "status"])
-    submodules_ok = code_submodules == 0 and bool(submodules) and all(
-        line and line[0] == " " for line in submodules.splitlines()
-    )
+    code_submodules, submodules = run(["git", "-C", str(repo), "submodule", "status", "--recursive"])
+    bad_submodules = [line for line in submodules.splitlines() if line and line[0] != " "]
+    submodules_ok = code_submodules == 0 and bool(submodules) and not bad_submodules
     target = code_target == 0
-    print(f"{'PASS' if pinned else 'FAIL'} PX4 ref: {revision or 'untagged'} (HEAD {head or 'unknown'}); expected {MANIFEST['px4']['ref']} at {MANIFEST['px4']['commit']}")
-    print(f"{'PASS' if submodules_ok else 'FAIL'} PX4 submodules: {'initialized at pinned revisions' if submodules_ok else 'missing, modified, or unavailable'}")
-    print(f"{'PASS' if target else 'FAIL'} PX4 SITL make target: {'available' if target else 'unavailable'}")
+    tag = revision.strip() if code == 0 else "none (no exact tag)"
+    print(f"{'PASS' if pinned else 'FAIL'} PX4 checkout: tag={tag}, HEAD={commit or 'unavailable'}; "
+          f"expected {MANIFEST['px4']['ref']} at prefix {MANIFEST['px4']['commit']}")
+    print(f"{'PASS' if submodules_ok else 'FAIL'} PX4 recursive submodules: {len(submodules.splitlines()) - len(bad_submodules) if code_submodules == 0 else 0} initialized, {len(bad_submodules)} missing/changed")
+    if not submodules_ok:
+        details = "; ".join(bad_submodules[:5])
+        if details:
+            print(f"  First unresolved entries: {details}")
+        print(f"  Action: in this checkout run `git submodule update --init --recursive`; inspect `git -C {repo} submodule status --recursive` before retrying")
+    targets = " ".join((MANIFEST["px4"]["sitl_target"],
+                        MANIFEST["px4"]["camera_model_target"]))
+    print(f"{'PASS' if target else 'FAIL'} PX4 camera SITL make targets: `{targets}` "
+          f"{'available' if target else 'unavailable; verify this is a complete checkout with initialized submodules'}")
+    if not pinned:
+        print(f"  Action: use a clean v1.16.0 checkout: `git clone --branch {MANIFEST['px4']['ref']} --recurse-submodules {MANIFEST['px4']['repository']}`")
     return pinned and submodules_ok and target
 
 
@@ -167,7 +205,7 @@ def main():
     args = parser.parse_args()
     if args.fixture:
         return 0 if check_fixture(args.fixture) else 1
-    checks = [check_python(), check_host(), check_gazebo(), check_px4(args.px4_dir)]
+    checks = [check_python(), check_host(), check_build_tools(), check_gazebo(), check_px4(args.px4_dir)]
     if args.live:
         checks.append(check_live(args.camera_topic, args.telemetry_topic))
     return 0 if all(checks) else 1

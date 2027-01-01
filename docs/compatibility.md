@@ -168,3 +168,60 @@ The installed `gz topic --help` documents JSON output and topic info.
   checkout was supplied. Python 3.10.18 and a clean PX4 setup were not validated
   in this work block. The dependency limitations and next step are above.
 - `git diff --check` — PASS.
+
+## AT-121 native environment discovery (2027-01-01 15:18 UTC)
+
+Preflight now prints the full `gz-sim` patch version and exact native command
+versions for Git, Make, CMake, Ninja and Clang. It also reports the full PX4
+HEAD, exact-tag result, recursive submodule counts, and whether the configured
+camera SITL targets pass Make's dry-run. Failures include commands to inspect or
+repair the detected condition. The profile remains pinned to PX4 v1.16.0 and
+Gazebo Harmonic, following the [PX4 v1.16 macOS setup guide](https://docs.px4.io/v1.16/en/dev_setup/dev_env_mac),
+the [versioned macOS setup script](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/Tools/setup/macos.sh),
+and [PX4's v1.16 Gazebo simulation guide](https://docs.px4.io/v1.16/en/sim_gazebo_gz/).
+The setup helper is the source for provisioning recommendations; the probe
+reports command availability and does not install or modify system packages.
+
+Commands run on this host:
+
+```sh
+python3 --version
+sw_vers
+uname -a
+gz sim --versions
+git --version
+make --version
+cmake --version
+ninja --version
+clang --version
+xcode-select -p
+git -C "$HOME/PX4-Autopilot" describe --tags --exact-match
+git -C "$HOME/PX4-Autopilot" rev-parse HEAD
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/preflight.py --px4-dir "$HOME/PX4-Autopilot"
+```
+
+Observed: Python 3.10.18; Darwin/macOS 27.3.1 arm64; Gazebo `gz-sim`
+8.16.0; Git 2.55.0; GNU Make 3.81; CMake 4.5.1; Apple clang 21.0.0. Ninja
+was not found on `PATH`. Xcode Command Line Tools are selected at
+`/Library/Developer/CommandLineTools`. The PX4 directory is on untagged `main`
+at `bfb48ad17e1afbad2220207f51cf5fb7e3fc7cd0`; recursive status showed 9
+initialized and 28 missing or changed entries. The dry-run camera targets
+`px4_sitl gz_x500_mono_cam` are recognized. The full preflight therefore fails
+on the unsupported host release, missing Ninja, wrong PX4 revision and
+incomplete submodules. Gazebo's installed major version matches the profile,
+but the result is component evidence only; the documented macOS binary target
+is Sequoia arm64. No clean pinned setup or simulator launch was performed.
+
+Next action on a supported host: use the documented clean recursive clone,
+then run the v1.16.0 `Tools/setup/macos.sh --sim-tools` helper and repeat
+preflight. On this host, `gz topic -l` was also run and returned `No route to
+host`; no active publisher existed, so live camera or odometry was not
+validated. `brew list --versions px4-dev cmake ninja python@3.10` could not
+read a Homebrew lock under this sandbox (`Operation not permitted`); command
+versions above came from executable version flags, not that inventory call.
+
+Focused check: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v
+tests.test_preflight` passed 10 tests. The tests cover exact version display,
+missing-tool remediation, existing fixture checks, Python mismatch behavior,
+and synthetic live message validation. None constitutes native launch or live
+sensor evidence.

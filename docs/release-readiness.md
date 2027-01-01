@@ -185,3 +185,20 @@ unavailable position record. At 2027-01-01 15:15 UTC,
 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_alignment_report tests.test_trajectory_metrics tests.test_reference_comparison`
 passed 15 tests; `git diff --check` passed. This is constructed-data evidence
 only, with no recorded segment comparison or physical validation.
+
+## Native environment discovery (AT-121, 2027-01-01)
+
+`scripts/preflight.py` now reports exact host, interpreter, `gz-sim`, and
+native build command versions, plus the PX4 full HEAD, tag, recursive
+submodule status, and dry-run camera SITL target. It prints corrective
+commands for missing tools, an incomplete checkout, and mismatched profile
+components. The 15:18 UTC host probe found Python 3.10.18 and Gazebo
+`gz-sim 8.16.0`, but macOS 27.3.1 is outside the documented Sequoia arm64
+binary target, Ninja is missing, and `$HOME/PX4-Autopilot` is untagged at
+`bfb48ad17e1afbad2220207f51cf5fb7e3fc7cd0` with 28 unresolved recursive
+submodules. No simulator was running (`gz topic -l` reported `No route to
+host`), so no live camera or telemetry evidence exists. The native findings,
+commands and setup references are in [compatibility.md](compatibility.md).
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_preflight`
+passed 10 focused tests; these checks validate reporting and mocked/fixed
+inputs, not a clean setup or live launch.
