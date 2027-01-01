@@ -17,3 +17,18 @@ test('public recorded bundle requires provenance, rights and ordered local-NED s
     {...recorded, samples: [[100, [1, 2, NaN]]]},
   ]) assert.throws(() => validatePublicDemoBundle(changed));
 });
+
+test('public demo walkthrough links to ordered, labeled steps and keyboard controls', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../../web/demo.html', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../../web/styles.css', import.meta.url), 'utf8');
+  const targets = [...html.matchAll(/<a href="#([^"]+)">/g)].map(match => match[1]);
+  for (const target of targets) assert.match(html, new RegExp(`id="${target}"`));
+  assert.deepEqual(targets.slice(0, 4), ['demo-content', 'demo-start', 'policy-failure', 'replay-evidence']);
+  assert.ok(html.indexOf('id="policy-failure"') < html.indexOf('id="replay-evidence"'));
+  assert.match(html, /<nav aria-label="Demo walkthrough">/);
+  assert.match(html, /id="comparison-perturbed-config"/);
+  assert.match(html, /id="demo-time"[^>]*type="range"/);
+  assert.match(html, /id="demo-position" aria-live="polite"/);
+  assert.match(styles, /:focus-visible\{outline:3px solid #[0-9a-f]{6};outline-offset:3px\}/i);
+});

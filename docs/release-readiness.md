@@ -1,5 +1,19 @@
 # First-release readiness (AT-100)
 
+## Public demo onboarding (AT-185, partial; 2027-01-01)
+
+Added a three-step in-page path from opening the public synthetic demo, through
+the perturbed fixture's labeled timeout, to replaying exact position samples.
+The comparison and replay controls remain usable as before. Native links,
+labels, range controls and a polite live position update support keyboard use;
+the page also provides a skip-onboarding link. `node --test
+tests/web/demo.test.mjs` passed 3 tests, including anchor-target/order,
+accessible-control markup and focus-indicator assertions. These are source-level
+checks, not browser keyboard traversal or screen-reader validation. All run
+data and the timeout are hand-authored synthetic fixtures; no policy failure was
+recorded, and the illustrative camera is not policy evidence. Browser replay,
+recorded bundle ingestion, and real or live policy behavior remain unverified.
+
 ## Public bundle privacy scan (AT-184, partial; 2027-01-01)
 
 Added a distributable-tree scan to the static build for credential-like
