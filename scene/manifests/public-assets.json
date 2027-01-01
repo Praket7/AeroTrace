@@ -382,7 +382,7 @@
       "source": "scripts/build_scene.py --service-yard from scene/manifests/service-yard.json",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "136b4a69cef843431499f41f3370451df8123bc4709c1a009b3922694d5e0b8f"
+      "sha256": "b179517b08e0c42d9ae2aecca4e271cd98339298a98b43499e59b0373d0aebaa"
     },
     {
       "path": "web/reference-courtyard.mjs",

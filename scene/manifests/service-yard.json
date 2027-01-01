@@ -3,6 +3,17 @@
   "scene_id": "service-yard-v1",
   "units": "m",
   "frame": "right-handed: +X east, +Y north, +Z up",
+  "gazebo_sensor": {
+    "id": "service_yard_validation_camera",
+    "pose_m_rpy": [18, -20, 18, 0, 0.5895918845908111, 2.3036114285814033],
+    "topic": "/service_yard/validation_camera/image",
+    "update_rate_hz": 5,
+    "width_px": 640,
+    "height_px": 480,
+    "horizontal_fov_rad": 1.0471975511965976,
+    "near_clip_m": 0.1,
+    "far_clip_m": 100
+  },
   "assets": [
     {
       "id": "original-box",
