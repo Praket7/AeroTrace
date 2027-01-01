@@ -674,3 +674,19 @@ milliseconds as bare numeric values. Extreme cases cover representative finite
 values and overflow rejection, not exhaustive numeric conditioning or
 uncertainty. These are synthetic component checks, not calibration, live sensor,
 SITL, or physical validation; P0-09 remains open.
+
+## Pinned ULog real-data validation (AT-193, 2027-01-01)
+
+The real-data report at [ulog-real-data-validation-at193.md](ulog-real-data-validation-at193.md)
+records manifest identity, commands and results for the privacy-filtered import
+CLI and trajectory analysis path. Against the external pinned sample
+(`pyulog==1.2.3`, 4,053,364 bytes,
+`81952e6059bc095717e7911c010e07f85749d6b04d332a5ffc51575a3fd0a558`), import
+reported 678 local-position samples, 6,461 attitude samples, 14,300 command
+samples, four recorded dropouts and no warnings. Analysis found only down-axis
+position valid; 3D path length is therefore unavailable. The focused import,
+oracle, reference-data and real-analysis regression command passed 34 tests.
+Unsupported command fields remain preserved without interpretation. Rights are
+unverified, so the log remains outside Git. This is decoder interoperability and
+descriptive estimator evidence, not independent ground truth, synchronized
+replay, physical validation or a passed release gate.

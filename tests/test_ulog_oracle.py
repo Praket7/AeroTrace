@@ -13,6 +13,7 @@ from pathlib import Path
 
 from aerotrace.ulog_import import (ARMING_STATE_NAMES, NAVIGATION_STATE_NAMES,
                                    _command_value, import_ulog)
+from scripts.evaluate_ulog_trajectory import evaluate as evaluate_trajectory
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -23,6 +24,23 @@ LOG_PATH = os.environ.get('AEROTRACE_ULOG_ORACLE_PATH')
 @unittest.skipUnless(LOG_PATH, 'set AEROTRACE_ULOG_ORACLE_PATH to opt in to the real-log oracle')
 @unittest.skipUnless(importlib.util.find_spec('pyulog'), 'optional pyulog dependency not installed')
 class PinnedLogOracleTests(unittest.TestCase):
+    def test_trajectory_analysis_reports_missing_data_and_unaligned_clock(self):
+        report = evaluate_trajectory(LOG_PATH)
+        self.assertEqual(report['interpretation'],
+                         'descriptive PX4 estimator stream metrics; not estimator error or accuracy')
+        self.assertEqual(len(report['trajectory_estimates']), 1)
+        trajectory = report['trajectory_estimates'][0]
+        self.assertEqual(trajectory['sample_count'], 678)
+        self.assertEqual(trajectory['frame'], 'px4_local_ned')
+        self.assertEqual(trajectory['clock'], 'px4_boot_clock_unaligned')
+        self.assertEqual(trajectory['axes']['north']['valid_sample_count'], 0)
+        self.assertEqual(trajectory['axes']['east']['valid_sample_count'], 0)
+        self.assertEqual(trajectory['axes']['down']['valid_sample_count'], 678)
+        self.assertIsNone(trajectory['observed_3d_path_length_m'])
+        self.assertEqual(trajectory['unavailable_component_counts'],
+                         {'x': 678, 'y': 678, 'vx': 678, 'vy': 678})
+        self.assertEqual(len(report['recorded_dropouts']), 4)
+
     def test_import_matches_direct_pyulog_decode(self):
         from pyulog import ULog
 
