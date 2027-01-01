@@ -81,6 +81,13 @@
           <section><h3>Baseline</h3><p id="comparison-baseline-config"></p><label>Simulation time <input id="comparison-baseline-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-baseline-position"></p></section>
           <section><h3>Perturbed</h3><p id="comparison-perturbed-config"></p><label>Simulation time <input id="comparison-perturbed-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-perturbed-position"></p></section>
         </div>
+        <div class="comparison-table"><table>
+          <caption>Fixture metrics · inclusive simulation-time window 0–3 s for each run; independent of cursors</caption>
+          <thead><tr><th scope="col">Metric definition</th><th scope="col">Baseline</th><th scope="col">Perturbed</th><th scope="col">Relative change</th></tr></thead>
+          <tbody><tr><th scope="row">Mean north position · arithmetic sample mean (m)</th><td id="comparison-north-baseline"></td><td id="comparison-north-perturbed"></td><td id="comparison-north-relative"></td></tr>
+          <tr><th scope="row">Mean east position · arithmetic sample mean (m)</th><td id="comparison-east-baseline"></td><td id="comparison-east-perturbed"></td><td id="comparison-east-relative"></td></tr></tbody>
+        </table></div>
+        <p>Available finite samples only, equally weighted; no interpolation. Relative change = (perturbed − baseline) / |baseline| × 100. No available samples in either run or a zero baseline makes relative change undefined.</p>
       </div>
     </section>
     <section class="investigation panel" aria-labelledby="investigation-title">

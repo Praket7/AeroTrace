@@ -9,6 +9,17 @@ export function comparisonAt(data, baselineTime, perturbedTime) {
   return {baseline: sample(data.baseline, baselineTime), perturbed: sample(data.perturbed, perturbedTime)};
 }
 
+// Arithmetic sample mean, not a time-weighted average; bounds are inclusive.
+export function comparisonMetric(data, axis, startMs = 0, endMs = 3000) {
+  const mean = run => {
+    const values = run.samples.filter(([time, position]) => time >= startMs && time <= endMs && Number.isFinite(position?.[axis])).map(([, position]) => position[axis]);
+    return {value: values.length ? values.reduce((a, b) => a + b, 0) / values.length : null, count: values.length};
+  };
+  const baseline = mean(data.baseline), perturbed = mean(data.perturbed);
+  const relative = baseline.value === null || perturbed.value === null || baseline.value === 0 ? null : (perturbed.value - baseline.value) / Math.abs(baseline.value) * 100;
+  return {baseline, perturbed, relative};
+}
+
 export function mountComparison(doc, data = comparisonFixture) {
   const get = id => doc.getElementById(`comparison-${id}`);
   const mode = get('mode'), baseline = get('baseline-time'), perturbed = get('perturbed-time');
@@ -25,6 +36,13 @@ export function mountComparison(doc, data = comparisonFixture) {
   }
   get('baseline-config').textContent = `${data.baseline.config} · ${data.baseline.outcome}`;
   get('perturbed-config').textContent = `${data.perturbed.config} · ${data.perturbed.outcome}`;
+  for (const [name, axis] of [['north', 0], ['east', 1]]) {
+    const metric = comparisonMetric(data, axis);
+    const show = item => item.value === null ? 'Unavailable (0 samples)' : `${item.value.toFixed(2)} m (${item.count} samples)`;
+    get(`${name}-baseline`).textContent = show(metric.baseline);
+    get(`${name}-perturbed`).textContent = show(metric.perturbed);
+    get(`${name}-relative`).textContent = metric.relative === null ? 'Undefined (zero baseline or missing samples)' : `${metric.relative.toFixed(1)}%`;
+  }
   mode.addEventListener('change', render);
   baseline.addEventListener('input', render);
   perturbed.addEventListener('input', render);

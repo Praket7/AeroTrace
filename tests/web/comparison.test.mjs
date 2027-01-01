@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comparisonAt, comparisonFixture, mountComparison } from '../../web/comparison.mjs';
+import { comparisonAt, comparisonFixture, comparisonMetric, mountComparison } from '../../web/comparison.mjs';
+
+test('metrics expose zero baselines, absent samples and inclusive windows', () => {
+  assert.equal(comparisonMetric(comparisonFixture, 1).relative, null);
+  assert.equal(comparisonMetric(comparisonFixture, 0).relative.toFixed(1), '-45.0');
+  const missing = comparisonMetric(comparisonFixture, 0, 4000, 5000);
+  assert.deepEqual(missing.baseline, {value: null, count: 0});
+  assert.equal(missing.relative, null);
+  assert.equal(comparisonMetric(comparisonFixture, 0, 1000, 2000).baseline.count, 2);
+});
 
 test('shared time exposes divergent positions and missing exact samples', () => {
   const result = comparisonAt(comparisonFixture, 2000, 2000);
@@ -11,12 +20,13 @@ test('shared time exposes divergent positions and missing exact samples', () => 
 
 test('shared and independent controls select their own times', () => {
   const elements = {};
-  for (const id of ['mode', 'baseline-time', 'perturbed-time', 'baseline-position', 'perturbed-position', 'method', 'baseline-config', 'perturbed-config']) {
+  for (const id of ['mode', 'baseline-time', 'perturbed-time', 'baseline-position', 'perturbed-position', 'method', 'baseline-config', 'perturbed-config', 'north-baseline', 'north-perturbed', 'north-relative', 'east-baseline', 'east-perturbed', 'east-relative']) {
     elements[`comparison-${id}`] = {value: '', textContent: '', disabled: false, addEventListener(type, fn) { this[type] = fn; }};
   }
   const get = id => elements[`comparison-${id}`];
   get('mode').value = 'shared'; get('baseline-time').value = '2000'; get('perturbed-time').value = '0';
   mountComparison({getElementById: id => elements[id]});
+  assert.match(get('east-relative').textContent, /Undefined/);
   assert.equal(get('perturbed-time').disabled, true);
   assert.match(get('perturbed-position').textContent, /2\.0 s · 1\.2, 1\.0, -3\.0 m/);
   get('mode').value = 'independent'; get('mode').change();
