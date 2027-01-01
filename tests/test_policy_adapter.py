@@ -47,6 +47,18 @@ class PolicyAdapterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             invoke(lambda _: self.response, {**self.manifest, 'inputs': ['camera', 'simulator_state']}, self.request, self.limits)
 
+    def test_undeclared_inputs_never_reach_policy(self):
+        calls = []
+        def policy(request):
+            calls.append(request)
+            return self.response
+        for request in ({**self.request, 'simulator_state': {}},
+                        {**self.request, 'estimated_state': {}},
+                        {**self.request, 'frame': {**self.request['frame'], 'ground_truth': {}}}):
+            with self.subTest(request=request), self.assertRaises(ValueError):
+                invoke(policy, self.manifest, request, self.limits)
+        self.assertEqual(calls, [])
+
     def test_policy_cannot_mutate_request_or_limits(self):
         before = copy.deepcopy(self.request)
         def policy(request):

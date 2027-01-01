@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from aerotrace.run_manifest import validate_manifest, write_manifest
+from aerotrace.run_manifest import validate_manifest, validate_policy_disclosure, write_manifest
 
 
 class LifecycleError(ValueError):
@@ -23,6 +23,7 @@ def _timestamp(value):
 def start(root, manifest, started_utc):
     """Create a new run directory. Existing directories are never reused."""
     validate_manifest(manifest)
+    validate_policy_disclosure(manifest["policy"])
     _timestamp(started_utc)
     run_id = manifest["run_id"]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", run_id) or run_id in (".", ".."):

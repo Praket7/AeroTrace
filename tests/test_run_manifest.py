@@ -4,14 +4,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from aerotrace.run_manifest import ManifestError, scene_sha256, validate_manifest, write_manifest
+from aerotrace.run_manifest import ManifestError, policy_metadata, scene_sha256, validate_manifest, write_manifest
 
 
 def example():
     return {"schema_version": 1, "run_id": "synthetic-001", "code_revision": "fixture-revision",
             "versions": {"px4": "fixture", "gazebo": "fixture"},
             "scene": {"revision": "fixture", "sha256": "0" * 64, "rendering_settings": "fixture preset"},
-            "policy": {"name": "fixture", "version": "1"}, "seeds": {"scenario": 0},
+            "policy": {"name": "fixture", "version": "1", "disclosure": {"inputs": ["camera"], "privileged_simulator_state": False}}, "seeds": {"scenario": 0},
             "clock": {"simulation": "nanoseconds since simulation start", "arrival": "UTC", "mapping": "unavailable"},
             "created_utc": "2027-01-01T00:00:00Z"}
 
@@ -56,6 +56,30 @@ class RunManifestTests(unittest.TestCase):
             data = example()
             data["schema_version"] = value
             with self.subTest(value=value), self.assertRaises(ManifestError):
+                validate_manifest(data)
+
+    def test_disclosure_recording_and_legacy_read(self):
+        for privileged in (False, True):
+            inputs = ["camera", "simulator_state"] if privileged else ["camera"]
+            declaration = dict(version=1, name="fixture", model_version="v1", inputs=inputs,
+                               update_rate_hz=10, dependencies=[], privileged_simulator_state=privileged)
+            data = example()
+            data["policy"] = policy_metadata(declaration)
+            inputs.append("unexpected")
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "manifest.json"
+                write_manifest(path, data)
+                self.assertEqual(json.loads(path.read_text())["policy"], data["policy"])
+        legacy = example()
+        del legacy["policy"]["disclosure"]
+        validate_manifest(legacy)
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(ManifestError):
+            write_manifest(Path(directory) / "manifest.json", legacy)
+        for disclosure in ({}, {"inputs": ["camera", "simulator_state"], "privileged_simulator_state": False},
+                           {"inputs": ["camera"], "privileged_simulator_state": 1}):
+            data = example()
+            data["policy"]["disclosure"] = disclosure
+            with self.subTest(disclosure=disclosure), self.assertRaises(ManifestError):
                 validate_manifest(data)
 
     def test_scene_hash_is_of_exact_bytes(self):

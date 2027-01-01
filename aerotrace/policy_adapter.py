@@ -51,6 +51,13 @@ def validate_manifest(manifest):
         raise ValueError('inputs must match declared privileges')
 
 
+def privilege_disclosure(manifest):
+    """Snapshot the validated declaration for inclusion in a run manifest."""
+    validate_manifest(manifest)
+    return {'inputs': list(manifest['inputs']),
+            'privileged_simulator_state': manifest['privileged_simulator_state']}
+
+
 def invoke(policy, manifest, request, limits_m_s):
     """Validate, invoke synchronously, and validate an independent response snapshot."""
     if not callable(policy):

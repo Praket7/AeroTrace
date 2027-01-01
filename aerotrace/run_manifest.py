@@ -5,6 +5,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from aerotrace.policy_adapter import privilege_disclosure
+
 
 class ManifestError(ValueError):
     """Required run metadata is missing or invalid."""
@@ -42,6 +44,8 @@ def validate_manifest(manifest):
     policy = obj(root.get("policy"), "policy")
     for key in ("name", "version"):
         string(policy.get(key), f"policy.{key}")
+    if "disclosure" in policy:
+        validate_policy_disclosure(policy)
     seeds = obj(root.get("seeds"), "seeds")
     if not seeds:
         raise ManifestError("seeds must identify at least one random seed")
@@ -62,9 +66,29 @@ def validate_manifest(manifest):
     return manifest
 
 
+def validate_policy_disclosure(policy):
+    disclosure = policy.get("disclosure")
+    if not isinstance(disclosure, dict) or set(disclosure) != {"inputs", "privileged_simulator_state"}:
+        raise ManifestError("policy.disclosure must declare inputs and privileged_simulator_state")
+    privileged = disclosure["privileged_simulator_state"]
+    if type(privileged) is not bool:
+        raise ManifestError("policy.disclosure.privileged_simulator_state must be boolean")
+    expected = ["camera", "simulator_state"] if privileged else ["camera"]
+    if disclosure["inputs"] != expected:
+        raise ManifestError("policy.disclosure inputs must match declared privileges")
+
+
+def policy_metadata(manifest):
+    """Build run metadata from the same policy declaration used by the adapter."""
+    disclosure = privilege_disclosure(manifest)
+    return {"name": manifest["name"], "version": manifest["model_version"],
+            "disclosure": disclosure}
+
+
 def write_manifest(path, manifest):
     """Validate before creating a new UTF-8 JSON manifest; never overwrite one."""
     validate_manifest(manifest)
+    validate_policy_disclosure(manifest["policy"])
     try:
         data = json.dumps(manifest, indent=2, sort_keys=True, allow_nan=False) + "\n"
     except (TypeError, ValueError) as exc:
