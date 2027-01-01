@@ -1,0 +1,9 @@
+# Pinned runtime dependencies imported by the fast-unit Python suite.
+# Keep this list compatible with the supported local Python 3.10+ and CI Python 3.11.
+numpy==2.2.6
+opencv-python-headless==4.11.0.86
+Pillow==11.1.0
+pymavlink==2.4.49
+lxml==5.3.1
+pyserial==3.5
+fastcrc==0.5.0

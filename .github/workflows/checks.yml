@@ -16,8 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: npm ci
+      - run: npm run build
+      - run: python -m pip install --requirement requirements-test.txt
       - run: PYTHONPATH=tests python -m unittest discover -s tests -p 'test_*.py'
-      - run: node --test tests/web/build-manifest.test.mjs tests/web/comparison.test.mjs tests/web/demo.test.mjs tests/web/investigation-bookmarks.test.mjs tests/web/investigation.test.mjs tests/web/optical-flow.test.mjs tests/web/public-privacy.test.mjs tests/web/reference-materials.test.mjs tests/web/ulog-inspector.test.mjs
+      - run: node --test tests/web/*.test.mjs
 
   real-data:
     runs-on: [self-hosted, aerotrace-data]
