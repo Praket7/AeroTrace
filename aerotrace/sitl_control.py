@@ -4,6 +4,7 @@ This transport does not encode MAVLink or establish that its peer is PX4 SITL.
 """
 
 import socket
+import threading
 import time
 
 LOCAL_ENDPOINT = ('127.0.0.1', 14540)
@@ -56,6 +57,76 @@ class MissionLauncher:
         self.ack_timeout = float(ack_timeout)
         self._closed = False
         self._machine = None
+        self._heartbeat_stop = threading.Event()
+        self._heartbeat_thread = None
+        self.last_status_text = []
+
+    def start_gcs_heartbeat(self, interval_s=1.0):
+        """Send a standard GCS heartbeat for this local mission client's lifetime."""
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        if self._heartbeat_thread is not None:
+            return
+        if type(interval_s) not in (int, float) or not 0.2 <= interval_s <= 5:
+            raise ValueError('heartbeat interval must be in [0.2, 5] seconds')
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        payload = mavlink.MAVLink_heartbeat_message(
+            mavlink.MAV_TYPE_GCS, mavlink.MAV_AUTOPILOT_INVALID, 0, 0,
+            mavlink.MAV_STATE_ACTIVE, 3).pack(encoder)
+        def run():
+            while not self._heartbeat_stop.is_set():
+                try:
+                    self._transport.send(payload)
+                except OSError:
+                    return
+                self._heartbeat_stop.wait(interval_s)
+        self._heartbeat_thread = threading.Thread(target=run, name='aerotrace-gcs-heartbeat', daemon=True)
+        self._heartbeat_thread.start()
+
+    def wait_prearm_readiness(self, position_m, timeout=15.0):
+        """Require finite local position and PX4 estimator health flags before arm."""
+        import math
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        if type(timeout) not in (int, float) or not 0 < timeout <= 60:
+            raise ValueError('readiness timeout must be in (0, 60] seconds')
+        if (not isinstance(position_m, (tuple, list)) or len(position_m) != 3
+                or any(type(value) not in (int, float) or not math.isfinite(value) for value in position_m)):
+            raise ValueError('prearm readiness requires finite LOCAL_POSITION_NED coordinates')
+        from pymavlink.dialects.v20 import common as mavlink
+        required = (mavlink.ESTIMATOR_ATTITUDE | mavlink.ESTIMATOR_VELOCITY_HORIZ |
+                    mavlink.ESTIMATOR_VELOCITY_VERT | mavlink.ESTIMATOR_POS_HORIZ_REL |
+                    mavlink.ESTIMATOR_POS_VERT_AGL)
+        parser = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        parser.robust_parsing = True
+        deadline = self._clock() + timeout
+        observed_flags = 0
+        while True:
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                missing = required & ~observed_flags
+                raise TimeoutError(f'PX4 prearm readiness timed out; estimator flags missing 0x{missing:x}; '
+                                   f'latest PX4 status: {self.last_status_text[-1] if self.last_status_text else "none"}')
+            self._transport.settimeout(remaining)
+            try:
+                chunk = self._transport.recv(4096)
+            except socket.timeout as exc:
+                raise TimeoutError(f'PX4 prearm readiness timed out; estimator flags missing '
+                    f'0x{required & ~observed_flags:x}; latest PX4 status: '
+                    f'{self.last_status_text[-1] if self.last_status_text else "none"}') from exc
+            for byte in chunk:
+                packet = parser.parse_char(bytes((byte,)))
+                if packet is None or packet.get_header().srcSystem != 1 or packet.get_header().srcComponent != 1:
+                    continue
+                if packet.get_type() == 'STATUSTEXT':
+                    self.last_status_text.append(str(packet.text).rstrip('\x00'))
+                    self.last_status_text = self.last_status_text[-20:]
+                elif packet.get_type() == 'ESTIMATOR_STATUS':
+                    observed_flags = int(packet.flags)
+                    if observed_flags & required == required:
+                        return {'position_m': list(position_m), 'estimator_flags': observed_flags,
+                                'required_flags': required}
 
     def send_velocity_setpoint(self, forward_m_s, right_m_s, down_m_s=0.0):
         """Transmit one local-NED velocity setpoint to the pinned SITL peer."""
@@ -159,7 +230,14 @@ class MissionLauncher:
                 raise TimeoutError('timed out waiting for PX4 set-mode acknowledgment') from exc
             for byte in chunk:
                 packet = parser.parse_char(bytes((byte,)))
-                if packet is None or packet.get_type() != 'COMMAND_ACK':
+                if packet is None:
+                    continue
+                if (packet.get_type() == 'STATUSTEXT' and packet.get_header().srcSystem == 1
+                        and packet.get_header().srcComponent == 1):
+                    self.last_status_text.append(str(packet.text).rstrip('\x00'))
+                    self.last_status_text = self.last_status_text[-20:]
+                    continue
+                if packet.get_type() != 'COMMAND_ACK':
                     continue
                 if (packet.command != command or packet.get_header().srcSystem != 1
                         or packet.get_header().srcComponent != 1):
@@ -197,13 +275,23 @@ class MissionLauncher:
                 raise TimeoutError('timed out waiting for PX4 arm acknowledgment') from exc
             for byte in chunk:
                 packet = parser.parse_char(bytes((byte,)))
-                if packet is None or packet.get_type() != 'COMMAND_ACK':
+                if packet is None:
+                    continue
+                if (packet.get_type() == 'STATUSTEXT' and packet.get_header().srcSystem == 1
+                        and packet.get_header().srcComponent == 1):
+                    self.last_status_text.append(str(packet.text).rstrip('\x00'))
+                    self.last_status_text = self.last_status_text[-20:]
+                    continue
+                if packet.get_type() != 'COMMAND_ACK':
                     continue
                 if (packet.command != command or packet.get_header().srcSystem != 1
                         or packet.get_header().srcComponent != 1):
                     continue
                 if packet.result != mavlink.MAV_RESULT_ACCEPTED:
-                    raise RuntimeError(f'PX4 rejected arm command: result {packet.result}')
+                    reason = getattr(packet, 'result_param2', 0)
+                    status = self.last_status_text[-1] if self.last_status_text else 'no STATUSTEXT received'
+                    raise RuntimeError(f'PX4 rejected {"arm" if arm else "disarm"} command: '
+                                       f'result {packet.result}, extended result {reason}; {status}')
                 return 'arm_accepted' if arm else 'disarm_accepted'
 
     def transition(self, event):
@@ -218,6 +306,9 @@ class MissionLauncher:
         return None if self._machine is None else self._machine.state
 
     def close(self):
+        self._heartbeat_stop.set()
+        if self._heartbeat_thread is not None:
+            self._heartbeat_thread.join(timeout=2)
         if not self._closed:
             self._closed = True
             self._transport.close()

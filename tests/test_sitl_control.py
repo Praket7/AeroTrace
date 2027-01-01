@@ -145,6 +145,34 @@ class MissionLauncherTests(unittest.TestCase):
             self.assertEqual(launcher.wait_valid_heartbeat(timeout=1), 'px4_heartbeat_valid')
             self.assertEqual(transport.sent, [])
 
+    def test_gcs_heartbeat_identity_and_prearm_readiness_gate(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        flags = (mavlink.ESTIMATOR_ATTITUDE | mavlink.ESTIMATOR_VELOCITY_HORIZ |
+                 mavlink.ESTIMATOR_VELOCITY_VERT | mavlink.ESTIMATOR_POS_HORIZ_REL |
+                 mavlink.ESTIMATOR_POS_VERT_AGL)
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        status = mavlink.MAVLink_estimator_status_message(100, flags, 0, 0, 0, 0, 0, 0, 0, 0)
+        transport = self.FakeTransport((status.pack(encoder),))
+        launcher = MissionLauncher(transport)
+        launcher.start_gcs_heartbeat()
+        self.assertEqual(launcher.wait_prearm_readiness((1.0, 2.0, -3.0), timeout=1)['estimator_flags'], flags)
+        launcher.close()
+        parser = mavlink.MAVLink(None)
+        heartbeat = parser.parse_buffer(transport.sent[0])[0]
+        self.assertEqual((heartbeat.get_header().srcSystem, heartbeat.get_header().srcComponent), (255, 190))
+        self.assertEqual(heartbeat.type, mavlink.MAV_TYPE_GCS)
+
+    def test_prearm_readiness_timeout_and_invalid_position_do_not_arm(self):
+        from aerotrace.sitl_control import MissionLauncher
+        transport = self.FakeTransport()
+        with MissionLauncher(transport, ack_timeout=.01) as launcher:
+            with self.assertRaisesRegex(ValueError, 'finite LOCAL_POSITION_NED'):
+                launcher.wait_prearm_readiness((float('nan'), 0, 0), timeout=.01)
+            with self.assertRaisesRegex(TimeoutError, 'estimator flags missing'):
+                launcher.wait_prearm_readiness((0, 0, 0), timeout=.01)
+            self.assertEqual(transport.sent, [])
+
     def test_heartbeat_timeout_occurs_before_any_setpoint_send(self):
         from aerotrace.sitl_control import MissionLauncher
         transport = self.FakeTransport()
@@ -255,6 +283,20 @@ class MissionLauncherTests(unittest.TestCase):
         self.assertEqual(transport.sent, [])
         self.assertEqual(launcher.arm_simulation(simulation_opt_in=True), 'arm_accepted')
         launcher.close()
+
+    def test_arm_denial_surfaces_px4_ack_reason_without_force_arm(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        denial = mavlink.MAVLink_command_ack_message(
+            mavlink.MAV_CMD_COMPONENT_ARM_DISARM, mavlink.MAV_RESULT_DENIED)
+        status = mavlink.MAVLink_statustext_message(mavlink.MAV_SEVERITY_ERROR,
+                                                     b'Preflight Fail: local position invalid')
+        transport = self.FakeTransport((status.pack(encoder), denial.pack(encoder)))
+        with MissionLauncher(transport) as launcher:
+            with self.assertRaisesRegex(RuntimeError, 'Preflight Fail: local position invalid'):
+                launcher.arm_simulation(simulation_opt_in=True)
+            self.assertEqual(len(transport.sent), 1)
 
     def test_injected_non_loopback_transport_is_rejected(self):
         from aerotrace.sitl_control import MissionLauncher

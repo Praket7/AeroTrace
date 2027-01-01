@@ -139,7 +139,7 @@ class NativeCliLifecycleTests(unittest.TestCase):
                     step_bytes=1, encoding='mono8')
             def close(self): events.append('camera_close')
         class MissionTelemetry(FakeTelemetry):
-            def __init__(self, *_a, **_k): super().__init__(); self.samples = iter((0.0, -0.7, -0.7, 0.0))
+            def __init__(self, *_a, **_k): super().__init__(); self.samples = iter((0.0, 0.0, -0.7, -0.7, 0.0))
             def recv(self, timeout=0):
                 z = next(self.samples, 0.0)
                 sample = SimpleNamespace(position_m=(0.0, 0.0, z), velocity_m_s=(0.0, 0.0, 0.0),
@@ -148,10 +148,13 @@ class NativeCliLifecycleTests(unittest.TestCase):
             def close(self): events.append('telemetry_close')
         class MissionLauncher:
             def __init__(self): self.closed = False
+            def start_gcs_heartbeat(self): events.append('gcs_heartbeat_start')
             def wait_valid_heartbeat(self, timeout=10): events.append('heartbeat'); return 'px4_heartbeat_valid'
             def send_velocity_setpoint(self, *velocity): events.append(('setpoint', velocity))
             def enter_offboard(self): events.append('offboard_ack'); return 'offboard_requested'
             def wait_reported_offboard(self): events.append('offboard_observed'); return 'offboard_reported'
+            def wait_prearm_readiness(self, position_m, timeout=15):
+                events.append('prearm_ready'); return {'position_m': list(position_m), 'estimator_flags': 79}
             def arm_simulation(self, *, simulation_opt_in=False, arm=True):
                 self.assert_opt_in = simulation_opt_in
                 result = 'arm_accepted' if arm else 'disarm_accepted'
@@ -178,6 +181,7 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertTrue(all(row['input_frame_id'].startswith('delivered-') for row in result['decisions']))
         self.assertTrue(all(row['mapped_sim_time_ns'] >= 2 for row in result['decisions']))
         self.assertLess(events.index('offboard_ack'), events.index('arm_accepted'))
+        self.assertLess(events.index('prearm_ready'), events.index('arm_accepted'))
         self.assertLess(events.index('heartbeat'), next(i for i, e in enumerate(events)
             if isinstance(e, tuple) and e[0] == 'setpoint'))
         takeoff_sends = [i for i, e in enumerate(events)
@@ -197,7 +201,8 @@ class NativeCliLifecycleTests(unittest.TestCase):
                 manifest=manifest(), output_root=self.root / 'failed-out', camera_topic='/camera',
                 simulation_opt_in=True, owner_factory=lambda path: BrokenOwner(path),
                 camera_factory=BrokenCamera, telemetry_factory=FakeTelemetry,
-                recorder_factory=self.recorder_factory, launcher_factory=lambda: SimpleNamespace(close=lambda: None))
+                recorder_factory=self.recorder_factory, launcher_factory=lambda: SimpleNamespace(
+                    start_gcs_heartbeat=lambda: None, close=lambda: None))
         recorder = next(item for item in self.events if isinstance(item, FakeRecorder))
         evidence = json.loads((recorder.path / 'native-mission-evidence.json').read_text())
         self.assertTrue(evidence['manifest_verified'])

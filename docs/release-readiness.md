@@ -867,6 +867,39 @@ host limitation remains separate: the `x500_mono_cam` build diagnostic required
 a temporary configuration omitting the unused optical-flow plugin, which was
 restored afterward; this repair does not resolve that dependency/build issue.
 
+## Native mission GCS and prearm readiness repair (2027-01-01)
+
+The native mission now sends a MAVLink v2 GCS `HEARTBEAT` from system 255,
+component 190 at 1 Hz from mission startup through cleanup. Before sending the
+arm command, it requires a newly received finite `LOCAL_POSITION_NED` sample
+and PX4 `ESTIMATOR_STATUS` flags for attitude, horizontal/vertical velocity,
+relative horizontal position and vertical AGL position. The wait is bounded
+and records the observed flags. PX4 `STATUSTEXT` is retained for readiness
+timeouts; command rejection includes `COMMAND_ACK.result` and
+`result_param2`. No force-arm or safety-check override is used. MAVLink defines
+the GCS heartbeat type/autopilot identity and estimator validity flags in the
+[Common Message Set](https://mavlink.io/en/messages/common.html); the heartbeat
+service describes periodic presence signaling
+([MAVLink heartbeat protocol](https://mavlink.io/en/services/heartbeat.html)).
+PX4 documents preflight and arming-check status separately
+([PX4 flight readiness](https://docs.px4.io/main/en/flying/pre_flight_checks)).
+
+At 2027-01-01 23:29 UTC, `python -m unittest tests.test_sitl_control
+tests.test_run_native_cli -q` passed 31 tests, including GCS heartbeat
+encoding/source identity, readiness flags and timeout, invalid position, arm
+denial reporting, mission arm ordering and launcher cleanup. Full discovery
+with `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python -m unittest discover
+-s tests -q` ran 463 tests with 6 skipped; two unrelated public asset
+provenance tests failed because the declared `node_modules/three` license and
+OrbitControls build inputs are missing. `git diff --check` passed.
+
+Native SITL was not launched: `scripts/preflight.py --px4-dir` reports
+macOS 27.3.1 outside the pinned macOS 15 profile, missing Ninja, and a local
+PX4 checkout without the required v1.16.0 tag and recursive submodules. No
+native arm, Offboard, setpoint or flight result is claimed. The latest visible
+GitHub Actions run for `main` is green, but this detached, uncommitted change
+has no GitHub run and therefore is not CI-validated.
+
 ## Numerical reference suite (AT-192, 2027-01-01)
 
 Added five independent analytical tests for rigid transform rotation/translation,

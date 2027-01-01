@@ -187,7 +187,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                        mavlink_port=DEFAULT_PX4_TELEMETRY_PORT, dialect='common', takeoff_height_m=0.6,
                        takeoff_timeout_s=20.0, middle_duration_s=2.0,
                        landing_timeout_s=25.0, stale_after_s=0.5,
-                       heartbeat_timeout_s=10.0,
+                       heartbeat_timeout_s=10.0, readiness_timeout_s=15.0,
                        owner_factory=None, camera_factory=None, telemetry_factory=None,
                        recorder_factory=None, launcher_factory=None, monotonic=time.monotonic,
                        sleep=time.sleep, utc_now=_utc_now):
@@ -219,7 +219,8 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                         (middle_duration_s, 'middle_duration_s'),
                         (landing_timeout_s, 'landing_timeout_s'),
                         (stale_after_s, 'stale_after_s'),
-                        (heartbeat_timeout_s, 'heartbeat_timeout_s')):
+                        (heartbeat_timeout_s, 'heartbeat_timeout_s'),
+                        (readiness_timeout_s, 'readiness_timeout_s')):
         if type(value) not in (int, float) or value <= 0:
             raise ValueError(name + ' must be positive')
     owner_factory = owner_factory or OwnedSITL
@@ -243,7 +244,8 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
     evidence = {'status': 'incomplete', 'simulation_only': True, 'phases': [],
                 'observed_transitions': [],
                 'mode_ack': None, 'mode_observation': None, 'heartbeat': None, 'arm_ack': None,
-                'disarm_ack': None, 'decisions': [], 'sent_setpoints': []}
+                'prearm_readiness': None, 'disarm_ack': None,
+                'decisions': [], 'sent_setpoints': []}
     started = utc_now()
     try:
         owner.start()
@@ -267,6 +269,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         if camera_state is not None and camera_state.status == 'disconnected':
             raise RuntimeError(f'native camera startup failed: {camera_state.reason}')
         launcher = launcher_factory()
+        launcher.start_gcs_heartbeat()
         deadline = monotonic() + 30.0
         latest_frame = latest_sample = None
         latest_frame_seen = latest_sample_seen = None
@@ -304,6 +307,22 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         evidence['mode_observation'] = 'offboard_reported'
         evidence['observed_transitions'].append({'transition': 'offboard_reported',
             'evidence': 'PX4 system 1 component 1 HEARTBEAT custom mode'})
+        position_deadline = monotonic() + readiness_timeout_s
+        position_received = False
+        while monotonic() < position_deadline:
+            owner.assert_owned_and_running()
+            received = telemetry.recv(timeout=min(0.1, max(0, position_deadline - monotonic())))
+            if received is not None and received.sample is not None:
+                latest_sample = received.sample
+                latest_sample_seen = monotonic()
+                recorder.record_telemetry(latest_sample)
+                position_received = True
+                break
+        if not position_received:
+            raise TimeoutError(f'PX4 prearm readiness timed out after {readiness_timeout_s:g}s; '
+                               'no fresh LOCAL_POSITION_NED sample')
+        evidence['prearm_readiness'] = launcher.wait_prearm_readiness(
+            latest_sample.position_m, timeout=readiness_timeout_s)
         evidence['arm_ack'] = launcher.arm_simulation(simulation_opt_in=True)
         evidence['observed_transitions'].append({'transition': 'armed',
             'evidence': 'PX4 system 1 component 1 accepted COMMAND_ACK'})
