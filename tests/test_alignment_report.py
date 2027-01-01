@@ -60,6 +60,35 @@ class AlignmentReportTests(unittest.TestCase):
             export_alignment_report(unsupported, self.anchors, self.transform,
                                     transform_provenance={"method": "fixture"})
 
+    def test_import_rejects_contradictory_fit_residuals_and_uncertainty(self):
+        for change in (
+                lambda report: report['clock_mapping'].__setitem__('slope', 9.0),
+                lambda report: report['clock_mapping']['residuals_ns'].__setitem__(0, 999),
+                lambda report: report['clock_mapping'].__setitem__('uncertainty_bound_ns', 0),
+                lambda report: report['clock_mapping']['outlier_indices'].append(0)):
+            altered = json.loads(json.dumps(self.report))
+            change(altered)
+            with self.subTest(change=change), self.assertRaises(AlignmentReportError):
+                import_alignment_report(altered)
+
+    def test_import_rejects_nested_or_nonfinite_provenance(self):
+        for provenance in ({'method': {'name': 'nested'}}, {'method': float('nan')},
+                           {'method': float('inf')}):
+            altered = json.loads(json.dumps(self.report))
+            altered['frame_transform']['transform_provenance'] = provenance
+            with self.subTest(provenance=provenance), self.assertRaises(AlignmentReportError):
+                import_alignment_report(altered)
+
+    def test_import_round_trip_checks_outlier_aware_refit(self):
+        anchors = [ClockAnchor(0, 100, 1), ClockAnchor(10, 110, 1),
+                   ClockAnchor(20, 120, 1), ClockAnchor(30, 130, 1),
+                   ClockAnchor(40, 999, 1)]
+        estimate = estimate_mapping('camera', 'sim', anchors, residual_threshold_ns=5)
+        report = export_alignment_report(
+            estimate, anchors, self.transform, transform_provenance={'method': 'fixture'})
+        self.assertTrue(estimate.outlier_indices)
+        self.assertEqual(import_alignment_report(json.loads(json.dumps(report))), report)
+
 
 if __name__ == "__main__":
     unittest.main()

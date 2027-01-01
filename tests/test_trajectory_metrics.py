@@ -46,7 +46,7 @@ class TrajectoryMetricsTest(unittest.TestCase):
         self.assertEqual(result['reset_boundary_pair_count'], 1)
         self.assertEqual(result['axes']['north']['range_m'], 9)
         self.assertEqual(result['axes']['east']['valid_sample_count'], 1)
-        self.assertEqual(result['axes']['down']['first_to_last_displacement_m'], 3)
+        self.assertIsNone(result['axes']['down']['first_to_last_displacement_m'])
         self.assertEqual(result['complete_3d_adjacent_pair_count'], 0)
         self.assertIsNone(result['observed_3d_path_length_m'])
         self.assertIn('no reference truth', result['alignment'])
@@ -57,6 +57,15 @@ class TrajectoryMetricsTest(unittest.TestCase):
             trajectory_profile(samples + samples, frame='NED', clock='boot')
         with self.assertRaises(ValueError):
             trajectory_profile([{'time_ns': 0, 'position_m': (float('inf'), None, 0)}], frame='NED', clock='boot')
+
+    def test_profile_displacement_stays_undefined_when_reset_occurs_inside_missing_data(self):
+        result = trajectory_profile([
+            {'time_ns': 0, 'position_m': (0, 0, 0), 'reset_counters': {'xy': 0}},
+            {'time_ns': 1, 'position_m': (None, None, None), 'reset_counters': {'xy': 1}},
+            {'time_ns': 2, 'position_m': (2, 2, 2), 'reset_counters': {'xy': 0}},
+        ], frame='px4_local_ned', clock='boot', reset_counter_fields=['xy'])
+        self.assertIsNone(result['axes']['north']['first_to_last_displacement_m'])
+        self.assertEqual(result['reset_boundary_pair_count'], 2)
 
 
 if __name__ == '__main__':

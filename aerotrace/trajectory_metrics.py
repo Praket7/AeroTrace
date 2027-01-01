@@ -43,7 +43,9 @@ def trajectory_profile(samples, *, frame, clock, reset_counter_fields=()):
     axis_names = ('north', 'east', 'down')
     axes = {}
     for axis, name in enumerate(axis_names):
-        values = [position[axis] for _, position, _ in indexed if position[axis] is not None]
+        valid_records = [(index, position[axis]) for index, (_, position, _) in enumerate(indexed)
+                         if position[axis] is not None]
+        values = [value for _, value in valid_records]
         adjacent = []
         for left, right in zip(indexed, indexed[1:]):
             t0, p0, c0 = left
@@ -53,12 +55,21 @@ def trajectory_profile(samples, *, frame, clock, reset_counter_fields=()):
             if any(field not in c0 or field not in c1 or c0[field] != c1[field] for field in fields):
                 continue
             adjacent.append((t1 - t0, abs(p1[axis] - p0[axis])))
+        reset_crossed = False
+        if valid_records:
+            first_valid, last_valid = valid_records[0][0], valid_records[-1][0]
+            reset_crossed = any(
+                any(field not in left_counters or field not in right_counters or
+                    left_counters[field] != right_counters[field] for field in fields)
+                for (_, _, left_counters), (_, _, right_counters) in
+                zip(indexed[first_valid:last_valid], indexed[first_valid + 1:last_valid + 1]))
         axes[name] = {
             'valid_sample_count': len(values),
             'min_m': min(values) if values else None,
             'max_m': max(values) if values else None,
             'range_m': max(values) - min(values) if values else None,
-            'first_to_last_displacement_m': values[-1] - values[0] if values else None,
+            'first_to_last_displacement_m': (values[-1] - values[0]
+                                             if values and not reset_crossed else None),
             'adjacent_pair_count': len(adjacent),
             'observed_total_variation_m': math.fsum(distance for _, distance in adjacent),
         }

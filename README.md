@@ -23,6 +23,8 @@ The local [PX4 ULog importer](docs/ulog-import.md) maps local-position, attitude
 
 [Trajectory error metrics](docs/trajectory-metrics.md) compute exact-time position and commanded-path errors for aligned metric-frame samples, with explicit missing data; tests use synthetic examples.
 
+[Reference comparison reports](docs/reference-comparison.md) summarize two independently selected log segments with explicit units, component coverage, missing data, and limitations; the synthetic examples do not support causal conclusions.
+
 A synthetic [aligned comparison view](docs/aligned-comparison.md) shows divergent trajectories at shared or independent simulation times and a fixed-window synthetic metric table; alignment uncertainty is unknown and recorded-run integration remains open.
 
 [Mission outcome comparison](docs/mission-comparison.md) reports per-run success, duration, dwell and failure reasons with explicit undefined values; tests use synthetic outcomes.

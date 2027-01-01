@@ -149,7 +149,58 @@ def import_alignment_report(report, *, expected_source_clock=None, expected_targ
             any(type(i) is not int or i < 0 or i >= len(parsed) for i in outliers) or
             len(set(outliers)) != len(outliers)):
         raise AlignmentReportError("invalid residual or outlier inventory")
+    if len(parsed) - len(outliers) < 3:
+        raise AlignmentReportError("at least three inlier anchors are required by the fit")
+    inliers = [i for i in range(len(parsed)) if i not in set(outliers)]
+    # Reconstruct the ordinary least-squares refit used by estimate_mapping,
+    # relative to the serialized source origin to retain integer precision.
+    if clock["source_origin_ns"] != parsed[0].source_time_ns:
+        raise AlignmentReportError("source origin does not match the estimator origin")
+    y0 = parsed[0].sim_time_ns
+    xs = [parsed[i].source_time_ns - clock["source_origin_ns"] for i in inliers]
+    ys = [parsed[i].sim_time_ns - y0 for i in inliers]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    denominator = sum((x - mean_x) ** 2 for x in xs)
+    if denominator == 0:
+        raise AlignmentReportError("inlier anchors do not span source time")
+    fitted_slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)) / denominator
+    fitted_origin = round(y0 + mean_y - fitted_slope * mean_x)
+    if not math.isclose(slope, fitted_slope, rel_tol=1e-12, abs_tol=1e-12) or clock["target_origin_ns"] != fitted_origin:
+        raise AlignmentReportError("serialized affine fit contradicts its inlier anchors")
+    target_origin_offset = fitted_origin - y0
+    expected_residuals = [round((a.sim_time_ns - y0) - (target_origin_offset + slope *
+                            (a.source_time_ns - clock["source_origin_ns"]))) for a in parsed]
+    if residuals != expected_residuals:
+        raise AlignmentReportError("serialized residuals contradict anchors and affine fit")
+    expected_uncertainty = max(parsed[i].uncertainty_ns for i in inliers) + max(
+        abs(expected_residuals[i]) for i in inliers)
+    if clock["uncertainty_bound_ns"] != expected_uncertainty:
+        raise AlignmentReportError("serialized uncertainty contradicts retained anchors")
+    # Recreate estimate_mapping's median pairwise candidate fit. The report
+    # does not retain the original integer cutoff, but its declared partition
+    # must still be achievable by some cutoff under this candidate fit.
+    candidate_slopes = sorted(
+        (parsed[j].sim_time_ns - parsed[i].sim_time_ns) /
+        (parsed[j].source_time_ns - parsed[i].source_time_ns)
+        for i in range(len(parsed)) for j in range(i + 1, len(parsed)))
+    robust_slope = candidate_slopes[len(candidate_slopes) // 2]
+    candidate_x = [a.source_time_ns - parsed[0].source_time_ns for a in parsed]
+    candidate_y = [a.sim_time_ns - parsed[0].sim_time_ns for a in parsed]
+    candidate_intercepts = sorted(y - robust_slope * x
+                                  for x, y in zip(candidate_x, candidate_y))
+    robust_intercept = candidate_intercepts[len(candidate_intercepts) // 2]
+    candidate_residuals = [abs(y - (robust_intercept + robust_slope * x))
+                           for x, y in zip(candidate_x, candidate_y)]
+    if outliers:
+        largest_inlier_candidate = max(candidate_residuals[i] for i in inliers)
+        smallest_outlier_candidate = min(candidate_residuals[i] for i in outliers)
+        if largest_inlier_candidate > math.floor(smallest_outlier_candidate):
+            raise AlignmentReportError("outlier inventory contradicts robust anchor residuals")
     if (frame["source_handedness"] != "right-handed" or frame["target_handedness"] != "right-handed" or
-            not isinstance(frame["transform_provenance"], dict) or not frame["transform_provenance"]):
+            not isinstance(frame["transform_provenance"], dict) or not frame["transform_provenance"] or
+            any(not isinstance(k, str) or not isinstance(v, (str, int, float, bool, type(None))) or
+                (isinstance(v, float) and not math.isfinite(v))
+                for k, v in frame["transform_provenance"].items())):
         raise AlignmentReportError("invalid transform provenance")
     return report

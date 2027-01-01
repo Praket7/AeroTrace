@@ -12,7 +12,10 @@ comparison. It reports component-wise coverage, range, first-to-last
 displacement, observed total variation, record timing, and complete 3-D
 adjacent-pair path length where available. A pair is excluded if a required
 component is unavailable or any supplied reset counter is missing or changes.
-It does not interpolate or bridge gaps. `scripts/evaluate_ulog_trajectory.py`
+It does not interpolate or bridge gaps. Per-axis first-to-last displacement is
+undefined when supplied reset counters change between the first and last valid
+observations, so a coordinate difference across a reset is not reported as
+displacement. `scripts/evaluate_ulog_trajectory.py`
 imports supported `vehicle_local_position` samples and emits this profile per
 instance. The importer labels positions as PX4 local NED metres and timestamps
 as boot-clock microseconds; PX4 documents the position validity and reset

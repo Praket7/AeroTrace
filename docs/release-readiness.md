@@ -128,8 +128,10 @@ limits are documented in [alignment report](alignment-report.md), with primary
 references to NIST and PX4.
 
 `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_alignment_report`
-passed 4 constructed tests: JSON round-trip, retained residuals/provenance/
-validity, incompatible identities, tampered validity and unsupported versions.
+passed 7 constructed tests: JSON round-trip, retained residuals/provenance/
+validity, incompatible identities, tampered validity and unsupported versions,
+plus contradictory fit/residual/uncertainty, invalid provenance, and an
+outlier-aware refit.
 No real paired timestamps or measured transform were supplied, and no recorder
 or replay consumer is integrated. The check demonstrates serialization and
 validation behavior only; it does not establish synchronization or physical
@@ -158,3 +160,28 @@ decoding exactly. The command `PYTHONPATH="$PYTHONPATH" PYTHONDONTWRITEBYTECODE=
 [trajectory metrics](trajectory-metrics.md). This does not satisfy recorded
 truth comparison, simulator-time alignment, replay, physical validation or
 the P0 closed-loop experiment gate.
+
+## Reference comparison and report import hardening (2027-01-01)
+
+`aerotrace.reference_comparison` and `scripts/compare_log_segments.py` now
+produce a deterministic descriptive report from two caller-selected segments.
+The output labels nanosecond time and metre positions, per-axis valid/missing
+counts, observed trajectory summaries, reset boundaries, and limitations. It
+requires the selections to declare the same frame and clock, but it does not
+verify that clock identities are truly shared, pair samples, control run
+conditions, or infer causal effects. See [reference comparison](reference-comparison.md).
+Synthetic tests verify deterministic JSON-safe output, component coverage,
+missing values, and incompatible frame/clock rejection. No pair of recorded
+flight segments was supplied.
+
+The alignment importer now recomputes the least-squares fit from its declared
+inlier anchors and rejects contradictory slope, origin, residual, uncertainty,
+nested provenance, and nonfinite provenance values. It also reconstructs robust
+candidate residuals and rejects outlier partitions that no integer threshold
+could produce. Schema v1 omits the original cutoff, so the exact threshold is
+not recoverable. The trajectory profile no longer reports first-to-last displacement
+across observed reset-counter changes, including transitions hidden by an
+unavailable position record. At 2027-01-01 15:15 UTC,
+`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_alignment_report tests.test_trajectory_metrics tests.test_reference_comparison`
+passed 15 tests; `git diff --check` passed. This is constructed-data evidence
+only, with no recorded segment comparison or physical validation.

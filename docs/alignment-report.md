@@ -27,10 +27,16 @@ and origin identities must be checked by the caller. PX4 documents its NED/FRD
 conventions and conversion requirements in its [ROS 2 guide](https://docs.px4.io/v1.16/en/ros2/user_guide).
 
 Evidence recorded 2027-01-01: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v
-tests.test_alignment_report` passed 4 constructed tests. They cover JSON
+tests.test_alignment_report` passed 7 constructed tests. They cover JSON
 round-trip, preserved provenance/windows/residuals, incompatible clock/frame/
-origin declarations, tampered validity, unsupported versions and unsupported
-estimates. No recorded paired clocks, measured transform, simulator run or
+origin declarations, tampered validity, unsupported versions and estimates,
+contradictory fit/residual/uncertainty fields, invalid provenance, and an
+outlier-aware refit. Import recomputes the ordinary least-squares fit from
+declared inliers and validates the serialized residuals and conditional
+uncertainty against the anchors. Schema v1 does not carry the estimator's
+residual threshold, so import cannot recover the exact original cutoff; it
+does recompute the robust candidate residuals and rejects an outlier partition
+that no integer cutoff could produce. No recorded paired clocks, measured transform, simulator run or
 physical validation was supplied. This is an export/validation utility, not an
 integration with a recorder or replay consumer; those consumers must call the
 import validator with their expected identities and preserve their source
