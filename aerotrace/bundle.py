@@ -60,7 +60,7 @@ def _read(root_fd, path, limit):
             os.close(fd)
 
 
-def import_bundle(directory, *, max_bytes=64 * 1024 * 1024):
+def _import_bundle(directory, *, max_bytes=64 * 1024 * 1024, tolerate_artifact_errors=False):
     """Return (run manifest, artifact bytes) after validating the entire inventory.
 
     max_bytes bounds the combined inventory and artifact bytes held in memory.
@@ -83,6 +83,7 @@ def import_bundle(directory, *, max_bytes=64 * 1024 * 1024):
         if not isinstance(entries, list) or not entries:
             raise BundleError("artifacts must be a nonempty list")
         artifacts = {}
+        errors = {}
         remaining = max_bytes - len(inventory_bytes)
         for entry in entries:
             if not isinstance(entry, dict) or set(entry) != {"path", "sha256"}:
@@ -93,10 +94,19 @@ def import_bundle(directory, *, max_bytes=64 * 1024 * 1024):
                 raise BundleError(f"reserved or duplicate artifact path: {path}")
             if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise BundleError(f"{path}: invalid SHA-256 digest")
-            data = _read(root, path, remaining)
+            try:
+                data = _read(root, path, remaining)
+            except BundleError as exc:
+                if not tolerate_artifact_errors:
+                    raise
+                errors[path] = str(exc)
+                continue
             remaining -= len(data)
             if hashlib.sha256(data).hexdigest() != digest:
-                raise BundleError(f"{path}: SHA-256 mismatch")
+                if not tolerate_artifact_errors:
+                    raise BundleError(f"{path}: SHA-256 mismatch")
+                errors[path] = f"{path}: SHA-256 mismatch"
+                continue
             artifacts[path] = data
         if "manifest.json" not in artifacts:
             raise BundleError("missing manifest.json artifact")
@@ -105,6 +115,42 @@ def import_bundle(directory, *, max_bytes=64 * 1024 * 1024):
             validate_manifest(manifest)
         except ManifestError as exc:
             raise BundleError(f"manifest.json: {exc}") from exc
-        return manifest, artifacts
+        return manifest, artifacts, errors
     finally:
         os.close(root)
+
+
+def import_bundle(directory, *, max_bytes=64 * 1024 * 1024):
+    """Return (manifest, verified byte snapshots), rejecting any corrupt entry."""
+    manifest, artifacts, _ = _import_bundle(directory, max_bytes=max_bytes)
+    return manifest, artifacts
+
+
+def replay_bundle(directory, *, max_bytes=64 * 1024 * 1024):
+    """Import and decode an optional manifest-referenced telemetry stream.
+
+    Returns verified artifacts even when replay data is incomplete, with a
+    per-artifact error suitable for showing alongside unaffected evidence.
+    """
+    from aerotrace.telemetry_stream import TelemetryStreamError, validate_record
+
+    manifest, artifacts, errors = _import_bundle(
+        directory, max_bytes=max_bytes, tolerate_artifact_errors=True)
+    records = []
+    path = manifest.get("artifacts", {}).get("telemetry")
+    if path is None:
+        errors["telemetry"] = "manifest does not reference telemetry; replay events unavailable"
+    elif path not in artifacts:
+        errors["telemetry"] = errors.get(path, f"referenced artifact {path!r} is missing from bundle")
+    else:
+        for line_number, line in enumerate(artifacts[path].splitlines(keepends=True), 1):
+            try:
+                if not line.endswith(b"\n"):
+                    raise TelemetryStreamError("incomplete line")
+                record = _json(line[:-1], f"{path} line {line_number}")
+                validate_record(record)
+            except (BundleError, TelemetryStreamError, UnicodeError, ValueError, TypeError) as exc:
+                errors["telemetry"] = f"{path}: invalid record at line {line_number}: {exc}"
+                break
+            records.append(record)
+    return {"manifest": manifest, "artifacts": artifacts, "records": records, "errors": errors}

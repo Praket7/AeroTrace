@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Bundle corruption handling (AT-149, 2027-01-01)
+
+`replay_bundle` retains verified artifacts and reports the exact telemetry path and line for truncated JSONL, or the path for missing and checksum-mismatched event bytes. Strict `import_bundle` still rejects corruption. `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q test_bundle` passed 8 tests. The adjacent synthetic bundle fixture test fails before replay because its manifest declares string `provenance` where the current validator requires an object. Inputs were synthetic; no real bundle or browser replay was exercised. See [bundle integrity](bundle-integrity.md). Python JSON decoding and SHA-256 use the [standard library JSON](https://docs.python.org/3/library/json.html) and [hashlib](https://docs.python.org/3/library/hashlib.html).
+
 ## Run-manifest bundle compatibility (AT-148, 2027-01-01)
 
 Added a versioned v1-to-v2 run-manifest migration and dry-run CLI report. Migration preserves all captured fields, changes only the schema marker, is idempotent, and rejects unknown future schema versions. The focused command `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -q test_run_manifest test_bundle` passed; migration tests use synthetic manifests and include v1-to-v2, repeat migration and future-version rejection. No existing bundle is rewritten and bundle repacking must regenerate inventory hashes. This does not establish compatibility with unlisted historical schemas or provide missing historical policy metadata. Migration is implemented in Python using standard JSON/file APIs; see [Python json](https://docs.python.org/3/library/json.html) and [pathlib file opening](https://docs.python.org/3/library/pathlib.html#pathlib.Path.open).

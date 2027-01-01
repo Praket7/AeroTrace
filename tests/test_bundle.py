@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from aerotrace.bundle import BundleError, import_bundle
+from aerotrace.bundle import BundleError, import_bundle, replay_bundle
 from test_run_manifest import example
 
 
@@ -77,3 +77,38 @@ class BundleTests(unittest.TestCase):
         self.entries = self.entries[1:]
         self.write_inventory()
         with self.assertRaisesRegex(BundleError, "missing manifest"): import_bundle(self.root)
+
+    def test_replay_reports_truncated_stream_and_preserves_verified_artifacts(self):
+        telemetry = b'{"schema_version":1,"kind":"event"'  # no terminating newline
+        self.files["telemetry.jsonl"] = telemetry
+        (self.root / "telemetry.jsonl").write_bytes(telemetry)
+        manifest = example()
+        manifest["artifacts"] = {"telemetry": "telemetry.jsonl"}
+        encoded = json.dumps(manifest).encode()
+        self.files["manifest.json"] = encoded
+        (self.root / "manifest.json").write_bytes(encoded)
+        self.entries = [{"path": path, "sha256": hashlib.sha256(data).hexdigest()}
+                        for path, data in self.files.items()]
+        self.write_inventory()
+        result = replay_bundle(self.root)
+        self.assertIn("incomplete line", result["errors"]["telemetry"])
+        self.assertIn("frames/frame.bin", result["artifacts"])
+        self.assertEqual(result["records"], [])
+
+    def test_replay_reports_missing_or_mismatched_events_without_dropping_camera(self):
+        manifest = example()
+        manifest["artifacts"] = {"telemetry": "events.jsonl"}
+        encoded = json.dumps(manifest).encode()
+        (self.root / "manifest.json").write_bytes(encoded)
+        camera = self.files["frames/frame.bin"]
+        self.entries = [{"path": "manifest.json", "sha256": hashlib.sha256(encoded).hexdigest()},
+                        {"path": "frames/frame.bin", "sha256": hashlib.sha256(camera).hexdigest()},
+                        {"path": "events.jsonl", "sha256": "0" * 64}]
+        self.write_inventory()
+        result = replay_bundle(self.root)
+        self.assertIn("cannot safely read", result["errors"]["telemetry"])
+        self.assertEqual(result["artifacts"]["frames/frame.bin"], camera)
+        (self.root / "events.jsonl").write_bytes(b"event bytes")
+        result = replay_bundle(self.root)
+        self.assertIn("SHA-256 mismatch", result["errors"]["telemetry"])
+        self.assertEqual(result["artifacts"]["frames/frame.bin"], camera)
