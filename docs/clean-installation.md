@@ -1,5 +1,23 @@
 # Clean installation verification (AT-073)
 
+## Local diagnostics (AT-187)
+
+From the repository root, run `python3 scripts/diagnose_install.py` before
+installing dependencies. It reports the active Python version, pinned Node and
+npm versions, optional `pyulog`, OpenCV and Pillow modules, and common native
+tools (`git`, `make`, `cmake`, `ninja`, `clang`, and Gazebo `gz`). Missing or
+wrong Python/Node/npm versions return a nonzero status. Decoders and native
+tools are informational and do not block the synthetic browser workflow. The
+command only reads local version/module availability and does not install
+packages or change system settings. Version sources are the repository's
+[`environment.json`](../environment.json) and npm [`package.json`](../package.json)
+engine declarations; Python exposes the running version through
+[`platform.python_version`](https://docs.python.org/3/library/platform.html#platform.python_version).
+
+Focused diagnostic tests use mocked missing tools and decoders, so they verify
+the report and exit behavior without changing the host. They do not constitute
+a clean-machine setup or native simulator validation.
+
 At 2027-01-01 08:14 UTC, a fresh `git archive` of commit `3bcc64e` was extracted into an empty temporary directory on Apple Silicon (arm64), macOS 27.3.1, with Python 3.10.18, Node v24.19.0 and npm 11.17.0 already installed. This is a clean repository and npm cache test on an existing host, not a clean operating system or the supported macOS 15 simulator profile.
 
 From the source checkout, the copy was prepared with `tmpdir=$(mktemp -d /tmp/aerotrace-install.XXXXXX)` and `git archive HEAD | tar -x -C "$tmpdir"`; subsequent commands ran in `"$tmpdir"`:

@@ -578,3 +578,16 @@ measurement of recorded bundle loading, browser playback, or target hardware.
 Callers using a cap cannot seek before the retained time range. No real long
 recording was available; the PRD P0-06 recorded-run performance and replay
 acceptance remain unverified.
+## Fresh-checkout install diagnostics (AT-187, 2027-01-01)
+
+At 20:03 UTC, `PYTHONDONTWRITEBYTECODE=1 python3 scripts/diagnose_install.py`
+reported Python 3.10.18, Node 24.19.0 and npm 11.17.0 matching the repository
+profile. It found pyulog, OpenCV and Pillow, plus git, make, cmake, clang and
+Gazebo 8.16.0; Ninja was absent and reported optional. The diagnostic only
+queries versions and module availability. `PYTHONDONTWRITEBYTECODE=1 python3
+-m unittest -v tests.test_diagnose_install` passed 2 tests, including mocked
+missing Node/npm, decoders and native tools; `git diff --check` passed. This
+checks report behavior without uninstalling or changing host dependencies. It
+does not establish a clean OS install, build-tool completeness, PX4 setup,
+browser rendering, or simulator launch. P0-01 remains open pending the supported
+macOS 15 setup and successful captured SITL launch described above.
