@@ -35,3 +35,5 @@ compatibility checks. Fixture mode is synthetic and never counts as live proof.
 ## License
 
 MIT. Third-party assets retain their respective licenses. Record provenance before adding any assets.
+
+Ground construction is an unrendered partial fixture with bounded concrete, asphalt and gravel regions; metric-scale texture maps and renderer review remain outstanding. See [courtyard notes](docs/courtyard.md#ground-regions-at-004-increment).

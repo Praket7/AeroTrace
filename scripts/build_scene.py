@@ -46,6 +46,23 @@ def validate(data):
         if any(center - size / 2 < lo - 1e-12 or center + size / 2 > hi + 1e-12
                for center, size, lo, hi in zip(obj['center_m'], obj['size_m'], bounds['min'], bounds['max'])):
             raise ValueError('object outside world bounds: ' + obj['id'])
+    objects = {obj['id']: obj for obj in data['objects']}
+    regions = data.get('ground_regions', [])
+    if {r.get('material') for r in regions} != {'concrete', 'asphalt', 'gravel'} or len(regions) != 3:
+        raise ValueError('three distinct ground materials required')
+    for region in regions:
+        obj = objects.get(region.get('id'))
+        xy = region.get('bounds_xy_m')
+        scale = region.get('detail_scale_m')
+        if (obj is None or obj['collision'] or not vector(xy, 4)
+                or type(scale) not in (int, float) or not math.isfinite(scale) or scale <= 0):
+            raise ValueError('invalid ground region')
+        actual = [obj['center_m'][0] - obj['size_m'][0] / 2,
+                  obj['center_m'][1] - obj['size_m'][1] / 2,
+                  obj['center_m'][0] + obj['size_m'][0] / 2,
+                  obj['center_m'][1] + obj['size_m'][1] / 2]
+        if any(abs(a - b) > 1e-9 for a, b in zip(actual, xy)):
+            raise ValueError('ground region bounds mismatch: ' + region['id'])
     if len({v['id'] for v in data['views']}) != 5:
         raise ValueError('five unique views required')
     for view in data['views']:

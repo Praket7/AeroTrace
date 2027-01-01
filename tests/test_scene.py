@@ -45,6 +45,25 @@ class SceneTests(unittest.TestCase):
         self.assertGreater(self.objects['pad_orientation']['center_m'][1], 0)
         self.assertAlmostEqual(self.objects['ground']['center_m'][2] + self.objects['ground']['size_m'][2] / 2, 0)
 
+    def test_ground_regions_and_paint_layers(self):
+        validate(self.data)
+        for region in self.data['ground_regions']:
+            broken = copy.deepcopy(self.data)
+            next(r for r in broken['ground_regions'] if r['id'] == region['id'])['bounds_xy_m'][0] -= 1
+            with self.assertRaises(ValueError): validate(broken)
+        self.assertEqual(self.objects['service_lane']['size_m'][0], 4)
+        def top(name):
+            obj = self.objects[name]
+            return obj['center_m'][2] + obj['size_m'][2] / 2
+        def bottom(name):
+            obj = self.objects[name]
+            return obj['center_m'][2] - obj['size_m'][2] / 2
+        self.assertGreater(bottom('pad'), top('courtyard'))
+        for name in ('pad_north', 'pad_south', 'pad_east', 'pad_west', 'pad_orientation'):
+            self.assertGreaterEqual(bottom(name), top('pad') - 1e-9)
+            self.assertGreater(top(name), top('pad'))
+        self.assertFalse(self.objects['gravel_border']['collision'])
+
     def test_facade_assembly_geometry(self):
         def bounds(name, axis):
             obj = self.objects[name]
