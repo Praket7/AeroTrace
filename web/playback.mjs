@@ -50,7 +50,7 @@ export function mountPlayback(doc, clock = createPlayback()) {
   speed.addEventListener('change', () => render(clock.setSpeed(Number(speed.value))));
   // Shortcuts only apply outside editable controls; native range and button keys remain intact.
   doc.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target.tagName) || event.target.isContentEditable) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || /^(INPUT|SELECT|TEXTAREA|BUTTON|A|SUMMARY)$/.test(event.target.tagName) || event.target.isContentEditable) return;
     if (event.code === 'Space') { event.preventDefault(); render(clock.state().playing ? clock.pause() : clock.play()); }
     else if (event.key === 'ArrowRight') { event.preventDefault(); render(clock.step()); }
     else if (event.key === 'Home') { event.preventDefault(); render(clock.seek(0)); }

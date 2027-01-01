@@ -18,7 +18,7 @@
   <header class="topbar">
     <a class="brand" href="./" aria-label="AeroTrace Lab home"><span class="brand-mark" aria-hidden="true">A</span><span>AeroTrace <b>Lab</b></span></a>
     <div class="topbar-divider"></div><span class="workspace-name">Workstation</span>
-    <div class="topbar-right"><span class="status"><span class="status-dot"></span>Disconnected</span><span class="clock">SIM TIME <strong id="sim-clock">—</strong></span></div>
+    <div class="topbar-right"><span class="status"><span class="status-dot" aria-hidden="true"></span>Disconnected</span><span class="clock">SIM TIME <strong id="sim-clock">—</strong></span></div>
   </header>
   <main class="workspace">
     <div class="mobile-tabs" role="group" aria-label="Workspace panels">
@@ -40,10 +40,10 @@
     </aside>
     <section class="viewport panel" aria-labelledby="viewport-title">
       <div class="panel-heading viewport-heading"><div><h1 id="viewport-title">Observer view</h1><span class="heading-subtitle">EXTERNAL VIEW</span></div><span class="outlined-label">SYNTHETIC</span></div>
-      <div class="viewport-canvas" id="observer-host" aria-label="Simplified 3D observer view of the courtyard with a synthetic vehicle pose">
+      <div class="viewport-canvas" id="observer-host" role="img" aria-label="Simplified 3D observer view of the courtyard with a synthetic vehicle pose">
         <div class="viewport-bottom" id="observer-message" role="status">Loading simplified observer scene…</div>
       </div>
-      <div class="viewport-status"><span><i></i> Disconnected</span><span>Frame <strong>—</strong></span><span>Simulation time <strong>—</strong></span></div>
+      <div class="viewport-status"><span><i aria-hidden="true"></i> Disconnected</span><span>Frame <strong>—</strong></span><span>Simulation time <strong>—</strong></span></div>
     </section>
     <aside class="panel inspector-panel" id="inspector-panel" aria-label="Sensor and telemetry inspector">
       <div class="panel-heading"><h2>Inspector</h2><span>NO SOURCE</span></div>
@@ -51,7 +51,7 @@
         <div class="section-heading"><h3>Policy camera</h3><span class="small-status" id="camera-status">Unavailable</span></div>
         <div class="camera-empty" id="camera-container"><canvas id="camera-image" hidden aria-label="Delivered policy frame"></canvas><span id="camera-message">No delivered policy frame</span></div>
         <div class="metadata"><div><span>Source</span><strong id="camera-source">—</strong></div><div><span>Delivery ID</span><strong id="camera-id">—</strong></div><div><span>Capture time</span><strong id="camera-capture">—</strong></div><div><span>Frame age</span><strong id="camera-age">—</strong></div></div>
-        <button type="button" id="frame-inspect" disabled>Inspect displayed frame</button>
+        <button type="button" id="frame-inspect" disabled aria-describedby="frame-inspect-help">Inspect displayed frame</button><p id="frame-inspect-help">Available when a delivered frame has provenance.</p>
         <div id="frame-provenance" class="metadata" aria-live="polite" hidden><div><span>Capture ID</span><strong id="provenance-capture-id">—</strong></div><div><span>Capture time</span><strong id="provenance-capture-time">—</strong></div><div><span>Delivery time</span><strong id="provenance-delivery-time">—</strong></div><div><span>Age at delivery</span><strong id="provenance-delivery-age">—</strong></div><div><span>Transform chain</span><strong id="provenance-operations">—</strong></div></div>
         <div class="section-heading telemetry-heading"><h3>Telemetry</h3><span class="small-status" id="telemetry-status">Unavailable</span></div>
         <div class="metadata telemetry" aria-live="polite">

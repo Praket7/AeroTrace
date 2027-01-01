@@ -27,6 +27,7 @@ assert(key('End')); assert.equal(ui.state().cursor, 200); assert(elements['playb
 assert(key('Home')); assert.equal(ui.state().cursor, 0);
 assert(key(' ', 'Space')); assert(ui.state().playing);
 assert(!key('ArrowRight', 'ArrowRight', 'INPUT')); assert.equal(ui.state().cursor, 0);
+assert(!key(' ', 'Space', 'A')); assert(!key(' ', 'Space', 'SUMMARY')); assert(ui.state().playing);
 elements['playback-seek'].value = '200'; elements['playback-seek'].listeners.input(); assert.equal(ui.state().cursor, 200);
 elements['playback-speed'].value = '4'; elements['playback-speed'].listeners.change(); assert.equal(ui.state().speed, 4);
 console.log('Playback keyboard and control checks passed');
