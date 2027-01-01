@@ -6,12 +6,19 @@ from dataclasses import dataclass
 class Detection:
     center_px: tuple[float, float]  # (u, v), right and down
     bounds_px: tuple[int, int, int, int]  # inclusive left, top, right, bottom
+    confidence: float = 0.0  # normalized shape-fit margin in [0, 1]
+
+
+@dataclass(frozen=True)
+class NoDetection:
+    reason: str
+    confidence: float = 0.0
 
 
 def detect_marker(frame, *, threshold=180):
     """Detect a complete, approximately axis-aligned marker in a CameraFrame.
 
-    Returns None for no unambiguous match. RGB, BGR and mono frames may have
+    Returns NoDetection with a reason when no unambiguous match exists. RGB, BGR and mono frames may have
     row padding. Threshold and geometry tolerances are fixture-level defaults.
     """
     w, h, step, enc, data = frame.width_px, frame.height_px, frame.step_bytes, frame.encoding, frame.data
@@ -61,7 +68,8 @@ def detect_marker(frame, *, threshold=180):
                  sum(mask[y*w+x] for x in range(left, right+1) for y in range(bottom-border+1, bottom+1)),
                  sum(mask[y*w+x] for y in range(top, bottom+1) for x in range(left, left+border)),
                  sum(mask[y*w+x] for y in range(top, bottom+1) for x in range(right-border+1, right+1))]
-        if any(value < .35 * length * border for value, length in zip(sides, (bw,bw,bh,bh))):
+        coverages = [value / (length * border) for value, length in zip(sides, (bw,bw,bh,bh))]
+        if any(value < .35 for value in coverages):
             continue
         # The separate orientation bar lies toward one side, within the outline.
         for a, b, c, d, bar in components:
@@ -72,6 +80,12 @@ def detect_marker(frame, *, threshold=180):
             cx, cy = (a+c)/2, (b+d)/2
             offset = max(abs(cx-(left+right)/2)/bw, abs(cy-(top+bottom)/2)/bh)
             if 1.5 <= ratio <= 4 and .08 <= max(barw/bw, barh/bh) <= .30 and .15 <= offset <= .4:
-                matches.append(Detection(((left+right)/2, (top+bottom)/2), (left, top, right, bottom)))
+                # Score how completely the four outline bands are present. The
+                # synthetic labeled suite checks this score against correctness.
+                mean_coverage = sum(coverages) / 4
+                confidence = min(1.0, max(0.0, (mean_coverage - .35) / .65))
+                matches.append(Detection(((left+right)/2, (top+bottom)/2), (left, top, right, bottom), confidence))
                 break
-    return matches[0] if len(matches) == 1 else None
+    if len(matches) == 1:
+        return matches[0]
+    return NoDetection('ambiguous' if len(matches) > 1 else 'no_valid_marker')

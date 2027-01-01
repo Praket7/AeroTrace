@@ -1,6 +1,6 @@
 import unittest
 from aerotrace.gazebo_camera import CameraFrame
-from aerotrace.marker_detector import detect_marker
+from aerotrace.marker_detector import Detection, NoDetection, detect_marker
 
 
 def image(part='complete', encoding='rgb8', pad=0, shift=0):
@@ -28,12 +28,27 @@ class MarkerTests(unittest.TestCase):
         for encoding in ('rgb8', 'bgr8', 'mono8'):
             with self.subTest(encoding=encoding):
                 result = detect_marker(image(encoding=encoding, pad=5, shift=4))
+                self.assertIsInstance(result, Detection)
                 self.assertEqual(result.bounds_px, (29, 20, 88, 79))
                 self.assertEqual(result.center_px, (58.5, 49.5))
+                self.assertGreater(result.confidence, 0.0)
 
     def test_partial_and_absent(self):
-        self.assertIsNone(detect_marker(image('partial')))
-        self.assertIsNone(detect_marker(image('absent')))
+        self.assertEqual(detect_marker(image('partial')), NoDetection('no_valid_marker'))
+        self.assertEqual(detect_marker(image('absent')), NoDetection('no_valid_marker'))
+
+    def test_labeled_synthetic_calibration_cases(self):
+        # Clean labeled positives and negatives: confidence is a shape coverage
+        # score, not a physical or cross-domain probability.
+        labels = [(image(shift=s), True) for s in (-4, 0, 4)] + [
+            (image('partial'), False), (image('absent'), False)]
+        outcomes = [(detect_marker(frame), label) for frame, label in labels]
+        accepted = [(result, label) for result, label in outcomes if isinstance(result, Detection)]
+        self.assertEqual(len(accepted), 3)
+        self.assertEqual(sum(label for _, label in accepted), 3)
+        self.assertTrue(all(0.0 < result.confidence <= 1.0 for result, _ in accepted))
+        self.assertTrue(all(isinstance(result, NoDetection) and result.confidence == 0.0
+                            for result, label in outcomes if not label))
 
     def test_invalid_buffer(self):
         from dataclasses import replace

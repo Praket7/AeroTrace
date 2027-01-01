@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import math
 
-from .marker_detector import Detection, detect_marker
+from .marker_detector import Detection, NoDetection, detect_marker
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ def correction_from_detection(detection, width_px, height_px, *, gain_m_s_per_no
             raise ValueError('gain and speed limit must be finite and positive')
     if type(width_px) is not int or type(height_px) is not int or width_px < 2 or height_px < 2:
         raise ValueError('image dimensions must be integers of at least two pixels')
-    if detection is None:
+    if isinstance(detection, NoDetection):
         return VisualSetpoint(0.0, 0.0, 'lost')
     if not isinstance(detection, Detection) or not isinstance(detection.center_px, tuple) or len(detection.center_px) != 2:
         raise ValueError('invalid detection')
