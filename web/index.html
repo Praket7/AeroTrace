@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AeroTrace Lab — Workstation</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="workstation.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="AeroTrace Lab home"><span class="brand-mark" aria-hidden="true">A</span><span>AeroTrace <b>Lab</b></span></a>
+    <div class="topbar-divider"></div><span class="workspace-name">Workstation</span>
+    <div class="topbar-right"><span class="status"><span class="status-dot"></span>Disconnected</span><span class="clock">SIM TIME <strong>—</strong></span></div>
+  </header>
+  <main class="workspace">
+    <div class="mobile-tabs" role="group" aria-label="Workspace panels">
+      <button type="button" data-panel="scene" aria-expanded="false" aria-controls="scene-panel">Scene</button>
+      <button type="button" data-panel="inspector" aria-expanded="false" aria-controls="inspector-panel">Inspector</button>
+    </div>
+    <aside class="panel scene-panel" id="scene-panel" aria-label="Scene navigation">
+      <div class="panel-heading"><h2>Scene</h2><span>HIERARCHY</span></div>
+      <div class="scene-content">
+        <p class="section-label">WORKSPACE</p>
+        <div class="tree-selected"><span class="tree-arrow">⌄</span><span class="tree-icon">◇</span> Courtyard <span class="tree-tag">SCENE</span></div>
+        <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">□</span> Environment</div>
+        <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">◇</span> Vehicle</div>
+        <div class="tree-item"><span class="tree-guide"></span><span class="tree-icon">○</span> Policy camera</div>
+        <div class="scene-note"><span class="note-icon">i</span><p>Scene hierarchy is illustrative. No simulator is connected.</p></div>
+      </div>
+      <div class="panel-footer"><span>SCENE SOURCE</span><strong>Not connected</strong></div>
+    </aside>
+    <section class="viewport panel" aria-labelledby="viewport-title">
+      <div class="panel-heading viewport-heading"><div><h1 id="viewport-title">Observer view</h1><span class="heading-subtitle">EXTERNAL VIEW</span></div><span class="outlined-label">NO SIGNAL</span></div>
+      <div class="viewport-canvas">
+        <div class="viewport-empty"><div class="crosshair" aria-hidden="true"><span></span></div><h2>Observer unavailable</h2><p>Connect a simulator or open a supported recording to inspect a scene.</p><span>NO OBSERVER DATA</span></div>
+        <div class="viewport-bottom"><span>OBSERVER VIEW</span><span>NO SCENE LOADED</span></div>
+      </div>
+      <div class="viewport-status"><span><i></i> Disconnected</span><span>Frame <strong>—</strong></span><span>Simulation time <strong>—</strong></span></div>
+    </section>
+    <aside class="panel inspector-panel" id="inspector-panel" aria-label="Sensor and telemetry inspector">
+      <div class="panel-heading"><h2>Inspector</h2><span>NO SOURCE</span></div>
+      <div class="inspector-content">
+        <div class="section-heading"><h3>Policy camera</h3><span class="small-status">Unavailable</span></div>
+        <div class="camera-empty"><div class="camera-symbol" aria-hidden="true"></div><span>No camera frame</span><small>Delivered policy input</small></div>
+        <div class="metadata"><div><span>Frame ID</span><strong>—</strong></div><div><span>Capture time</span><strong>—</strong></div><div><span>Frame age</span><strong>—</strong></div></div>
+        <div class="section-heading telemetry-heading"><h3>Telemetry</h3><span class="small-status">Unavailable</span></div>
+        <div class="metadata telemetry"><div><span>Mission phase</span><strong>—</strong></div><div><span>Mode</span><strong>—</strong></div><div><span>Position · NED</span><strong>— m</strong></div><div><span>Velocity · NED</span><strong>— m/s</strong></div><div><span>Telemetry age</span><strong>—</strong></div></div>
+      </div>
+    </aside>
+    <section class="timeline panel" aria-labelledby="timeline-title">
+      <div class="timeline-header"><div><h2 id="timeline-title">Timeline</h2><span>EVENTS &amp; DECISIONS</span></div><span class="timeline-state">No run loaded</span></div>
+      <div class="timeline-body"><div class="transport" aria-label="Playback controls"><button disabled title="Load a supported recording to enable playback" aria-label="Play">▶</button><button disabled title="Load a supported recording to enable stepping" aria-label="Step forward">▸|</button></div><div class="timeline-track"><div class="timeline-ruler"><span>—</span><span>SIMULATION TIME</span><span>—</span></div><div class="empty-track">Events and policy decisions will appear here when available.</div></div></div>
+      <p class="timeline-help">Playback and scrubbing are unavailable until a supported recording is loaded.</p>
+    </section>
+  </main>
+</body>
+</html>

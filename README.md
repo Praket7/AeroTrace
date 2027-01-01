@@ -11,11 +11,13 @@ checks, but the live integration gate remains open. The profile targets PX4
 v1.16.0, Gazebo Harmonic and macOS 15 Sequoia on Apple Silicon. The current
 observed host is macOS 27.3.1, outside Gazebo's documented macOS binary target;
 no live camera or telemetry messages have been proven. See
-[the compatibility gate and evidence](docs/compatibility.md). The simulator
-workstation and browser integration are not yet delivered. Reference images
+[the compatibility gate and evidence](docs/compatibility.md). A disconnected workstation shell is available; simulator
+and replay integration are not yet delivered. Reference images
 are generated concepts and contain illustrative data.
 
 A hand-authored [synthetic fixture bundle](docs/synthetic-fixture-bundle.md) verifies repeatable decoding and known camera, timing, and position outcomes without a simulator. It is not a recorded or physically validated run.
+
+Open `web/index.html` in a browser to view the disconnected workstation shell. Its scene hierarchy is illustrative, and its observer, camera, telemetry, and playback controls are not connected. See [workstation shell evidence and limitations](docs/workstation-shell.md).
 
 ## Planned first release
 
