@@ -127,7 +127,9 @@ class CameraStreamStats:
 class CameraStream:
     """Continuous local `gz topic` receiver with a bounded drop-newest queue."""
 
-    def __init__(self, topic, *, capacity=2, timeout_s=5, popen=subprocess.Popen):
+    def __init__(self, topic, *, capacity=2, timeout_s=5, popen=subprocess.Popen,
+                 run=None, monotonic=__import__('time').monotonic,
+                 sleep=__import__('time').sleep, process_alive=None):
         if not isinstance(topic, str) or not topic.startswith('/') or any(c.isspace() for c in topic):
             raise ValueError('topic must be an absolute Gazebo topic')
         if type(capacity) is not int or capacity < 1:
@@ -135,7 +137,9 @@ class CameraStream:
         if not isinstance(timeout_s, (int, float)) or isinstance(timeout_s, bool) or not 0 < timeout_s <= 60:
             raise ValueError('timeout must be between 0 and 60 seconds')
         self.topic, self.capacity, self.timeout_s = topic, capacity, timeout_s
-        self._popen = popen
+        self._popen, self._run = popen, run or subprocess.run
+        self._monotonic, self._sleep = monotonic, sleep
+        self._process_alive = process_alive
         self._queue = Queue(maxsize=capacity)
         self._lock = threading.Lock()
         self._process = None
@@ -145,26 +149,44 @@ class CameraStream:
         self._status, self._reason = 'stopped', None
 
     def start(self):
-        """Start receiving; publisher discovery and subscription are separate CLI calls."""
+        """Wait boundedly for an Image publisher, then start the JSON subscriber."""
         if self._reader and self._reader.is_alive():
             raise RuntimeError('camera stream already running')
         try:
-            info = subprocess.run(['gz', 'topic', '-i', '-t', self.topic], capture_output=True,
-                                  text=True, timeout=self.timeout_s)
-            section = info.stdout.split('Publishers [Address, Message Type]:', 1)
-            section = section[1].split('Subscribers [Address, Message Type]:', 1)[0] if len(section) == 2 else ''
-            types = re.findall(r'^\s*\S+,\s*(\S+)\s*$', section, re.MULTILINE)
-            if info.returncode or not types or set(types) != {'gz.msgs.Image'}:
-                self._set_state('disconnected', 'no supported gz.msgs.Image publisher')
-                return self
+            deadline = self._monotonic() + self.timeout_s
+            last = 'topic is not advertised'
+            while self._monotonic() < deadline:
+                if self._process_alive is not None:
+                    self._process_alive()
+                try:
+                    info = self._run(['gz', 'topic', '-i', '-t', self.topic], capture_output=True,
+                                     text=True, timeout=min(5, max(.1, deadline - self._monotonic())))
+                except (subprocess.TimeoutExpired, OSError) as exc:
+                    last = f'{type(exc).__name__}: {exc}'
+                    self._sleep(min(.1, max(0, deadline - self._monotonic())))
+                    continue
+                section = info.stdout.split('Publishers [Address, Message Type]:', 1)
+                section = section[1].split('Subscribers [Address, Message Type]:', 1)[0] if len(section) == 2 else ''
+                types = set(re.findall(r'^\s*\S+,\s*(gz\.msgs\.[A-Za-z0-9_]+)\s*$', section, re.MULTILINE))
+                if info.returncode == 0 and types == {'gz.msgs.Image'}:
+                    break
+                if types:
+                    last = 'advertised type(s): ' + ', '.join(sorted(types))
+                else:
+                    last = (info.stderr or info.stdout or f'gz topic exited {info.returncode}').strip()
+                self._sleep(min(.1, max(0, deadline - self._monotonic())))
+            else:
+                raise TimeoutError(f'timed out after {self.timeout_s:g}s waiting for {self.topic} as gz.msgs.Image; {last}')
+            if self._process_alive is not None:
+                self._process_alive()
             self._process = self._popen(['gz', 'topic', '-e', '-t', self.topic, '--json-output'],
                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                         bufsize=1)
             self._set_state('connected', None)
             self._reader = threading.Thread(target=self._read_loop, name='aerotrace-camera-reader', daemon=True)
             self._reader.start()
-        except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:
-            self._set_state('disconnected', f'Gazebo transport unavailable: {type(exc).__name__}')
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError, TimeoutError, RuntimeError) as exc:
+            self._set_state('disconnected', f'Gazebo camera startup failed: {exc}')
         return self
 
     def _set_state(self, status, reason):

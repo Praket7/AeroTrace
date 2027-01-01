@@ -210,7 +210,14 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
     try:
         owner.start()
         identity = owner.assert_owned_and_running()
+        partition = identity.get('gazebo_partition', getattr(owner, 'partition', None))
+        if partition:
+            os.environ['GZ_PARTITION'] = partition
         camera = camera_factory(camera_topic)
+        if hasattr(camera, 'timeout_s'):
+            camera.timeout_s = 30.0
+        if hasattr(camera, '_process_alive'):
+            camera._process_alive = owner.assert_owned_and_running
         telemetry = telemetry_factory(mavlink_port, dialect=dialect,
                                       source_system=1, source_component=1)
         address = getattr(telemetry, 'address', None)
@@ -218,6 +225,9 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
             require_loopback_identity(address, 1, 1)
         recorder = recorder_factory(output_root, manifest, started)
         camera.start()
+        camera_state = camera.stats() if hasattr(camera, 'stats') else None
+        if camera_state is not None and camera_state.status == 'disconnected':
+            raise RuntimeError(f'native camera startup failed: {camera_state.reason}')
         launcher = launcher_factory()
         deadline = monotonic() + 30.0
         latest_frame = latest_sample = None

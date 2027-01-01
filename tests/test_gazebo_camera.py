@@ -11,11 +11,50 @@ from aerotrace.gazebo_camera import CameraStream, parse_image, read_once
 from aerotrace.schema import ValidationError
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/gazebo-camera-synthetic.json').read_text())
+OBSERVED = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/native-observed-schemas.json').read_text())
 
 def parse(message):
     return parse_image(message, topic=FIXTURE['topic'], arrival_utc=FIXTURE['arrival_utc'], provenance=FIXTURE['evidence_type'])
 
 class CameraAdapterTest(unittest.TestCase):
+    def test_stream_retries_delayed_advertisement_and_checks_publisher_type(self):
+        valid = subprocess.CompletedProcess([], 0,
+            'Publishers [Address, Message Type]:\n  tcp://localhost:1, gz.msgs.Image\n', '')
+        replies = iter([subprocess.CompletedProcess([], 1, '', 'not ready'), valid])
+        class Tick:
+            value = 0
+            def __call__(self): self.value += .01; return self.value
+        launched = []
+        class Process:
+            stdout = io.StringIO('')
+            def poll(self): return 0
+            def terminate(self): pass
+            def wait(self, timeout=None): return 0
+            def kill(self): pass
+        stream = CameraStream('/camera', run=lambda *a, **k: next(replies),
+            popen=lambda *a, **k: launched.append(Process()) or launched[-1],
+            monotonic=Tick(), sleep=lambda _: None).start()
+        self.assertEqual(len(launched), 1)
+        self.assertEqual(stream.stats().status, 'disconnected')  # subscriber ended after successful discovery
+        stream.close()
+        self.assertEqual(stream.stats().status, 'stopped')
+
+    def test_stream_wrong_type_times_out_and_owner_exit_fails_cleanly(self):
+        wrong = subprocess.CompletedProcess([], 0,
+            'Publishers [Address, Message Type]:\n  tcp://localhost:1, gz.msgs.StringMsg\n', '')
+        class Tick:
+            value = 0
+            def __call__(self): self.value += .3; return self.value
+        stream = CameraStream('/camera', timeout_s=1, run=lambda *a, **k: wrong,
+            monotonic=Tick(), sleep=lambda _: None).start()
+        self.assertEqual(stream.stats().status, 'disconnected')
+        self.assertIn('gz.msgs.StringMsg', stream.stats().reason)
+        stream.close()
+        failed = CameraStream('/camera', process_alive=lambda: (_ for _ in ()).throw(RuntimeError('owner exited'))).start()
+        self.assertEqual(failed.stats().status, 'disconnected')
+        self.assertIn('owner exited', failed.stats().reason)
+        failed.close()
+
     def test_synthetic_frame(self):
         frame = parse(FIXTURE['message'])
         self.assertEqual((frame.encoding, frame.data, frame.source_time_ns), ('rgb8', bytes(range(6)), 12000000345))
@@ -23,6 +62,16 @@ class CameraAdapterTest(unittest.TestCase):
         self.assertEqual(frame.source_clock, 'gazebo_sim_time_ns')
         self.assertEqual(frame.frame_id, '/fixture/camera/image@12000000345')
         self.assertIsNone(frame.coordinate_frame_id)
+
+    def test_sanitized_native_image_schema(self):
+        # Metadata and protobuf JSON shape come from the recorded native sample;
+        # its image payload was deliberately replaced by six illustrative bytes.
+        frame = parse_image(OBSERVED['sanitized_camera_message'],
+            topic=OBSERVED['observed_camera_metadata']['topic'],
+            arrival_utc='2027-01-01T00:00:00Z', provenance='gazebo_transport')
+        self.assertEqual((frame.encoding, frame.data, frame.source_time_ns),
+                         ('rgb8', bytes([1, 2, 3, 4, 5, 6]), 7_268_000_000))
+        self.assertEqual(frame.coordinate_frame_id, 'x500_mono_cam_0::camera_link::imager')
 
     def test_preserves_header_frame_id(self):
         message = copy.deepcopy(FIXTURE['message'])

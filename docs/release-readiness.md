@@ -654,6 +654,31 @@ constructed fixtures and mocked Gazebo discovery; no PX4/Gazebo native runtime
 failure was induced on a SITL host. Simulator
 recovery and live topic behavior remain unverified; P0-01 and P0-03 remain open.
 
+## Native camera readiness repair (2027-01-01)
+
+`CameraStream.start()` now retries Gazebo publisher discovery until its bounded
+monotonic deadline, accepts only an exclusively advertised `gz.msgs.Image`
+publisher, and reports the last discovery/type error on timeout. Native
+observation gives camera and clock discovery the same readiness timeout and
+checks owned SITL liveness during camera discovery. Native mission CLI discovery
+uses the owned `GZ_PARTITION` and the same liveness check. Startup failure leaves
+the stream disconnected and close remains safe; successful discovery followed
+by an immediately ended subscriber is reported as a stream exit.
+
+At 2027-01-01 21:36 UTC, `PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 python3
+-m unittest -q tests.test_gazebo_camera tests.test_native_observation
+tests.test_native_mission tests.test_native_capture tests.test_run_native_cli`
+passed 30 tests, including delayed publisher advertisement, wrong publisher
+type, bounded timeout, owner exit, cleanup, and the sanitized native `gz.msgs.Image`
+schema. That schema retains observed metadata and substitutes illustrative
+pixels; it is not a raw camera capture. Full discovery ran 430 tests with 6
+skipped but has 3 unrelated failures: a flaky zero-timeout MAVLink socket test,
+and two public asset provenance checks because the declared `node_modules/three`
+build inputs are absent. No real native startup was attempted. The existing
+host limitation remains separate: the `x500_mono_cam` build diagnostic required
+a temporary configuration omitting the unused optical-flow plugin, which was
+restored afterward; this repair does not resolve that dependency/build issue.
+
 ## Numerical reference suite (AT-192, 2027-01-01)
 
 Added five independent analytical tests for rigid transform rotation/translation,

@@ -146,12 +146,24 @@ class NativeObservationRecorder:
                 rows.append(value)
         self.owner.start()
         try:
+            ready_by = self.monotonic() + self.readiness_timeout_s
             if hasattr(self.owner, 'assert_owned_and_running'):
                 self.owner.assert_owned_and_running()
             if getattr(self.owner, 'partition', None):
                 os.environ['GZ_PARTITION'] = self.owner.partition
-            self.camera.start(); self.clock.start(); self.mavlink.start()
-            ready_by = self.monotonic() + self.readiness_timeout_s
+            if hasattr(self.camera, 'timeout_s'):
+                self.camera.timeout_s = max(0.001, ready_by - self.monotonic())
+            if hasattr(self.camera, '_process_alive'):
+                self.camera._process_alive = getattr(self.owner, 'assert_owned_and_running', None)
+            self.camera.start()
+            if isinstance(self.clock, JsonTopicReader):
+                remaining = ready_by - self.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f'native observation readiness timed out after {self.readiness_timeout_s:g}s during camera discovery')
+                self.clock.start(timeout=remaining)
+            else:
+                self.clock.start()
+            self.mavlink.start()
             first_frame = None
             while self.monotonic() < ready_by:
                 if hasattr(self.owner, 'assert_owned_and_running'):
