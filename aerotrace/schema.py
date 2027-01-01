@@ -26,7 +26,13 @@ def _integer(value, minimum=0):
         raise ValidationError(f'expected integer >= {minimum}')
 
 def _number(value):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValidationError('expected finite number')
+    try:
+        finite = math.isfinite(value)
+    except OverflowError as exc:
+        raise ValidationError('expected finite number') from exc
+    if not finite:
         raise ValidationError('expected finite number')
 
 def _vector(value, size):

@@ -15,8 +15,12 @@ IDs, frame names, artifact references and version strings are nonempty strings; 
 
 Positions are meters; velocities are meters per second; yaw rate is radians per second. Orientations are unit quaternions in `[x,y,z,w]` order, representing the active rotation from the named body frame into the named reference frame. Frame names must be defined by the producer; the validator does not infer axes or origin from a name. Scene/world frames must not be assumed aligned with PX4's local frame.
 
+Numeric vector components and yaw rates must be finite and convertible to the runtime's floating-point format; oversized integers raise `ValidationError`.
+
 `enu_to_ned` and `ned_to_enu` transform points when the axes are east-north-up and north-east-down respectively, and the NED origin is explicitly supplied in ENU meters. They assume aligned cardinal axes and no additional yaw. `enu_flu_to_ned_frd` converts body-to-world orientation for ENU/FLU to NED/FRD under the same axis alignment. Quaternion signs are equivalent. These helpers do not estimate origin or heading alignment. PX4 documents its NED/FRD and ROS ENU/FLU distinctions and the need to convert both vectors and attitudes in its [ROS 2 guide](https://docs.px4.io/v1.16/en/ros2/user_guide); its [offboard documentation](https://docs.px4.io/v1.16/en/flight_modes_fw/offboard) specifies NED setpoint units. The same ROS 2 guide describes simulation clock use. Actual message definitions and clock mappings must be verified at integration time.
 
 ## Evidence and next steps
 
 On 2026-12-31, `python3 -m unittest discover -s tests -v` passed 8 tests, including synthetic valid and invalid records, unaligned timestamps, translated origins, inverse point transformation and known attitude rotations. These are synthetic checks; no camera, telemetry, physical flight, clock mapping or replay has been validated. Next integrate producer-specific message conversion, resolve artifact and ID references, validate clock mappings, and add bundle-level checks when recording exists.
+
+On 2027-01-01, `python3 -m unittest discover -s tests -v` passed 19 tests, including rejection of positive and negative oversized integers in synthetic vectors and quaternion inputs. These checks do not extend the live integration evidence above.

@@ -43,5 +43,12 @@ class SchemaTests(unittest.TestCase):
             self.assertAlmostEqual(abs(sum(a*b for a, b in zip(actual, expected))), 1.0)
     def test_transform_rejects_nonfinite(self):
         with self.assertRaises(ValidationError): enu_to_ned([0,0,float('inf')], [0,0,0])
+    def test_oversized_integers_rejected_in_vectors_and_quaternions(self):
+        for value in (10**400, -(10**400)):
+            for index, field in ((3, 'position_m'), (3, 'orientation_xyzw'), (4, 'velocity_m_s')):
+                item = copy.deepcopy(self.records[index]); item[field][0] = value
+                with self.subTest(value=value, field=field), self.assertRaises(ValidationError): validate(item)
+            with self.subTest(value=value, transform='position'), self.assertRaises(ValidationError): enu_to_ned([value,0,0], [0,0,0])
+            with self.subTest(value=value, transform='orientation'), self.assertRaises(ValidationError): enu_flu_to_ned_frd([value,0,0,1])
 
 if __name__ == '__main__': unittest.main()
