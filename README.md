@@ -127,3 +127,5 @@ checks the target depth against those planes. Missing planes are warnings, not
 proof of a clear view. It does not check the full view frustum, occlusion,
 mesh contents, sensor cameras, or physics contacts. See
 [scene validation evidence](docs/scene-validation.md).
+
+The [held-out camera evaluation](docs/measured-camera-evaluation.md) reports reprojection residuals for supplied calibration and chessboard images with declared corner uncertainty. Its automated example is synthetic; no measured camera result is included.
