@@ -41,6 +41,8 @@ A [clean installation check](docs/clean-installation.md) covers the standalone s
 
 The [release provenance audit](docs/release-provenance-audit.md) records outstanding asset rights, hash, distribution notice and acceptance-evidence gaps.
 
+See the [release readiness report](docs/release-readiness.md) for the P0 acceptance evidence, open gates and reproducible checks.
+
 ## Planned first release
 
 - One reproducible industrial courtyard scenario. Seeded, versioned prop variants can be generated separately; see [scenario preset instructions](docs/courtyard.md#seeded-scenario-preset-at-080).

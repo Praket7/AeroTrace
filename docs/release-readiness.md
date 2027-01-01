@@ -1,0 +1,49 @@
+# First-release readiness (AT-100)
+
+Assessment as of 2027-01-01 13:00 UTC, against [PRD sections 12, 35 and 37](PRD.md#12-verification-and-acceptance). **The first release is not ready.** The checked-in examples and tests primarily exercise synthetic data, not a recorded or physically validated flight. A passing component test is supporting evidence, not acceptance of its end-to-end gate. No launch, mission, screenshot review or deployment was performed for this assessment. Earlier evidence is linked below with its own date and scope.
+
+## P0 acceptance trace
+
+All ten items remain open; the evidence column identifies useful partial work and the missing acceptance evidence.
+
+| ID | Tests and evidence available | Remaining acceptance evidence |
+|---|---|---|
+| P0-01 | `test_preflight.py`; [profile and setup](compatibility.md); [native attempt](native-integration-at-078.md). | Successful clean launch on the supported pinned configuration, resolved dependency versions and captured actual camera and telemetry messages. The earlier host and PX4 checkout did not meet the profile. |
+| P0-02 | `test_scene.py`, `test_reference_views.py`, `test_texture_audit.py`; [courtyard](courtyard.md) and [motion path](motion-regression.md). | Actual sensor captures and observer screenshots at supported distances, reviewed for appearance, scale and motion. Authored geometry and CPU projections do not prove rendered appearance. |
+| P0-03 | `test_connection_lifecycle.py`, `test_frame_identity.py`, `tests/browser/policy-camera.mjs`; [camera panel](policy-camera-panel.md), [observer](observer-viewer.md). | Connect live observer and actual delivered policy stream; demonstrate frame IDs, simulation timestamps and stale/disconnected states using real messages. Fixture images are not policy input. |
+| P0-04 | `test_marker_detector.py`, `test_visual_correction.py`, `test_mission_state.py`; [baseline fixture](baseline-mission.md). | Connect the baseline to SITL and preserve a mission with inputs, outputs, state and outcome, including failure and any ground-truth assistance. The fixture is open-loop. |
+| P0-05 | `test_frame_store.py`, `test_telemetry_stream.py`, `test_recording_lifecycle.py`, `test_run_manifest.py`; [recording lifecycle](recording-lifecycle.md), [clock mapping](clock-mapping.md). | Integrate capture, policy and recorder; verify a real run manifest resolves raw and delivered frames, actions, poses, configuration and events with timestamp domains and frames. |
+| P0-06 | `test_replay_index.py`, `test_replay_state.py`, `tests/web/investigation.test.mjs`; [browser test](replay-browser-test.md). | Replay a recorded run and demonstrate synchronized camera, trajectory and telemetry during seeks, including missing data. Current cursor does not drive all views. |
+| P0-07 | `test_delay_queue.py`, `test_experiment_manifest.py`, `test_frozen_comparison.py`, `test_mission_comparison.py`; [experiment manifest](closed-loop-experiment-manifest.md). | Run and preserve matched baseline and delayed closed-loop missions; report applied delay, seed, configuration, outcomes, failures and uncertainty for both. Synthetic declarations and frozen-input comparisons are not flight evidence. |
+| P0-08 | `test_bundle.py`, `test_synthetic_bundle_fixture.py`, `test_experiment_report.py`; [bundle integrity](bundle-integrity.md), [report](experiment-report.md). | Export a real compact run bundle and demonstrate a second local replay without the simulator. Synthetic import and single-run report do not establish replay interoperability. |
+| P0-09 | `test_projection.py`, `test_clock_mapping.py`, `test_reorder.py`, `test_trajectory_metrics.py`, `test_bundle.py`; [schemas](schemas.md), [fidelity status](fidelity-status.md). | Component tests and documented limitations exist; end-to-end evidence, source coverage and run-specific uncertainties remain incomplete. Integrity checks do not authenticate provenance. |
+| P0-10 | `tests/web/demo.test.mjs`, `tests/web/public-build.test.mjs`; [public build](public-build.md). | Publish and verify a public-safe **recorded** replay with setup and license notes, browser interaction and network inspection. The current walkthrough is synthetic and no site has been published. Concept-board rights remain unresolved in the [asset inventory](../scene/manifests/asset-provenance.json). |
+
+## Release and visual gates
+
+Section 12's visitor replay, reproducible SITL run, recorded data-source timing and frames, visible actual policy input, controlled replay and closed-loop comparison, and run-specific failure/drop/uncertainty reporting remain open. The repository documents source, setup, tests, licenses and provenance, but setup reproducibility and some asset rights remain open. Physical fidelity is not established; retain that qualification in all release material.
+
+The [three reference boards](visual-references/README.md) are generated concepts, not screenshots or sensor evidence. No acceptance screenshots are checked in. [Replay browser test](replay-browser-test.md) describes a prior failed browser attempt and how to capture diagnostic fixture screenshots; it did not capture any. The [facade projection](../scene/fixtures/facade-projection.png) and texture fixtures are analytical or CPU-generated studies, not simulator captures. Section 37 still requires desktop live, paused, disconnected, replay and comparison screenshots; 100% zoom inspection; actual sensor and observer images at three mission points; hardware, scene hash, renderer settings and measured delivery rate; keyboard and non-color status checks; motion artifact review; missing-data review; and documented deviations from the boards. Screenshots alone cannot validate motion or physical fidelity.
+
+## Reproduce the available checks
+
+From the repository root, with Python 3 and Node/npm installed:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests
+npm ci --cache /tmp/aerotrace-at100-npm
+npm run build
+node --test tests/web/*.test.mjs
+python3 -m http.server 8000 --directory dist/public
+```
+
+Open `http://localhost:8000/web/` or `/web/demo.html` for the labeled synthetic workstation. For browser-driven fixture screenshots, install the matching Playwright browser and run the commands in [replay browser test](replay-browser-test.md); they do not establish recorded-run acceptance. For an actual simulator attempt, use the separate [pinned setup and live preflight](compatibility.md#executable-checks); never substitute fixture output for live evidence.
+
+On 2027-01-01 at 13:00 UTC, the Python command ran 212 tests successfully, with 3 skipped; its printed live pass/fail messages were mocked test cases. `npm ci` and the sequential build and web tests passed (8 tests). npm reported an unapproved optional `fsevents` install script. These checks did not launch a simulator or a browser, validate a recording, or inspect screenshots. Previous attempts and limitations are recorded in the linked documents.
+
+## Next work
+
+1. Provision and capture the supported native camera and telemetry launch, including a reproducible dependency inventory.
+2. Integrate recording and the visual baseline, preserve a mission (including failure), and connect recorded artifacts to synchronized replay.
+3. Run matched clean and delayed closed-loop experiments, export both runs and verify independent local replay and reporting.
+4. Capture and review the required visual states and mission viewpoints, resolve shipped asset rights, and verify a public recorded demo on a browser-capable host.
