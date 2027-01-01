@@ -17,6 +17,8 @@ are generated concepts and contain illustrative data.
 
 A local [PX4/Gazebo process supervisor](docs/compatibility.md#launch-and-smoke-evidence) now wraps the pinned camera SITL command with startup-window monitoring, combined logs, process-group cleanup, and optional loopback UDP conflict probes. Its behavior is tested with fake child processes; native launch remains unverified.
 
+The [Gazebo topic discovery tool](docs/gazebo-topic-discovery.md) inspects runtime topic names and publisher types and offers an explicit one-message camera/odometry probe. Tests use mocked CLI responses; this checkout had no live Gazebo topics to validate.
+
 A [synthetic optical flow viewer](docs/optical-flow.md) displays optional sparse estimated displacement and invalid samples; recorded-frame integration remains open.
 
 [Camera delivery metrics](docs/camera-metrics.md) report conditional age bounds, repeated deliveries and undelivered capture identities; tests use synthetic data.

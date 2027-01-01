@@ -254,3 +254,20 @@ the supported macOS 15 profile), missing Ninja, and no PX4 checkout supplied.
 The native supervisor launch was not attempted because this environment does
 not have a verified pinned PX4 checkout; no live Gazebo, camera or telemetry
 validation is claimed. P0-01 remains open.
+
+## Gazebo topic discovery (AT-124, 2027-01-01)
+
+`scripts/discover_gazebo_topics.py` discovers locally advertised Gazebo
+Transport names and inspects their publisher message types. Its optional
+`--probe` mode requires explicit distinct camera and pose topics, then validates
+one image and one odometry pose sample. Parser and probe validation evidence,
+the official Gazebo Transport source, exact command and limitations are in
+[Gazebo topic discovery](gazebo-topic-discovery.md).
+
+At 15:36 UTC, `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v
+tests.test_gazebo_topics tests.test_gazebo_camera tests.test_preflight` passed
+19 tests using mocked CLI responses and constructed payloads. The actual
+`python3 scripts/discover_gazebo_topics.py --timeout 5` attempt returned an
+empty topic listing. No actual topic name/type or message sample was discovered,
+and no live probe was run. The pinned SITL is not active/available in this
+environment, so P0-01 live sensor acceptance evidence remains open.
