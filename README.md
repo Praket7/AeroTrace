@@ -53,3 +53,5 @@ The [scene transform fixture](docs/courtyard.md#browser-and-gazebo-scene-transfo
 A separate [calibration target](docs/courtyard.md#separate-calibration-target-at-009) provides metric corner coordinates and two ideal camera poses; its analytic projection checks are not rendered or physical camera validation.
 
 The five [reference view specifications](scene/manifests/reference-views.json) retain observer camera settings for future captures. Run `python3 scripts/validate_reference_views.py` to validate their scene references and camera parameters. Renderer captures and visual acceptance remain outstanding; see [courtyard evidence](docs/courtyard.md#reference-view-specifications-at-010).
+
+A classical [pad marker detector](docs/marker-detector.md) operates on supplied camera frames and has synthetic positive, partial and absent-image tests; rendered sensor and mission validation remain open.
