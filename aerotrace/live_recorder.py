@@ -58,11 +58,12 @@ class LiveRecorder:
 
     def _write_loop(self):
         failed = False
+        normal_exit = False
         fd = None
         try:
             try:
                 fd = os.open(self.path / 'events.jsonl', os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o666)
-            except BaseException as exc:
+            except Exception as exc:
                 with self._lock:
                     self._error = exc
                 failed = True
@@ -71,6 +72,7 @@ class LiveRecorder:
                     item = self.queue.get()
                     try:
                         if item is None:
+                            normal_exit = True
                             return
                         if failed:
                             continue
@@ -84,10 +86,20 @@ class LiveRecorder:
                             target.parent.mkdir(exist_ok=True)
                             if created_directory:
                                 _fsync_directory(self.path)
-                            if not target.exists():
-                                with target.open('xb') as stream:
-                                    stream.write(data)
+                            if not _valid_camera_artifact(target, data, payload['record']['sha256']):
+                                temporary = target.with_suffix('.tmp')
+                                with open(temporary, 'wb') as stream:
+                                    offset = 0
+                                    while offset < len(data):
+                                        written = stream.write(data[offset:])
+                                        if written is None or written <= 0:
+                                            raise OSError('camera artifact write made no progress')
+                                        offset += written
+                                    stream.flush()
                                     os.fsync(stream.fileno())
+                                if temporary.stat().st_size != len(data) or _hash_file(temporary) != payload['record']['sha256']:
+                                    raise OSError('camera artifact verification failed')
+                                os.replace(temporary, target)
                                 _fsync_directory(target.parent)
                             record = {**payload['record'], 'artifact': f'camera/{name}'}
                         line = json.dumps({'kind': kind, **record}, sort_keys=True,
@@ -99,7 +111,7 @@ class LiveRecorder:
                                 raise OSError('event write made no progress')
                             offset += written
                         os.fsync(fd)
-                    except BaseException as exc:
+                    except Exception as exc:
                         if not failed:
                             with self._lock:
                                 self._error = exc
@@ -108,11 +120,24 @@ class LiveRecorder:
                         self.queue.task_done()
             finally:
                 pass
-        except BaseException as exc:
+        except Exception as exc:
             with self._lock:
                 if self._error is None:
                     self._error = exc
         finally:
+            # A process-level exception must escape the worker, but queued tasks
+            # still need completion accounting so close() cannot wait forever.
+            if not normal_exit and self._error is None:
+                with self._lock:
+                    if self._error is None:
+                        self._error = RuntimeError('recorder writer terminated')
+            while True:
+                try:
+                    self.queue.get_nowait()
+                except Exception:
+                    break
+                else:
+                    self.queue.task_done()
             if fd is not None:
                 try:
                     os.close(fd)
@@ -153,6 +178,21 @@ def _write_status(path, status):
         os.fsync(stream.fileno())
     os.replace(temporary, target)
     _fsync_directory(Path(path))
+
+
+def _hash_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _valid_camera_artifact(path, expected, digest):
+    try:
+        return path.stat().st_size == len(expected) and _hash_file(path) == digest
+    except OSError:
+        return False
 
 
 def _fsync_directory(path):

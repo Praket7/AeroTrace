@@ -56,6 +56,23 @@ def validate_manifest(manifest):
     clock = obj(root.get("clock"), "clock")
     for key in ("simulation", "arrival", "mapping"):
         string(clock.get(key), f"clock.{key}")
+    if "provenance" in root:
+        provenance = obj(root["provenance"], "provenance")
+        sources = provenance.get("sources")
+        if not isinstance(sources, list) or not sources:
+            raise ManifestError("provenance.sources must be a nonempty list")
+        for index, source in enumerate(sources):
+            source = obj(source, f"provenance.sources[{index}]")
+            for key in ("id", "version"):
+                string(source.get(key), f"provenance.sources[{index}].{key}")
+        obj(provenance.get("configuration"), "provenance.configuration")
+        files = obj(provenance.get("files"), "provenance.files")
+        for name, reference in files.items():
+            string(name, "provenance.files key")
+            reference = obj(reference, f"provenance.files.{name}")
+            string(reference.get("path"), f"provenance.files.{name}.path")
+            if not isinstance(reference.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", reference["sha256"]):
+                raise ManifestError(f"provenance.files.{name}.sha256 must be a lowercase SHA-256 digest")
     timestamp = root.get("created_utc")
     if not isinstance(timestamp, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z", timestamp):
         raise ManifestError("created_utc must be a UTC timestamp ending in Z")
@@ -63,6 +80,54 @@ def validate_manifest(manifest):
         datetime.fromisoformat(timestamp[:-1] + "+00:00")
     except ValueError as exc:
         raise ManifestError("created_utc is not a valid timestamp") from exc
+    return manifest
+
+
+def verify_run_manifest(path):
+    """Validate declared file references and hashes; this detects edits but does not authenticate authorship."""
+    path = Path(path)
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ManifestError("run manifest cannot be read as JSON") from exc
+    validate_manifest(manifest)
+    provenance = manifest.get("provenance")
+    if provenance is None:
+        raise ManifestError("run manifest has no file provenance")
+    root = path.parent.resolve()
+    for name, reference in provenance["files"].items():
+        candidate = (root / reference["path"]).resolve()
+        if candidate == root or root not in candidate.parents:
+            raise ManifestError(f"provenance file escapes run directory: {name}")
+        try:
+            digest = scene_sha256(candidate)
+        except OSError as exc:
+            raise ManifestError(f"provenance file is missing: {name}") from exc
+        if digest != reference["sha256"]:
+            raise ManifestError(f"provenance file hash mismatch: {name}")
+    events = root / "events.jsonl"
+    if events.exists():
+        try:
+            with events.open(encoding="utf-8") as stream:
+                for line_number, line in enumerate(stream, 1):
+                    event = json.loads(line)
+                    if event.get("kind") != "camera":
+                        continue
+                    artifact = event.get("artifact")
+                    digest = event.get("sha256")
+                    if not isinstance(artifact, str) or not isinstance(digest, str):
+                        raise ManifestError(f"camera event {line_number} has no artifact reference or hash")
+                    candidate = (root / artifact).resolve()
+                    if root not in candidate.parents:
+                        raise ManifestError(f"camera event {line_number} escapes run directory")
+                    try:
+                        actual = scene_sha256(candidate)
+                    except OSError as exc:
+                        raise ManifestError(f"camera event {line_number} artifact is missing") from exc
+                    if actual != digest:
+                        raise ManifestError(f"camera event {line_number} artifact hash mismatch")
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise ManifestError("events.jsonl cannot be verified") from exc
     return manifest
 
 

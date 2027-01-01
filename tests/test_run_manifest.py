@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from aerotrace.run_manifest import ManifestError, policy_metadata, scene_sha256, validate_manifest, write_manifest
+from aerotrace.run_manifest import ManifestError, policy_metadata, scene_sha256, validate_manifest, verify_run_manifest, write_manifest
 
 
 def example():
@@ -90,6 +90,42 @@ class RunManifestTests(unittest.TestCase):
             original = scene_sha256(path)
             path.write_bytes(b"abc\n")
             self.assertNotEqual(scene_sha256(path), original)
+
+    def test_run_provenance_resolves_and_detects_tampering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / 'settings.json'
+            config.write_bytes(b'{"exposure":"fixed"}')
+            data = example()
+            data['provenance'] = {
+                'sources': [{'id': 'gazebo-sim', 'version': 'fixture-1'}],
+                'configuration': {'camera': '640x480 RGB8'},
+                'files': {'camera-config': {'path': 'settings.json', 'sha256': scene_sha256(config)}}}
+            manifest = root / 'manifest.json'
+            write_manifest(manifest, data)
+            self.assertEqual(verify_run_manifest(manifest)['provenance'], data['provenance'])
+            config.write_bytes(b'{"exposure":"changed"}')
+            with self.assertRaisesRegex(ManifestError, 'hash mismatch'):
+                verify_run_manifest(manifest)
+
+    def test_run_provenance_rejects_missing_and_escaping_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root.parent / 'outside-at144'
+            data = example()
+            data['provenance'] = {'sources': [{'id': 'fixture', 'version': '1'}],
+                                  'configuration': {}, 'files': {
+                                      'escape': {'path': str(outside), 'sha256': '0' * 64}}}
+            manifest = root / 'manifest.json'
+            write_manifest(manifest, data)
+            with self.assertRaisesRegex(ManifestError, 'escapes'):
+                verify_run_manifest(manifest)
+            data['provenance']['files']['missing'] = {'path': 'missing.bin', 'sha256': '0' * 64}
+            data['provenance']['files'].pop('escape')
+            manifest.unlink()
+            write_manifest(manifest, data)
+            with self.assertRaisesRegex(ManifestError, 'missing'):
+                verify_run_manifest(manifest)
 
 
 if __name__ == "__main__":
