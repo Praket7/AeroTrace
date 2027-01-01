@@ -1,5 +1,9 @@
 # First-release readiness (AT-100)
 
+## Policy camera adapter (AT-132, 2027-01-01)
+
+`aerotrace.policy_camera.to_policy_input` converts validated Gazebo image frames to the policy v1 packed RGB8 request and returns calibration and source lineage alongside it. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_policy_camera` passed three constructed-data tests for known RGB/BGR/mono patterns, padded rows, calibration association and mapped timestamp requirements. `gz` was installed, but `gz topic -l` returned no topics; no captured native frame was available. This does not establish live policy delivery or clock mapping. See [policy camera adapter](policy-camera-adapter.md).
+
 ## Trusted local policy lifecycle (AT-131, 2027-01-01)
 
 `PolicyProcess` adds single-flight background scheduling around the existing trusted local subprocess loader. It snapshots requests, exposes request IDs, discards superseded completions, and reports worker failures and timeout exceptions. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_policy_process` passed 2 tests covering valid output, a worker exception, wall timeout and stale-result discard. Tests use synthetic local policy source; no model or simulator was run. This is not a security sandbox: no memory limit or descendant-process termination is provided, and it is not connected to flight control. See [policy process lifecycle](policy-process.md).
