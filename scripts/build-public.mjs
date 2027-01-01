@@ -1,4 +1,5 @@
 import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 
 // Keep the source URL layout so the same static files work below any URL prefix.
@@ -28,6 +29,9 @@ const files = [
   'docs/baseline-mission.md', 'docs/PRD.md', 'docs/reference-workstation.md'
 ];
 const output = resolve('dist/public');
+// Rights and inventory failures must stop publication before the previous build
+// is removed or any new files are copied.
+execFileSync('python3', ['scripts/validate_assets.py'], {stdio: 'inherit'});
 // Check inputs before removing the previous build.
 await Promise.all([stat('web/index.html'), ...files.map(file => stat(file))]);
 await rm(output, {recursive: true, force: true});

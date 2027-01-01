@@ -1,4 +1,6 @@
 import hashlib
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,6 +45,13 @@ class AssetProvenanceTests(unittest.TestCase):
         self.assertTrue(any('invalid source URL' in i for i in self.check()))
         self.asset.unlink()
         self.assertTrue(any('asset missing' in i for i in self.check()))
+
+    def test_public_build_gate_fails_closed_on_unresolved_repository_inventory(self):
+        result = subprocess.run([sys.executable, 'scripts/validate_assets.py'],
+                                capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('missing or unapproved license', result.stdout)
+        self.assertIn('missing provenance record', result.stdout)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,11 @@
 # Release provenance audit (AT-079)
 
+## AT-182 publishing gate update — 2027-01-01
+
+`scripts/build-public.mjs` now runs `python3 scripts/validate_assets.py` before removing or creating `dist/public`. The existing scan is an actionable inventory: it reports 27 problems, including three concept images without approved license/redistribution declarations, a stale courtyard hash, and unregistered scene files and reference textures. The scan still omits nonvisual JSON/data/document files and dependencies from rights verification; the static build's copied data and the external recording declarations are not authenticated. Resolve each issue against source evidence, record attribution and permission terms, then expand coverage to the full public build closure before treating this as a complete asset audit.
+
+Focused evidence: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_asset_provenance` passed 5 tests, including a fail-closed check against the current unresolved inventory. `npm run build` was attempted and stopped at the provenance gate before copying files; the 27 findings above are the reason. No asset rights were inferred or changed by this increment.
+
 Audited 2027-01-01 11:41 UTC against PRD §§12 and 26. This is an inventory and evidence review of the checkout and the declared static build inputs, not a release approval, legal opinion, rendered review, or proof of live operation. The repository and public build are different distribution scopes: `scripts/validate_assets.py` inventories visual file extensions under `scene/` and `docs/visual-references/`; it does not cover source code, JSON, fixtures outside those roots, npm packages, or the complete build. The static build copies `web/`, selected fixtures and documents, and Three.js files as specified in `scripts/build-public.mjs`; it is synthetic, not a recorded flight.
 
 ## Rights, provenance and integrity findings
