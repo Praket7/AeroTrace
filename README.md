@@ -19,6 +19,8 @@ A [synthetic optical flow viewer](docs/optical-flow.md) displays optional sparse
 
 [Camera delivery metrics](docs/camera-metrics.md) report conditional age bounds, repeated deliveries and undelivered capture identities; tests use synthetic data.
 
+The local [PX4 ULog importer](docs/ulog-import.md) maps a documented local-position subset with explicit missing values and unaligned boot timestamps; tests use synthetic binary logs.
+
 [Trajectory error metrics](docs/trajectory-metrics.md) compute exact-time position and commanded-path errors for aligned metric-frame samples, with explicit missing data; tests use synthetic examples.
 
 A synthetic [aligned comparison view](docs/aligned-comparison.md) shows divergent trajectories at shared or independent simulation times and a fixed-window synthetic metric table; alignment uncertainty is unknown and recorded-run integration remains open.
