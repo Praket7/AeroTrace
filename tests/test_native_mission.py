@@ -77,14 +77,43 @@ class NativeMissionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory, 'calibration.json')
             path.write_text('{"schema_version":1,"clock":{"mapping":"offset_ns",'
-                            '"source_clock":"gz_sim","offset_ns":12},'
+                            '"source_clock":"gz_sim","offset_ns":12,"slope":1.0,'
+                            '"sample_count":5,"uncertainty_ns":8,'
+                            '"uncertainty_semantics":"paired event bound"},'
                             '"velocity_transform":{"source_origin":"body",'
                             '"target_origin":"px4_local_origin","rotation":'
-                            '[[1,0,0],[0,1,0],[0,0,1]],"translation_m":[0,0,0]}}')
+                            '[[1,0,0],[0,1,0],[0,0,1]],"translation_m":[0,0,0]},'
+                            '"raw_evidence":{"sha256":"' + 'a' * 64 + '"}}')
             calibration = load_calibration(path)
             self.assertEqual(calibration.map_time('gz_sim', 8), 20)
             with self.assertRaisesRegex(ValueError, 'does not match'):
                 calibration.map_time('unmapped', 8)
+
+    def test_shared_identity_requires_consistent_mapping_bounds_and_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, 'calibration.json')
+            value = {'schema_version': 1, 'clock': {'mapping': 'shared_clock_identity',
+                'source_clock': 'gazebo_sim_time_ns', 'offset_ns': 0, 'slope': 1.0,
+                'sample_count': 5, 'clock_sample_count': 8, 'observed_bounds_ns': [100, 800],
+                'uncertainty_ns': None, 'uncertainty_semantics': 'unquantified shared domain'},
+                'velocity_transform': {'source_origin': 'body', 'target_origin': 'ned',
+                    'rotation': [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 'translation_m': [0, 0, 0]},
+                'raw_evidence': {'sha256': 'b' * 64}}
+            path.write_text(__import__('json').dumps(value))
+            identity = load_calibration(path)
+            self.assertEqual(identity.map_time('gazebo_sim_time_ns', 25), 25)
+            for field, bad in (('offset_ns', 1), ('slope', 1.001), ('observed_bounds_ns', [800, 100]),
+                               ('uncertainty_ns', 0)):
+                invalid = __import__('copy').deepcopy(value)
+                invalid['clock'][field] = bad
+                path.write_text(__import__('json').dumps(invalid))
+                with self.assertRaises(ValueError):
+                    load_calibration(path)
+            invalid = __import__('copy').deepcopy(value)
+            invalid['raw_evidence']['sha256'] = 'not-a-digest'
+            path.write_text(__import__('json').dumps(invalid))
+            with self.assertRaisesRegex(ValueError, 'raw_evidence'):
+                load_calibration(path)
 
 
 if __name__ == '__main__':

@@ -4,6 +4,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import tempfile
@@ -484,16 +485,36 @@ def load_calibration(path):
     from aerotrace.frame_transform import FrameTransform
     raw = Path(path).read_bytes()
     value = json.loads(raw)
-    if value.get('schema_version') != 1:
+    if type(value.get('schema_version')) is not int or value.get('schema_version') != 1:
         raise ValueError('calibration schema_version must be 1')
     clock = value.get('clock')
     transform = value.get('velocity_transform')
     if not isinstance(clock, dict) or not isinstance(transform, dict):
         raise ValueError('calibration requires clock and velocity_transform objects')
-    if clock.get('mapping') != 'offset_ns' or not isinstance(clock.get('source_clock'), str):
-        raise ValueError('clock.mapping must be offset_ns with an explicit source_clock')
+    mapping = clock.get('mapping')
+    if mapping not in ('offset_ns', 'shared_clock_identity') or not isinstance(clock.get('source_clock'), str) or not clock['source_clock'].strip():
+        raise ValueError('clock.mapping must be offset_ns or shared_clock_identity with an explicit source_clock')
     if type(clock.get('offset_ns')) is not int:
         raise ValueError('clock.offset_ns must be an integer')
+    if type(clock.get('sample_count')) is not int or clock['sample_count'] < 5:
+        raise ValueError('clock.sample_count must include at least five observations')
+    if mapping == 'shared_clock_identity':
+        bounds = clock.get('observed_bounds_ns')
+        if (clock['offset_ns'] != 0 or clock.get('slope') != 1.0 or
+                clock.get('uncertainty_ns') is not None or
+                not isinstance(bounds, list) or len(bounds) != 2 or
+                any(type(v) is not int or v < 0 for v in bounds) or bounds[1] < bounds[0] or
+                type(clock.get('clock_sample_count')) is not int or clock['clock_sample_count'] < 2 or
+                type(clock.get('sample_count')) is not int or clock['sample_count'] < 5 or
+                not isinstance(clock.get('uncertainty_semantics'), str) or 'unquantified' not in clock['uncertainty_semantics']):
+            raise ValueError('shared_clock_identity requires slope 1, offset 0, observed bounds, sample counts, and unquantified uncertainty')
+    elif (type(clock.get('uncertainty_ns')) is not int or clock['uncertainty_ns'] <= 0 or
+          not isinstance(clock.get('uncertainty_semantics'), str) or not clock['uncertainty_semantics'].strip()):
+        raise ValueError('offset_ns mapping requires positive measured uncertainty_ns and its semantics')
+    evidence = value.get('raw_evidence')
+    if (not isinstance(evidence, dict) or not isinstance(evidence.get('sha256'), str) or
+            not re.fullmatch(r'[0-9a-f]{64}', evidence['sha256'])):
+        raise ValueError('calibration requires raw_evidence SHA-256 metadata')
     required = ('source_origin', 'target_origin', 'rotation', 'translation_m')
     if any(key not in transform for key in required):
         raise ValueError('velocity_transform missing ' + ', '.join(k for k in required if k not in transform))

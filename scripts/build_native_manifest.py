@@ -39,15 +39,28 @@ def build_manifest(*, scene_path, calibration_path, policy_path, px4_version,
         raise ManifestError('calibration must include a native raw_evidence SHA-256 from prepare_native_calibration.py')
     clock = calibration.get('clock') if isinstance(calibration, dict) else None
     sample_count = clock.get('sample_count', 0) if isinstance(clock, dict) else 0
-    if calibration.get('schema_version') != 1 or type(sample_count) is not int or sample_count < 2:
-        raise ManifestError('calibration must be a measured schema v1 snapshot with at least two clock samples')
+    if type(calibration.get('schema_version')) is not int or calibration.get('schema_version') != 1 or type(sample_count) is not int or sample_count < 5:
+        raise ManifestError('calibration must be a measured schema v1 snapshot with at least five clock samples')
+    mapping, source_clock = clock.get('mapping'), clock.get('source_clock')
+    if mapping not in ('shared_clock_identity', 'offset_ns') or not isinstance(source_clock, str) or not source_clock.strip():
+        raise ManifestError('calibration clock requires a supported mapping and explicit source_clock')
     if clock.get('mapping') == 'shared_clock_identity':
-        if (sample_count < 5 or clock.get('uncertainty_ns') is not None or
+        bounds = clock.get('observed_bounds_ns')
+        if (source_clock != 'gazebo_sim_time_ns' or type(clock.get('offset_ns')) is not int or clock.get('offset_ns') != 0 or
+                isinstance(clock.get('slope'), bool) or not isinstance(clock.get('slope'), (int, float)) or clock.get('slope') != 1.0 or
+                not isinstance(bounds, list) or len(bounds) != 2 or
+                any(type(v) is not int or v < 0 for v in bounds) or bounds[1] < bounds[0] or
+                sample_count < 5 or clock.get('uncertainty_ns') is not None or
                 clock.get('uncertainty_semantics') != 'unquantified; identity follows the declared shared Gazebo simulation-clock convention; observed clock bounds establish coverage only and do not measure timestamp error' or
-                clock.get('clock_sample_count', 0) < 1):
+                type(clock.get('clock_sample_count')) is not int or clock['clock_sample_count'] < 2):
             raise ManifestError('shared-clock calibration requires camera coverage, observed clock samples, and explicit unquantified uncertainty semantics')
-    elif type(clock.get('uncertainty_ns')) is not int or clock['uncertainty_ns'] <= 0:
-        raise ManifestError('paired clock calibration requires positive measured uncertainty')
+    else:
+        slope = clock.get('slope')
+        if (type(clock.get('offset_ns')) is not int or isinstance(slope, bool) or
+                not isinstance(slope, (int, float)) or not 0 < slope < float('inf') or
+                type(clock.get('uncertainty_ns')) is not int or clock['uncertainty_ns'] <= 0 or
+                not isinstance(clock.get('uncertainty_semantics'), str) or not clock['uncertainty_semantics'].strip()):
+            raise ManifestError('offset_ns calibration requires a finite positive slope, integer offset, and positive measured uncertainty')
     if not isinstance(policy, dict):
         raise ManifestError('policy configuration must be a JSON object')
     # Keep only declared policy metadata; configuration must be directly serializable and reviewable.

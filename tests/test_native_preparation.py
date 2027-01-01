@@ -6,6 +6,8 @@ from pathlib import Path
 from aerotrace.native_preparation import (PreparationError, calibration_snapshot,
                                           fit_clock, paired_gazebo_clock, quaternion_rotation_wxyz, shared_gazebo_clock)
 from scripts.prepare_native_calibration import main as prepare_main
+from scripts.build_native_manifest import build_manifest
+from aerotrace.native_mission import load_calibration
 
 
 class NativePreparationTests(unittest.TestCase):
@@ -125,6 +127,50 @@ class NativePreparationTests(unittest.TestCase):
             self.assertEqual(clock['mapping'], 'shared_clock_identity')
             self.assertEqual(clock['sample_count'], 5)
             self.assertIsNone(clock['uncertainty_ns'])
+
+    def test_producer_loader_manifest_full_path_for_shared_and_fitted_clocks(self):
+        shared = {'evidence_type': 'native_owned_sitl_observation', 'clock_domain': 'gazebo_sim_time_ns',
+            'attitude_source': 'PX4_ATTITUDE_QUATERNION', 'clock_pairs': [],
+            'clock_bounds': {'clock_topic': '/world/yard/clock', 'clock_message_type': 'gz.msgs.Clock',
+                'first_observed_sim_time_ns': 0, 'last_observed_sim_time_ns': 700, 'sample_count': 8},
+            'attitude_wxyz': [1, 0, 0, 0], 'position_ned_m': [1, 2, -3],
+            'samples': {'gazebo_clock': [{'message_type': 'gz.msgs.Clock', 'sim_time_ns': i * 100} for i in range(8)],
+                'camera': [{'message_type': 'gz.msgs.Image', 'source_clock': 'gazebo_sim_time_ns',
+                    'source_time_ns': i * 100, 'provenance': 'gazebo_transport'} for i in range(1, 6)]}}
+        paired = {'evidence_type': 'native_owned_sitl_observation', 'clock_domain': 'gazebo_sim_time_ns',
+            'attitude_source': 'PX4_ATTITUDE_QUATERNION', 'paired_source_clock': 'camera_hw_clock',
+            'pairing_method': 'same-event hardware trigger identifier', 'attitude_wxyz': [1, 0, 0, 0],
+            'position_ned_m': [1, 2, -3], 'clock_pairs': [
+                {'pair_id': f'event-{i}', 'provenance': 'trigger event', 'source_clock': 'camera_hw_clock',
+                 'target_clock': 'gazebo_sim_time_ns', 'uncertainty_ns': 7,
+                 'source_ns': i * 1_000_000_000, 'sim_time_ns': i * 1_000_000_000 + 100}
+                for i in range(1, 6)]}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            scene, policy = root / 'world.sdf', root / 'policy.json'
+            scene.write_text('<sdf/>')
+            policy.write_text(json.dumps({'name': 'camera policy', 'version': '1',
+                'disclosure': {'inputs': ['camera'], 'privileged_simulator_state': False}}))
+            for name, evidence, expected_mapping in (('shared', shared, 'shared_clock_identity'),
+                                                      ('paired', paired, 'offset_ns')):
+                source, calibration_path = root / f'{name}-evidence.json', root / f'{name}-calibration.json'
+                source.write_text(json.dumps(evidence))
+                self.assertEqual(prepare_main([str(source), '--output', str(calibration_path),
+                    '--body-origin', 'PX4 vehicle body origin', '--ned-origin', 'PX4 local NED estimator origin']), 0)
+                native = load_calibration(calibration_path)
+                self.assertIn(expected_mapping, json.loads(calibration_path.read_text())['clock']['mapping'])
+                self.assertEqual(native.map_time(native.source_clock, 1_000),
+                    1_000 if expected_mapping == 'shared_clock_identity' else 1_100)
+                result = build_manifest(scene_path=scene, calibration_path=calibration_path,
+                    policy_path=policy, px4_version='PX4 v1.16.0', gazebo_version='Gazebo Harmonic 8.9',
+                    code_revision='abc1234', scene_revision='yard-1', rendering_settings='ogre2',
+                    seed=0, run_id=f'native-{name}')
+                self.assertEqual(result['native_evidence']['raw_observation_sha256'],
+                                 json.loads(calibration_path.read_text())['raw_evidence']['sha256'])
+                if expected_mapping == 'shared_clock_identity':
+                    self.assertIsNone(json.loads(calibration_path.read_text())['clock']['uncertainty_ns'])
+                else:
+                    self.assertGreater(json.loads(calibration_path.read_text())['clock']['uncertainty_ns'], 0)
 
     def test_independent_clock_fit_requires_explicit_paired_event_provenance(self):
         rows = [{'pair_id': f'event-{i}', 'provenance': 'same-event hardware trigger',

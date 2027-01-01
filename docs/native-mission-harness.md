@@ -8,9 +8,10 @@ signals only to the process group created by that `Popen` session. PX4 stdin
 remains a pipe for shell interaction. No system-wide process-name cleanup is
 used, so unrelated simulator processes are outside the ownership boundary.
 `require_loopback_identity` accepts only loopback traffic from PX4 system 1,
-component 1. `load_calibration` requires a versioned clock offset and a named,
-validated `body_frd` to `local_ned` transform; it never supplies identity
-calibration. `MissionLauncher.arm_simulation` sends no arm command without
+component 1. `load_calibration` accepts either a measured `offset_ns` mapping
+or a validated `shared_clock_identity` mapping, with its source clock, evidence
+digest and `body_frd` to `local_ned` transform; it never supplies an implicit
+calibration. Shared-clock uncertainty remains unquantified. `MissionLauncher.arm_simulation` sends no arm command without
 `simulation_opt_in=True` and requires the matching PX4 command ACK.
 
 The existing `SITLMissionRunner` continues to own periodic setpoint delivery,

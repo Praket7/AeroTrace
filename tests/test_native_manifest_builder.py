@@ -15,7 +15,9 @@ class NativeManifestBuilderTests(unittest.TestCase):
         self.scene.write_text('<sdf/>')
         self.calibration = self.root / 'calibration.json'
         self.calibration.write_text(json.dumps({'schema_version': 1,
-            'clock': {'sample_count': 3, 'uncertainty_ns': 12},
+            'clock': {'mapping': 'offset_ns', 'source_clock': 'camera_hw_clock',
+                'offset_ns': 12, 'slope': 1.0, 'sample_count': 5, 'uncertainty_ns': 12,
+                'uncertainty_semantics': 'measured paired observation bound'},
             'raw_evidence': {'sha256': 'a' * 64}}))
         self.policy = self.root / 'policy.json'
         self.policy.write_text(json.dumps({'name': 'vision', 'version': '2',
@@ -46,6 +48,11 @@ class NativeManifestBuilderTests(unittest.TestCase):
             self.build()
         self.calibration.write_text(json.dumps({'schema_version': 1, 'clock': {'sample_count': 3, 'uncertainty_ns': 12},
             'raw_evidence': {'sha256': 'b' * 64}}))
+        self.calibration.write_text(json.dumps({'schema_version': 1,
+            'clock': {'mapping': 'offset_ns', 'source_clock': 'camera_hw_clock',
+                'offset_ns': 12, 'slope': 1.0, 'sample_count': 5, 'uncertainty_ns': 12,
+                'uncertainty_semantics': 'measured paired observation bound'},
+            'raw_evidence': {'sha256': 'b' * 64}}))
         with self.assertRaisesRegex(ManifestError, 'synthetic'):
             self.build(px4_version='synthetic fixture')
 
@@ -58,11 +65,22 @@ class NativeManifestBuilderTests(unittest.TestCase):
     def test_accepts_shared_clock_snapshot_with_unquantified_uncertainty(self):
         self.calibration.write_text(json.dumps({'schema_version': 1,
             'clock': {'mapping': 'shared_clock_identity', 'sample_count': 5,
-                'clock_sample_count': 8, 'uncertainty_ns': None,
+                'source_clock': 'gazebo_sim_time_ns', 'offset_ns': 0, 'slope': 1.0,
+                'observed_bounds_ns': [0, 700], 'clock_sample_count': 8, 'uncertainty_ns': None,
                 'uncertainty_semantics': 'unquantified; identity follows the declared shared Gazebo simulation-clock convention; observed clock bounds establish coverage only and do not measure timestamp error'},
             'raw_evidence': {'sha256': 'c' * 64}}))
         result = self.build()
         self.assertIn('shared_clock_identity', result['clock']['mapping'])
+
+    def test_rejects_inconsistent_identity_and_missing_source_clock(self):
+        self.calibration.write_text(json.dumps({'schema_version': 1,
+            'clock': {'mapping': 'shared_clock_identity', 'source_clock': 'gazebo_sim_time_ns',
+                'offset_ns': 1, 'slope': 1.0, 'sample_count': 5, 'clock_sample_count': 8,
+                'observed_bounds_ns': [0, 700], 'uncertainty_ns': None,
+                'uncertainty_semantics': 'unquantified; identity follows the declared shared Gazebo simulation-clock convention; observed clock bounds establish coverage only and do not measure timestamp error'},
+            'raw_evidence': {'sha256': 'd' * 64}}))
+        with self.assertRaises(ManifestError):
+            self.build()
 
 
 if __name__ == '__main__':

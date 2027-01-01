@@ -59,9 +59,12 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.calibration = self.root / 'calibration.json'
         self.calibration.write_text(json.dumps({'schema_version': 1,
-            'clock': {'mapping': 'offset_ns', 'source_clock': 'gz_sim', 'offset_ns': 0},
+            'clock': {'mapping': 'offset_ns', 'source_clock': 'gz_sim', 'offset_ns': 0,
+                'slope': 1.0, 'sample_count': 5, 'uncertainty_ns': 1,
+                'uncertainty_semantics': 'sanitized paired event fixture'},
             'velocity_transform': {'source_origin': 'body_frd', 'target_origin': 'local_ned',
-                'rotation': [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 'translation_m': [0, 0, 0]}}))
+                'rotation': [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 'translation_m': [0, 0, 0]},
+            'raw_evidence': {'sha256': 'a' * 64}}))
         self.events = []
     def tearDown(self): self.temp.cleanup()
     def owner_factory(self, path):
