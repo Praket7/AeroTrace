@@ -2,7 +2,7 @@ const nativeModule = document.querySelector('script[src*="native-workstation.mjs
 const nativeEntry = Boolean(nativeModule && new URL(nativeModule.src, document.baseURI).searchParams.get('native') === 'enabled');
 const demoMode = new URLSearchParams(location.search).get('mode') === 'demo';
 let demoMissionAt = null, demoSpeedPlotY = null;
-if (demoMode) ({demoMissionAt, demoSpeedPlotY} = await import('./demo-mission.mjs'));
+if (demoMode) ({demoMissionAt} = await import('./demo-mission.mjs'));
 let previewStarted = false;
 
 async function startPreview() {
@@ -137,36 +137,74 @@ function clock(ms){
 function drawPlot(){
   const c=document.getElementById('studio-plot'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
   if(!r.width||!r.height)return;
-  c.width=r.width*d;c.height=r.height*d;
-  const ctx=c.getContext('2d');if(!ctx)return;ctx.scale(d,d);
-  const w=r.width,h=r.height;
-  ctx.strokeStyle='#263034';ctx.lineWidth=1;
-  for(let x=0;x<=12;x++){ctx.beginPath();ctx.moveTo(x*w/12,0);ctx.lineTo(x*w/12,h);ctx.stroke();}
-  for(let y=1;y<6;y++){ctx.beginPath();ctx.moveTo(0,y*h/6);ctx.lineTo(w,y*h/6);ctx.stroke();}
-  const tracks=[['alt','#71dce5',.15],['vel','#44aebf',.34],['yaw','#7bd5db',.52],['conf','#70c4a8',.68],['battery','#e9bb58',.86]];
-  for(const [key,color,y] of tracks){
-    if (demoMode && (key==='conf'||key==='battery')) continue;
-    if(!document.querySelector('[data-track="'+key+'"]').checked)continue;
-    ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.beginPath();
-    for(let i=0;i<=600;i++){const x=i/600*w;
-      if (demoMode) {
-        const sample=demoMissionAt(i/600*36000);
-        const value=key==='alt'?h-(sample.upM/3)*h*.72:
-          key==='vel'?demoSpeedPlotY(sample.speedMps,h):
-          key==='yaw'?h/2-sample.headingDeg/360*h*.55:
-          h;
-        if(i===0)ctx.moveTo(x,value);else ctx.lineTo(x,value);continue;
-      }
-      const noise=Math.sin(i*1.73)*.7+Math.sin(i*.37)*.55;
-      const u=i/600;
-      const shape=key==='alt'?Math.max(0,1-u/.09)*8:
-        key==='battery'?u*5:key==='yaw'?Math.sin(u*4)*2:
-        key==='conf'?Math.cos(u*5)*2:0;
-      const value=y*h+(key==='vel'?noise:noise*.18)+shape;
-      if(i===0)ctx.moveTo(x,value);else ctx.lineTo(x,value);
-    }ctx.stroke();
+  const w=r.width,h=r.height, duration=Number(scrub.max)||0;
+  const pixelWidth=Math.round(w*d),pixelHeight=Math.round(h*d);
+  if(c.width!==pixelWidth)c.width=pixelWidth;
+  if(c.height!==pixelHeight)c.height=pixelHeight;
+  const ctx=c.getContext('2d');if(!ctx)return;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+  // Both preview modes use the existing modeled trajectory formulas. Their
+  // labels distinguish illustrative values from recorded telemetry.
+  const wind=Number(document.getElementById('studio-wind').value);
+  const ordinarySampleAt=ms=>{const t=ms/1000,windScale=wind/2;return {upM:2.8+.06*Math.sin(t*.11),velocityMps:{upMps:.0066*Math.cos(t*.11)},headingDeg:4.58*Math.sin(t*.04),speedMps:Math.hypot(.0066*Math.cos(t*.11),.0056*windScale*Math.cos(t*.07),.0108*windScale*Math.cos(t*.09))};};
+  const sampleAt=demoMode?demoMissionAt:ordinarySampleAt;
+  const definitions=[
+    {key:'alt',color:'#48d7ee',unit:'m',value:m=>m.upM},
+    {key:'vel',color:'#ffad5c',unit:'m/s',value:m=>m.velocityMps.upMps},
+    {key:'yaw',color:'#c5a0ff',unit:'°',value:m=>m.headingDeg}
+  ];
+  // Only measured fixture/recorded data is allowed to add these metrics.
+  const source=document.getElementById('studio-timeline-source').dataset.source||'synthetic';
+  if(source==='fixture'||source==='recorded')definitions.push(
+    {key:'conf',color:'#6ee7a8',unit:'%',value:m=>m.confidence},
+    {key:'battery',color:'#ffe16b',unit:'%',value:m=>m.batteryPercent});
+  const visible=definitions.filter(track=>document.querySelector('[data-track="'+track.key+'"]').checked);
+  document.querySelectorAll('[data-track-label="conf"],[data-track-label="battery"]').forEach(label=>{label.hidden=true;});
+  const ticks=document.getElementById('studio-ticks');
+  const tickLayoutKey=`${Math.round(w)}:${duration}`;
+  if(ticks.dataset.layoutKey!==tickLayoutKey){
+    ticks.replaceChildren();
+    const tickCount=Math.max(2,Math.min(7,Math.floor(w/76)));
+    for(let i=0;i<tickCount;i++){
+      const label=document.createElement('span'),ms=duration*i/(tickCount-1);
+      label.textContent=duration<=60000?`${(ms/1000).toFixed(ms%1000?1:0)} s`:`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+      ticks.append(label);
+    }
+    ticks.dataset.layoutKey=tickLayoutKey;
   }
-  ctx.strokeStyle='#e9eff0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(time/(demoMode?36000:720000)*w,0);ctx.lineTo(time/(demoMode?36000:720000)*w,h);ctx.stroke();
+  const cacheKey=`${demoMode?'demo':'preview'}:${wind}:${duration}`;
+  if(!drawPlot.seriesCache||drawPlot.seriesCache.key!==cacheKey){
+    const count=Math.max(2,Math.min(360,Math.ceil(duration/100)+1));
+    const series=new Map();
+    for(const track of definitions){
+      const values=[];
+      for(let i=0;i<count;i++){
+        const ms=count===1?0:duration*i/(count-1),m=sampleAt(ms),value=track.value(m);
+        if(Number.isFinite(value))values.push({time:ms,value});
+      }
+      let min=values.length?Math.min(...values.map(p=>p.value)):0;
+      let max=values.length?Math.max(...values.map(p=>p.value)):1;
+      if(min===max){const pad=Math.max(Math.abs(min)*.05,.5);min-=pad;max+=pad;}else{const pad=(max-min)*.08;min-=pad;max+=pad;}
+      series.set(track.key,{values,min,max});
+    }
+    drawPlot.seriesCache={key:cacheKey,series};
+  }
+  const laneH=visible.length? h/visible.length:h;
+  for(let index=0;index<visible.length;index++){
+    const track=visible[index],top=index*laneH,bottom=top+laneH;
+    const cached=drawPlot.seriesCache.series.get(track.key),values=cached?.values||[];
+    if(!values.length)continue;
+    const {min,max}=cached;
+    const scale=document.querySelector('[data-track-scale="'+track.key+'"]');
+    if(scale)scale.textContent=`${min.toFixed(track.key==='yaw'?0:2)}–${max.toFixed(track.key==='yaw'?0:2)} ${track.unit}`;
+    ctx.strokeStyle='#293034';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,top+.5);ctx.lineTo(w,top+.5);ctx.stroke();
+    const py=value=>bottom-5-(value-min)/(max-min)*Math.max(1,laneH-11);
+    ctx.strokeStyle=track.color;ctx.lineWidth=1.7;ctx.beginPath();
+    values.forEach((point,i)=>{const x=duration?point.time/duration*w:0,y=py(point.value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+    const current=track.value(sampleAt(time)),readout=document.querySelector('[data-track-value="'+track.key+'"]');
+    if(readout)readout.textContent=Number.isFinite(current)?(track.key==='yaw'?current.toFixed(0):current.toFixed(2)):'—';
+  }
+  const x=duration?Math.max(0,Math.min(w,time/duration*w)):0;
+  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
 }
 function update(){
   const t=time/1000,txt=clock(time),wind=Number(document.getElementById('studio-wind').value)/2;
@@ -227,14 +265,13 @@ if (demoMode) {
   document.getElementById('studio-preview-links').hidden=false;
   document.getElementById('studio-preview-links').querySelector('a[href="./index.html"]').textContent='Live status';
   document.getElementById('studio-view-label').textContent='Synthetic courtyard mission';
-  document.getElementById('studio-timeline-source').textContent='DETERMINISTIC SYNTHETIC MISSION';
+  document.getElementById('studio-timeline-source').textContent='Synthetic demo · modeled trajectory';
   document.getElementById('demo-timeline-title').textContent='Mission timeline · 36 s';
   document.getElementById('studio-scrub').max='36000';document.getElementById('studio-scrub').step='100';document.getElementById('studio-scrub').value='0';
-  document.getElementById('studio-ticks').innerHTML=['0 s','6 s','15 s','22 s','31 s','36 s'].map(x=>'<span>'+x+'</span>').join('');
-  document.querySelectorAll('[data-track="conf"],[data-track="battery"]').forEach(input=>input.closest('label').hidden=true);
-  document.querySelector('[data-track="alt"]').closest('label').lastChild.textContent=' Altitude [m]';
-  document.querySelector('[data-track="vel"]').closest('label').lastChild.textContent=' Speed [m/s]';
-  document.querySelector('[data-track="yaw"]').closest('label').lastChild.textContent=' Heading [°]';
+  document.getElementById('studio-ticks').dataset.layoutKey='';
+  document.getElementById('studio-timeline-source').dataset.source='synthetic';
+  document.querySelector('[data-track-label="alt"] span').firstChild.textContent='Altitude ';
+  document.querySelector('[data-track-label="vel"] span').firstChild.textContent='Vertical speed ';
   document.getElementById('studio-play').setAttribute('aria-label','Run synthetic mission');
   document.getElementById('demo-restart').hidden=false;
   document.getElementById('demo-restart').addEventListener('click',()=>{setPlaying(false);time=0;update();setPlaying(true);});

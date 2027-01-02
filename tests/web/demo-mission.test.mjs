@@ -45,8 +45,9 @@ test('demo mode is linked from landing and has live exit, auto run and restart c
   assert.match(studio,/if\(!reduced\)setPlaying\(true\)/);
   assert.match(studio,/demo-restart/);
   assert.match(studio,/scrub\.value=String\(Math\.round\(time\/100\)\*100\)/);
-  assert.match(studio,/demoSpeedPlotY\(sample\.speedMps,h\)/);
-  assert.match(studio,/if \(demoMode\) \{[\s\S]*?querySelector\('\[data-track="vel"\]'\)\.closest\('label'\)\.lastChild\.textContent=' Speed \[m\/s\]'/);
-  assert.match(html,/<label><input type="checkbox" data-track="vel" checked> Up\/down speed \[m\/s\]<\/label>/);
-  assert.doesNotMatch(studio,/key==='conf'\?h\*\.22/);
+  assert.match(studio,/querySelector\('\[data-track-label="vel"\] span'\)\.firstChild\.textContent='Vertical speed '/);
+  assert.match(html,/<label data-track-label="vel"><input type="checkbox" data-track="vel" checked>/);
+  assert.match(studio,/const count=Math\.max\(2,Math\.min\(360,Math\.ceil\(duration\/100\)\+1\)\)/);
+  assert.match(studio,/ticks\.dataset\.layoutKey!==tickLayoutKey/);
+  assert.match(studio,/if\(c\.width!==pixelWidth\)c\.width=pixelWidth/);
 });

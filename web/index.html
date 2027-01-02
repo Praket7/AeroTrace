@@ -57,7 +57,7 @@
         </details>
         <span class="studio-separator"></span><span id="studio-time">t = 00:07:28.350</span>
         <label class="studio-speed"> <select id="studio-speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option><option value="4">4.0×</option></select></label>
-        <span class="studio-bar-spacer"></span><span class="studio-preview-label">Synthetic mode · authored scene and fixture · paused</span>
+        <span class="studio-bar-spacer"></span><span class="studio-preview-label">Synthetic preview · modeled values · paused</span>
         <button id="demo-restart" class="demo-control" type="button" hidden>Restart demo</button>
       </div>
       <div class="studio-stage" id="studio-stage">
@@ -107,16 +107,16 @@
       </details>
     </aside>
     <section class="studio-timeline studio-card" aria-label="Example flight over time">
-      <div class="studio-bar"><strong><i data-icon="activity"></i> Flight timeline</strong><span id="demo-timeline-title">Example run · 12 minutes</span><span class="studio-bar-spacer"></span><span id="studio-timeline-source">Synthetic mode · authored fixture</span></div>
+      <div class="studio-bar"><strong><i data-icon="activity"></i> Flight timeline</strong><span id="demo-timeline-title">Preview · synthetic model</span><span class="studio-bar-spacer"></span><span id="studio-timeline-source">Synthetic preview · modeled values</span></div>
       <div class="studio-chart-row">
-        <div class="studio-tracks">
-          <label><input type="checkbox" data-track="alt" checked> Height [m]</label>
-          <label><input type="checkbox" data-track="vel" checked> Up/down speed [m/s]</label>
-          <label><input type="checkbox" data-track="yaw" checked> Heading [°]</label>
-          <label><input type="checkbox" data-track="conf" checked> Policy confidence</label>
-          <label><input type="checkbox" data-track="battery" checked> Battery [%]</label>
+        <div class="studio-tracks" aria-label="Visible timeline metrics">
+          <label data-track-label="alt"><input type="checkbox" data-track="alt" checked> <i aria-hidden="true"></i><span>Height <b data-track-value="alt">—</b><small data-track-scale="alt">m</small></span></label>
+          <label data-track-label="vel"><input type="checkbox" data-track="vel" checked> <i aria-hidden="true"></i><span>Vertical speed <b data-track-value="vel">—</b><small data-track-scale="vel">m/s</small></span></label>
+          <label data-track-label="yaw"><input type="checkbox" data-track="yaw" checked> <i aria-hidden="true"></i><span>Heading <b data-track-value="yaw">—</b><small data-track-scale="yaw">°</small></span></label>
+          <label data-track-label="conf" hidden><input type="checkbox" data-track="conf" checked> <i aria-hidden="true"></i><span>Policy confidence <b data-track-value="conf">—</b><small data-track-scale="conf">%</small></span></label>
+          <label data-track-label="battery" hidden><input type="checkbox" data-track="battery" checked> <i aria-hidden="true"></i><span>Battery <b data-track-value="battery">—</b><small data-track-scale="battery">%</small></span></label>
         </div>
-        <div class="studio-chart"><canvas id="studio-plot" aria-label="Example flight values over time"></canvas><div id="studio-ticks"></div></div>
+        <div class="studio-chart"><canvas id="studio-plot" aria-label="Synthetic modeled demo trajectory metrics by proportional simulation time"></canvas><div id="studio-ticks" aria-hidden="true"></div></div>
       </div>
       <div class="studio-transport">
         <button data-transport="start" aria-label="Jump to start"><i data-icon="start"></i></button>

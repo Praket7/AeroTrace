@@ -20,7 +20,8 @@ test('hosted mode hides preview and synthetic timeline while wiring live positio
   assert.match(html, /id="studio-preview-cta" class="studio-demo-cta" href="\.\/index\.html\?mode=demo">▶ Run demo/);
   assert.match(source, /mode === 'preview'[\s\S]*?cta\.hidden = true[\s\S]*?links\.hidden = false/);
   assert.match(html, /id="studio-preview-links"[\s\S]*?href="\.\/index\.html">Live view[\s\S]*?href="\.\/demo\.html">Guided comparison/);
-  assert.match(html, /Synthetic mode · authored scene and fixture/);
-  assert.doesNotMatch(html, /native-live-top[^\n]*href="\.\/demo\.html"/);
-  assert.doesNotMatch(html, /native-live-top[^\n]*href="\.\/index\.html\?live=preview"/);
+  assert.match(html, /workspace source: synthetic fixture/i);
+  assert.match(html, /id="native-replay-entry"[^>]*href="\.\/tools\.html#native-replay-import"/);
+  assert.match(html, /id="studio-timeline-source">Synthetic preview · modeled values/);
+  assert.match(html, /id="studio-timeline-source"/);
 });
