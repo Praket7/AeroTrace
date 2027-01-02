@@ -326,7 +326,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "ca78a5eb09c07157b73868ed7cdf346449e6c781bd05407eb3fd8212bea94dee"
+      "sha256": "41ec3a9153eef8c3e27ccfdc2c314347668117d68e8790f069d5e0469420d6c5"
     },
     {
       "path": "web/investigation.mjs",
@@ -374,7 +374,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "0a3388a068989640462f678d24a56c1ca902bc5298e802c3d47ec414bd900374"
+      "sha256": "4ff56825d30d10b37d8214cd34bb564db758594ee31e896f02d322998a296902"
     },
     {
       "path": "web/observer-quality.mjs",
@@ -550,7 +550,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "04a8d8d1c2af098df660e2cb68beb7fd4fb41bc1e1f3d4256a3b8ada3f9c4bc0"
+      "sha256": "a556d501b11c1d4cdee9d3acc268bce6baa07af485ae55bf8ff924d7fc481c10"
     },
     {
       "path": "web/studio.mjs",
@@ -590,7 +590,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "31a0ef1120c63ea7a070f0d20ea49de52246e2fa6f78bd9c1086e77812c410a8"
+      "sha256": "32f82004bd4e4fed8816f4ab8a8f7d0c0c17f298722d825734c0019947d98906"
     },
     {
       "path": "web/ulog-inspector.mjs",

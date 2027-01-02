@@ -162,6 +162,8 @@ function showRegistration(registration) {
 
 function setLiveMode() {
   document.body.classList.add('native-live-mode');
+  const heading = node('studio-view-label');
+  if (heading) heading.textContent = 'Live simulation';
   for (const id of ['native-live-stage', 'native-live-inspector', 'native-live-timeline']) { const el = node(id); if (el) el.hidden = false; }
   const previewToggle = node('native-preview-toggle');
   previewToggle?.addEventListener('click', () => {

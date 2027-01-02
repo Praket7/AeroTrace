@@ -111,3 +111,17 @@ test('native workstation defers synthetic preview imports until the preview togg
   assert.match(studio, /else \{\s*startPreview\(\);/);
   assert.doesNotMatch(studio.slice(0, studio.indexOf('async function startPreview')), /from ['"](?:three|\.\/reference-courtyard)/);
 });
+
+test('live and calibration labels stay clear and technical samples are optional details', async () => {
+  const html = await readFile(new URL('../../web/index.html', import.meta.url), 'utf8');
+  const tools = await readFile(new URL('../../web/tools.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../../web/studio.css', import.meta.url), 'utf8');
+  assert.match(html, /id="studio-view-label">Industrial inspection preview/);
+  assert.match(html, /<strong>Drone camera<\/strong>/);
+  assert.match(html, /<details class="native-live-details"><summary>Camera technical details/);
+  assert.match(html, /Position · north \/ east \/ down \[m\] · local frame/);
+  assert.match(html, /Velocity · north \/ east \/ down \[m\/s\] · local frame/);
+  assert.match(html, /<details id="native-live-timeline"/);
+  assert.match(tools, /Calibration settings/);
+  assert.match(css, /studio-topnav a:focus-visible/);
+});
