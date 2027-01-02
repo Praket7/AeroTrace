@@ -15,6 +15,8 @@ const params = new URL(location.href);
 let view = params.searchParams.get('view');
 if (!groups[view]) view = aliases.get(location.hash.slice(1)) || 'home';
 document.body.dataset.toolsView = view;
+const home = document.getElementById('tools-home');
+if (home) home.hidden = view !== 'home';
 document.querySelectorAll('[data-tools-view]').forEach(link => {
   const target = link.dataset.toolsView;
   link.href = target === 'home' ? './tools.html' : `./tools.html?view=${target}`;
@@ -32,3 +34,35 @@ if (view !== 'home') {
 if (view === 'calibration') {
   document.querySelectorAll('.inspector-content > *').forEach(item => { item.hidden = !item.classList.contains('calibration-summary'); });
 }
+function startHostedToolsStatus() {
+  const bar = document.getElementById('hosted-tools-status');
+  const badge = document.getElementById('hosted-tools-indicator');
+  const receipt = document.getElementById('hosted-tools-receipt');
+  const position = document.getElementById('hosted-tools-position');
+  if (!bar || !badge || !receipt || !position) return;
+  bar.hidden = false;
+  let active = false;
+  async function poll() {
+    if (active) return;
+    active = true;
+    try {
+      const response = await fetch('/api/live', { cache: 'no-store' });
+      const data = await response.json();
+      const p = data?.telemetry?.position_m;
+      if (!response.ok || data?.status !== 'live' || !Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite) || typeof data.received_at !== 'string' || !Number.isFinite(Date.parse(data.received_at))) throw new Error('offline');
+      badge.textContent = 'LIVE';
+      badge.dataset.status = 'live';
+      receipt.textContent = new Date(data.received_at).toISOString();
+      position.textContent = p.map(n => n.toFixed(3)).join(', ');
+    } catch {
+      badge.textContent = 'OFFLINE';
+      badge.dataset.status = 'offline';
+      receipt.textContent = '—';
+      position.textContent = '—';
+    } finally { active = false; }
+  }
+  poll();
+  setInterval(poll, 2000);
+}
+const hosted = location.protocol === 'https:' && !['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+if (hosted && new URL(location.href).searchParams.get('live') !== 'preview') startHostedToolsStatus();

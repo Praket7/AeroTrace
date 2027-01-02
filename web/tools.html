@@ -19,6 +19,15 @@
     <button type="button" id="native-replay-entry">Import replay</button>
   </header>
   <header class="tools-intro"><div><a href="./">← Back to simulation</a><h1>Advanced tools</h1><p>Choose one focused workspace.</p><nav class="tools-views" aria-label="Tool views"><a data-tools-view="calibration" href="./tools.html?view=calibration">Calibration</a><a data-tools-view="scene" href="./tools.html?view=scene">Scene</a><a data-tools-view="replay" href="./tools.html?view=replay">Replay</a><a data-tools-view="analysis" href="./tools.html?view=analysis">Analysis</a><a data-tools-view="evidence" href="./tools.html?view=evidence">Evidence</a><a data-tools-view="logs" href="./tools.html?view=logs">Logs</a></nav></div><span class="tools-live-note">Live data appears only when a native or hosted live source is connected. Preview and recorded views stay labeled.</span></header>
+  <section class="hosted-tools-status" id="hosted-tools-status" aria-live="polite" hidden><span class="hosted-tools-indicator" id="hosted-tools-indicator">OFFLINE</span><span>Hosted simulator snapshot</span><span>Server receipt · UTC <strong id="hosted-tools-receipt">—</strong></span><span>PX4 local NED · N, E, D [m] <strong id="hosted-tools-position">—</strong></span></section>
+  <section class="tools-home" id="tools-home" aria-label="Advanced tool views" hidden>
+    <a class="tool-card" data-tools-view="calibration" href="./tools.html?view=calibration"><span>01 / FRAME & SENSOR</span><h2>Calibration</h2><p>Review camera information and world to PX4 registration status.</p><b>Open calibration →</b></a>
+    <a class="tool-card" data-tools-view="scene" href="./tools.html?view=scene"><span>02 / WORLD</span><h2>Scene</h2><p>Browse courtyard objects and inspect the observer scene.</p><b>Open scene →</b></a>
+    <a class="tool-card" data-tools-view="replay" href="./tools.html?view=replay"><span>03 / TIME</span><h2>Replay</h2><p>Use the timeline, inspect frames, or import a verified replay.</p><b>Open replay →</b></a>
+    <a class="tool-card" data-tools-view="analysis" href="./tools.html?view=analysis"><span>04 / COMPARE</span><h2>Analysis</h2><p>Compare fixture runs and trace samples, events, and bookmarks.</p><b>Open analysis →</b></a>
+    <a class="tool-card" data-tools-view="evidence" href="./tools.html?view=evidence"><span>05 / VALIDATION</span><h2>Evidence</h2><p>See what is supported by scene, sensor, dynamics, and physical evidence.</p><b>Open evidence →</b></a>
+    <a class="tool-card" data-tools-view="logs" href="./tools.html?view=logs"><span>06 / LOCAL DATA</span><h2>Logs</h2><p>Inspect a privacy-filtered ULog summary from a local file.</p><b>Open logs →</b></a>
+  </section>
   <span id="sim-clock" hidden></span>
   <main class="workspace">
     <div class="mobile-tabs" role="group" aria-label="Workspace panels">

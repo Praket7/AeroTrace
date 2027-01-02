@@ -8,10 +8,30 @@ function startHostedLive() {
   const arrivalLabel = el('hosted-live-arrival-label');
   if (arrivalLabel?.firstChild) arrivalLabel.firstChild.textContent = 'Server receipt time · UTC ';
   const preview = el('native-preview-toggle');
-  let active = false;
-  preview?.addEventListener('click', () => {
-    document.body.classList.toggle('native-show-preview');
-    preview.setAttribute('aria-pressed', String(document.body.classList.contains('native-show-preview')));
+  const positionToggle = el('native-position-toggle');
+  const positionWrap = el('native-position-wrap');
+  let active = false, positionView = null, showPosition = false;
+  let streamOnline = false;
+  if (preview) preview.hidden = true;
+  positionToggle?.addEventListener('click', async () => {
+    showPosition = !showPosition;
+    positionToggle.setAttribute('aria-pressed', String(showPosition));
+    positionToggle.textContent = showPosition ? 'Show live Gazebo camera' : 'Show 3D position';
+    if (showPosition) {
+      if (!positionView) {
+        const module = await import('./native-position.mjs');
+        positionView = module.createPositionView(el('native-position-canvas'), positionWrap);
+      }
+      positionWrap.hidden = false;
+      image.hidden = true;
+      message.hidden = true;
+      positionView.setActive(true);
+    } else {
+      positionView?.setActive(false);
+      positionWrap.hidden = true;
+      image.hidden = !streamOnline;
+      message.hidden = streamOnline;
+    }
   });
   async function poll() {
     if (active) return;
@@ -28,6 +48,8 @@ function startHostedLive() {
       el('native-live-clock').textContent = `${data.image.source_time_ns} ns · ${data.image.source_clock}`;
       el('native-live-arrival').textContent = data.received_at;
       const t = data.telemetry;
+      const validPosition = Array.isArray(t?.position_m) && t.position_m.length === 3 && t.position_m.every(Number.isFinite);
+      positionView?.update(validPosition ? t.position_m : null, validPosition ? 'live' : 'unavailable');
       const fmt = v => v.map(n => Number(n).toFixed(3)).join(', ');
       el('native-position-main').textContent = fmt(t.position_m);
       el('native-velocity-main').textContent = fmt(t.velocity_m_s);
@@ -35,15 +57,20 @@ function startHostedLive() {
       el('native-clock-main').textContent = `${t.source_time_ms} ms · ${t.source_clock}`;
       el('native-arrival-main').textContent = data.received_at;
       el('native-telemetry-status').textContent = 'LIVE';
+      streamOnline = true;
+      image.hidden = showPosition;
     } catch {
+      streamOnline = false;
       image.hidden = true; image.removeAttribute('src'); message.hidden = false;
       message.textContent = 'Hosted live stream offline · no recent simulator snapshot';
       stage.hidden = false; inspector.hidden = false; badge.textContent = 'OFFLINE';
       el('native-telemetry-status').textContent = 'offline';
+      positionView?.update(null, 'offline');
       for (const id of ['native-position-main', 'native-velocity-main', 'native-speed-main', 'native-clock-main', 'native-arrival-main']) el(id).textContent = '—';
+      if (!showPosition) message.hidden = false;
     } finally { active = false; }
   }
-  document.body.classList.add('native-live-mode');
+  document.body.classList.add('native-live-mode', 'hosted-live-mode');
   if (el('studio-view-label')) el('studio-view-label').textContent = 'Hosted simulator snapshot';
   poll(); setInterval(poll, 2000);
 }

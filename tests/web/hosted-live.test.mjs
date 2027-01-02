@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFile} from 'node:fs/promises';
+
+test('hosted mode hides preview and synthetic timeline while wiring live position state', async () => {
+  const source = await readFile(new URL('../../web/hosted-live.mjs', import.meta.url), 'utf8');
+  const styles = await readFile(new URL('../../web/studio.css', import.meta.url), 'utf8');
+  assert.match(source, /preview\.hidden = true/);
+  assert.match(source, /createPositionView\(el\('native-position-canvas'\), positionWrap\)/);
+  assert.match(source, /positionView\?\.update\(validPosition \? t\.position_m : null, validPosition \? 'live' : 'unavailable'\)/);
+  assert.match(source, /positionView\?\.update\(null, 'offline'\)/);
+  assert.match(source, /'hosted-live-mode'/);
+  assert.match(styles, /\.hosted-live-mode #native-preview-toggle,\.hosted-live-mode \.studio-timeline\{display:none\}/);
+  assert.match(source, /mode !== 'preview'/, 'local preview query remains available');
+});
