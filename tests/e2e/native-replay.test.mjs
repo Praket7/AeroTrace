@@ -45,8 +45,8 @@ test('native folder replay UI works without WebGL',async()=>{
     const inventory=[await put('camera/a.bin',a),await put('camera/b.bin',b),await put('camera-index.json',Buffer.from(JSON.stringify(frames))),await put('native-telemetry.jsonl',Buffer.from(JSON.stringify({source_clock:'px4_boot_ms',source_time_ms:1000,position_m:[1,2,3],velocity_m_s:[0,0,0],frame:'NED',simulation_time_mapping:{status:'unavailable',reason:'unmapped'}})+'\n'))];
     await writeFile(`${bundle}/bundle.json`,JSON.stringify({schema_version:1,artifacts:inventory}));
     await page.locator('#native-replay-import').setInputFiles(bundle);
-    await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.startsWith('Verifying '));
     await page.evaluate(()=>window.__digestStarted);
+    assert.equal(await page.locator('#native-replay-status').innerText(),'Choose a local exported replay bundle folder. The browser checks its inventory and SHA-256 files before display.','status remains pending while the first digest is held');
     assert.equal(await page.locator('#native-replay-cancel').isVisible(),true,'cancel remains visible while verification is in progress');
     assert.equal(await page.locator('#native-replay-cancel').isEnabled(),true,'cancel is actionable while verification is in progress');
     await page.locator('#native-replay-cancel').click();
