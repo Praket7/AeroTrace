@@ -77,6 +77,23 @@ def validate_manifest(manifest):
         string(key, "seeds key")
         if isinstance(value, bool) or not isinstance(value, int):
             raise ManifestError(f"seeds.{key} must be an integer")
+    if "scenario_preset" in root:
+        scenario = obj(root["scenario_preset"], "scenario_preset")
+        for key in ("layout", "generator_version"):
+            string(scenario.get(key), f"scenario_preset.{key}")
+        if type(scenario.get("seed")) is not int or scenario["seed"] != seeds.get("scenario"):
+            raise ManifestError("scenario_preset.seed must match seeds.scenario")
+        for key in ("source_manifest_sha256", "scene_sha256"):
+            if not isinstance(scenario.get(key), str) or not re.fullmatch(r"[0-9a-f]{64}", scenario[key]):
+                raise ManifestError(f"scenario_preset.{key} must be a lowercase SHA-256 digest")
+        if scenario["scene_sha256"] != scene["sha256"]:
+            raise ManifestError("scenario_preset.scene_sha256 must match scene.sha256")
+        generated = scenario.get("generated_scene_sha256")
+        expected_files = {"scene.json", "scene.sdf", "browser-scene.json"}
+        if (not isinstance(generated, dict) or set(generated) != expected_files or
+                any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+                    for value in generated.values()) or generated.get("scene.sdf") != scene["sha256"]):
+            raise ManifestError("scenario_preset.generated_scene_sha256 is invalid or inconsistent")
     clock = obj(root.get("clock"), "clock")
     for key in ("simulation", "arrival", "mapping"):
         string(clock.get(key), f"clock.{key}")

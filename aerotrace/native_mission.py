@@ -1,5 +1,6 @@
 """Safety and evidence primitives for a locally owned PX4 SITL mission."""
 from dataclasses import dataclass
+import hashlib
 import json
 import math
 import os
@@ -15,6 +16,25 @@ from datetime import datetime, timezone
 
 DEFAULT_PX4_TELEMETRY_PORT = 14550
 CONTROL_SOCKET_PORTS = frozenset((14540, 14580))
+
+
+def _scenario_launch_env(manifest, scene_path):
+    """Verify the selected generated world before launch and expose it to PX4/Gazebo."""
+    scenario = manifest.get('scenario_preset')
+    if scenario is None:
+        if scene_path is not None:
+            raise ValueError('scenario scene supplied for a legacy manifest without preset identity')
+        return None
+    if scene_path is None:
+        raise ValueError('scenario-preset run requires its generated scene file before SITL launch')
+    path = Path(scene_path).resolve()
+    if not path.is_file():
+        raise ValueError('scenario-preset scene file is missing before SITL launch')
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != scenario['scene_sha256']:
+        raise ValueError('scenario-preset scene hash mismatch before SITL launch')
+    return {'PX4_GZ_WORLD': path.stem,
+            'GZ_SIM_RESOURCE_PATH': str(path.parent)}
 
 
 def validate_telemetry_port(port):
@@ -76,6 +96,7 @@ def _fresh_attitude_transform(attitude, now_monotonic_s, stale_after_s):
 def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
                        camera_topic, mavlink_port=DEFAULT_PX4_TELEMETRY_PORT, dialect='common',
                        readiness_timeout_s=30.0, stale_after_s=1.0,
+                       scenario_scene_path=None,
                        owner_factory=None, camera_factory=None,
                        telemetry_factory=None, recorder_factory=None,
                        monotonic=time.monotonic, sleep=time.sleep, utc_now=_utc_now):
@@ -97,6 +118,7 @@ def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
     if not isinstance(manifest, dict):
         raise ValueError('explicit run manifest object is required')
     validate_manifest(manifest)
+    scenario_env = _scenario_launch_env(manifest, scenario_scene_path)
     if not camera_topic or not camera_topic.startswith('/'):
         raise ValueError('an absolute local Gazebo camera topic is required')
     validate_telemetry_port(mavlink_port)
@@ -106,7 +128,7 @@ def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
     camera_factory = camera_factory or CameraStream
     telemetry_factory = telemetry_factory or MavlinkTelemetryReceiver
     recorder_factory = recorder_factory or LiveRecorder
-    owner = owner_factory(px4_dir)
+    owner = owner_factory(px4_dir, env=scenario_env) if scenario_env is not None else owner_factory(px4_dir)
     camera = telemetry = recorder = session = None
     primary_error = None
     sitl_identity = None
@@ -188,6 +210,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                        takeoff_timeout_s=20.0, middle_duration_s=2.0,
                        landing_timeout_s=25.0, stale_after_s=0.5,
                        heartbeat_timeout_s=10.0, readiness_timeout_s=15.0,
+                       scenario_scene_path=None,
                        owner_factory=None, camera_factory=None, telemetry_factory=None,
                        recorder_factory=None, launcher_factory=None, monotonic=time.monotonic,
                        sleep=time.sleep, utc_now=_utc_now):
@@ -211,6 +234,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         raise ValueError('explicit calibration file is required before SITL launch')
     calibration = load_calibration(calibration_path)
     validate_manifest(manifest)
+    scenario_env = _scenario_launch_env(manifest, scenario_scene_path)
     if not camera_topic or not camera_topic.startswith('/'):
         raise ValueError('an absolute local Gazebo camera topic is required')
     validate_telemetry_port(mavlink_port)
@@ -239,7 +263,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                                       'privileged_simulator_state': True}})
     validate_manifest(manifest)
     Path(output_root).mkdir(parents=True, exist_ok=True)
-    owner = owner_factory(px4_dir)
+    owner = owner_factory(px4_dir, env=scenario_env) if scenario_env is not None else owner_factory(px4_dir)
     camera = telemetry = recorder = launcher = runner = None
     evidence = {'status': 'incomplete', 'simulation_only': True, 'phases': [],
                 'observed_transitions': [],

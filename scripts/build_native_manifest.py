@@ -26,7 +26,7 @@ def measured(value, name):
 
 def build_manifest(*, scene_path, calibration_path, policy_path, px4_version,
                    gazebo_version, code_revision, scene_revision, rendering_settings,
-                   seed, run_id):
+                   seed, run_id, scenario_preset_report_path=None):
     scene_path, calibration_path, policy_path = map(Path, (scene_path, calibration_path, policy_path))
     try:
         calibration = json.loads(calibration_path.read_text(encoding='utf-8'))
@@ -63,6 +63,34 @@ def build_manifest(*, scene_path, calibration_path, policy_path, px4_version,
             raise ManifestError('offset_ns calibration requires a finite positive slope, integer offset, and positive measured uncertainty')
     if not isinstance(policy, dict):
         raise ManifestError('policy configuration must be a JSON object')
+    scenario_identity = None
+    if scenario_preset_report_path is not None:
+        try:
+            report = json.loads(Path(scenario_preset_report_path).read_text(encoding='utf-8'))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise ManifestError(f'scenario preset report cannot be read: {exc}') from exc
+        required = ('schema_version', 'generator_version', 'layout', 'seed',
+                    'source_manifest_sha256', 'scene_sha256')
+        if (not isinstance(report, dict) or any(key not in report for key in required) or
+                report['schema_version'] != 1 or report['generator_version'] != 'scenario-preset-v1' or
+                type(report['seed']) is not int or report['seed'] != seed or
+                not isinstance(report['layout'], str) or not report['layout']):
+            raise ManifestError('scenario preset report identity is invalid or seed does not match')
+        scene_digest = sha256(scene_path)
+        if not isinstance(report['scene_sha256'], dict) or report['scene_sha256'].get('scene.sdf') != scene_digest:
+            raise ManifestError('scenario preset scene hash does not match the selected native scene')
+        if (set(report['scene_sha256']) != {'scene.json', 'scene.sdf', 'browser-scene.json'} or
+                any(not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{64}', value)
+                    for value in report['scene_sha256'].values())):
+            raise ManifestError('scenario preset generated scene hash set is invalid')
+        for key in ('source_manifest_sha256',):
+            if not isinstance(report[key], str) or not re.fullmatch(r'[0-9a-f]{64}', report[key]):
+                raise ManifestError(f'scenario preset {key} is invalid')
+        scenario_identity = {'layout': report['layout'], 'seed': seed,
+                             'generator_version': report['generator_version'],
+                             'source_manifest_sha256': report['source_manifest_sha256'],
+                             'scene_sha256': scene_digest,
+                             'generated_scene_sha256': report['scene_sha256']}
     # Keep only declared policy metadata; configuration must be directly serializable and reviewable.
     manifest = {
         'schema_version': 2,
@@ -93,6 +121,8 @@ def build_manifest(*, scene_path, calibration_path, policy_path, px4_version,
                               'seed': seed, 'rendering_settings': rendering_settings},
             'files': {}},
     }
+    if scenario_identity is not None:
+        manifest['scenario_preset'] = scenario_identity
     validate_manifest(manifest)
     return manifest
 
@@ -108,6 +138,8 @@ def main(argv=None):
     parser.add_argument('--scene-revision', required=True)
     parser.add_argument('--rendering-settings', required=True)
     parser.add_argument('--seed', required=True, type=int)
+    parser.add_argument('--scenario-preset-report', type=Path,
+                        help='preset-report.json used to generate the selected --scene')
     parser.add_argument('--run-id', required=True)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args(argv)
@@ -115,7 +147,8 @@ def main(argv=None):
         manifest = build_manifest(scene_path=args.scene, calibration_path=args.calibration,
             policy_path=args.policy, px4_version=args.px4_version, gazebo_version=args.gazebo_version,
             code_revision=args.code_revision, scene_revision=args.scene_revision,
-            rendering_settings=args.rendering_settings, seed=args.seed, run_id=args.run_id)
+            rendering_settings=args.rendering_settings, seed=args.seed, run_id=args.run_id,
+            scenario_preset_report_path=args.scenario_preset_report)
         write_manifest(args.output, manifest)
     except (ManifestError, OSError, ValueError) as exc:
         parser.exit(2, f'native manifest failed: {type(exc).__name__}: {exc}\n')

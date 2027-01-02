@@ -15,6 +15,7 @@ def main(argv=None):
     parser.add_argument('--px4-dir', required=True, help='local PX4 checkout containing Makefile')
     parser.add_argument('--calibration', required=True, help='explicit version 1 calibration JSON')
     parser.add_argument('--manifest', required=True, help='validated AeroTrace run manifest JSON')
+    parser.add_argument('--scenario-scene', help='generated scene.sdf matching scenario_preset identity')
     parser.add_argument('--output-root', required=True)
     parser.add_argument('--camera-topic', required=True)
     parser.add_argument('--mavlink-port', type=int, default=14550,
@@ -37,6 +38,8 @@ def main(argv=None):
                       manifest=manifest, output_root=args.output_root,
                       camera_topic=args.camera_topic, mavlink_port=args.mavlink_port,
                       dialect=args.dialect, stale_after_s=args.stale_after)
+        if args.scenario_scene:
+            common['scenario_scene_path'] = args.scenario_scene
         if args.simulation_only:
             result = run_native_mission(**common, simulation_opt_in=True,
                 middle_phase=args.mission_phase, takeoff_height_m=args.takeoff_height_m,

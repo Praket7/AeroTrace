@@ -5,6 +5,10 @@ from pathlib import Path
 
 from aerotrace.run_manifest import ManifestError, validate_manifest, verify_run_manifest, write_manifest
 from scripts.build_native_manifest import build_manifest
+from scripts.scenario_preset import LAYOUT, build as build_preset
+from scripts.build_scene import MANIFEST
+import hashlib
+from aerotrace.native_mission import _scenario_launch_env
 
 
 class NativeManifestBuilderTests(unittest.TestCase):
@@ -89,6 +93,40 @@ class NativeManifestBuilderTests(unittest.TestCase):
             'raw_evidence': {'sha256': 'd' * 64}}))
         with self.assertRaises(ManifestError):
             self.build()
+
+    def test_binds_preset_identity_and_rejects_tampered_scene_or_seed(self):
+        files, report = build_preset(MANIFEST.read_bytes(), LAYOUT, 0)
+        self.scene.write_bytes(files['scene.sdf'])
+        preset_report = self.root / 'preset-report.json'
+        preset_report.write_text(json.dumps(report))
+        result = self.build(scenario_preset_report_path=preset_report)
+        self.assertEqual(result['scenario_preset']['scene_sha256'], hashlib.sha256(files['scene.sdf']).hexdigest())
+        self.assertEqual(result['scenario_preset']['seed'], result['seeds']['scenario'])
+        self.scene.write_text('<sdf tampered="yes"/>')
+        with self.assertRaisesRegex(ManifestError, 'scene hash'):
+            self.build(scenario_preset_report_path=preset_report)
+        self.scene.write_bytes(files['scene.sdf'])
+        with self.assertRaisesRegex(ManifestError, 'seed'):
+            self.build(seed=1, scenario_preset_report_path=preset_report)
+
+    def test_legacy_manifest_without_preset_identity_remains_valid(self):
+        legacy = self.build()
+        self.assertNotIn('scenario_preset', legacy)
+        self.assertIsNone(_scenario_launch_env(legacy, None))
+
+    def test_launch_preflight_requires_and_checks_exact_preset_scene(self):
+        files, report = build_preset(MANIFEST.read_bytes(), LAYOUT, 0)
+        self.scene.write_bytes(files['scene.sdf'])
+        report_path = self.root / 'preset-report.json'
+        report_path.write_text(json.dumps(report))
+        manifest = self.build(scenario_preset_report_path=report_path)
+        with self.assertRaisesRegex(ValueError, 'requires its generated scene'):
+            _scenario_launch_env(manifest, None)
+        self.assertEqual(_scenario_launch_env(manifest, self.scene),
+                         {'PX4_GZ_WORLD': 'world', 'GZ_SIM_RESOURCE_PATH': str(self.root.resolve())})
+        self.scene.write_text('<sdf tampered="yes"/>')
+        with self.assertRaisesRegex(ValueError, 'hash mismatch'):
+            _scenario_launch_env(manifest, self.scene)
 
 
 if __name__ == '__main__':

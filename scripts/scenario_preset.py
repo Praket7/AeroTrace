@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.build_scene import MANIFEST, generate, generate_browser
 
 LAYOUT = 'courtyard-props-v1'
+GENERATOR_VERSION = 'scenario-preset-v1'
 # Discrete, metre-valued offsets for one freestanding cabinet. Order is contractual.
 OFFSETS_M = [-0.3, -0.1, 0.1, 0.3]
 
@@ -36,7 +37,8 @@ def build(base_bytes, layout, seed):
         'browser-scene.json': generate_browser(data).encode('utf-8'),
     }
     sha = lambda b: hashlib.sha256(b).hexdigest()
-    report = {'schema_version': 1, 'layout': layout, 'seed': seed,
+    report = {'schema_version': 1, 'generator_version': GENERATOR_VERSION,
+              'layout': layout, 'seed': seed,
               'source_manifest_sha256': sha(base_bytes),
               'scene_sha256': {name: sha(content) for name, content in files.items()}}
     return files, report
