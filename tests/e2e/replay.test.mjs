@@ -75,6 +75,7 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       'visible Policies navigation opens the detailed investigation panel');
     assert.equal(await page.locator('.comparison').isVisible(), true,
       'comparison evidence must be visible before its contents are inspected');
+    await seek('0');
     await page.waitForFunction(() => document.querySelector('#investigation-time').textContent.includes('0.00'));
     assert.equal(await page.getByRole('slider', {name: 'Seek fixture simulation time'}).count(), 1);
     assert.equal(await page.locator('#investigation-alignment').getAttribute('role'), 'status');
@@ -134,25 +135,34 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       });
       await page.reload({waitUntil:'domcontentloaded', timeout:10000});
       await page.waitForFunction(() => document.querySelector('#studio-scene-status')?.textContent.includes('synthetic preview'), null, {timeout:10000});
+      await page.locator('#native-replay-entry').click();
+      assert.equal(await page.locator('#native-replay-import').isVisible(), true,
+        'visible Import native replay entry opens the folder import controls');
       await page.locator('#native-replay-import').setInputFiles(localBundle);
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.startsWith('Verifying '), null, {timeout:5000});
       await page.locator('#native-replay-cancel').click();
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Import cancelled'), null, {timeout:5000});
       await page.locator('#native-replay-import').setInputFiles(localBundle);
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
+      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-a' &&
+        document.querySelector('#native-camera-status').textContent === 'Displayed verified replay frame');
       assert.match(await page.locator('#native-camera-id').innerText(), /native-cam-a/);
       assert.match(await page.locator('#timeline-native-data').innerText(), /Policy decisions · takeoff \(1000000000 ns · gazebo_sim_time_ns\)/);
       await seek('1000');
-      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-b');
+      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-b' &&
+        document.querySelector('#native-camera-status').textContent === 'Displayed verified replay frame');
       assert.deepEqual(await page.locator('#native-camera-image').evaluate(canvas => [...canvas.getContext('2d').getImageData(0,0,1,1).data]), [0,0,255,255]);
       assert.match(await page.locator('#native-telemetry-clock').innerText(), /px4_boot_ms → gazebo_sim_time_ns has no verified mapping/);
       assert.equal(await page.locator('#replay-source-label').innerText(), 'NATIVE CAMERA · SOURCE DATA');
       assert.match(await page.locator('#timeline-native-data').innerText(), /no mission decision references this verified frame/);
       assert.equal(await page.locator('#timeline-plot .plot-sample').count(), 0);
       await seek('0');
+      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-a' &&
+        document.querySelector('#native-camera-status').textContent === 'Displayed verified replay frame');
       assert.match(await page.locator('#native-camera-id').innerText(), /native-cam-a/);
       await page.locator('#playback-play').click();
-      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-b', null, {timeout:3000});
+      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-b' &&
+        document.querySelector('#native-camera-status').textContent === 'Displayed verified replay frame', null, {timeout:3000});
       await page.locator('#native-replay-return').click();
       assert.equal(await page.locator('#replay-source-label').innerText(), 'SYNTHETIC FIXTURE');
       assert.equal(await page.getByRole('slider', {name:'Seek fixture simulation time'}).count(), 1);

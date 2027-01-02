@@ -152,3 +152,20 @@ Verification on 2027-01-01:
   unqualified by an executed browser run.
 - This native canvas replay test does not use WebGL. The separate strict WebGL2
   qualification remains separate and was not run or waived.
+
+## Strict workstation replay E2E navigation repair
+
+On 2027-01-01, the strict workstation E2E was repaired to seek to zero before
+asserting the initial investigation time, open the visible **Import native
+replay** entry before using the folder picker and cancel control, and wait for
+the selected native frame to reach the displayed state before checking pixels.
+The existing WebGL2, replay, and behavioral assertions remain in place.
+
+- `npm ci` completed with zero reported vulnerabilities.
+- `npm run build` passed; public asset provenance reported zero issues.
+- `node --check tests/e2e/replay.test.mjs` passed.
+- Browser execution of `tests/e2e/replay.test.mjs` was not run in this
+  restricted worker. Chrome is installed, but the LaunchAgent executor cannot
+  register GUI or headless Chrome processes here. The strict WebGL2 browser
+  check remains blocked pending a normal interactive browser session; it has
+  not been waived or represented as passed.
