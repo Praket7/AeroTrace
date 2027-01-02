@@ -75,3 +75,28 @@ does not establish interactive browser rendering or seeking. `npm run
 test:replay-browser` was attempted, but Playwright could not launch because its
 pinned Chromium executable is absent in this environment. Browser UI acceptance
 therefore remains unverified.
+
+## Native UI qualification rerun
+
+Environment: macOS 27.3.0 (Darwin ARM64), Node v24.19.0, npm 11.17.0,
+Playwright 1.58.2, installed Google Chrome 159.0.8154.113. `npm ci` completed
+with no reported vulnerabilities. `npm run build` passed with zero public asset
+provenance issues.
+
+`npm run test:replay-browser` did not start the UI: Playwright requested
+`chromium_headless_shell-1208`, which is absent. The cache has Chromium revision
+1248 (Google Chrome for Testing 156.0.8078.4), which does not match the pinned
+Playwright revision. `REPLAY_BROWSER_CHANNEL=chrome npm run
+test:replay-browser` launched installed Chrome, but it exited with SIGABRT
+before creating a page; Playwright cleanup also reported `kill EPERM`. A
+`npx playwright install chromium` attempt yielded no output for about 45 seconds
+and was interrupted. No browser interaction or screenshot was produced.
+
+The checked-in E2E case includes local folder import, native RGB8 canvas pixel
+checks with padded row stride, seeks, playback and telemetry with an unavailable
+clock mapping. Those assertions were not executed in this environment. Browser
+progress and cancellation are not currently asserted by that E2E case. The
+previous local direct importer verification recorded above is not browser UI
+evidence. Native replay UI acceptance remains open; rerun the documented
+Playwright install and `npm run test:replay-browser` on a host where the pinned
+headless browser can launch, then capture the generated screenshots.
