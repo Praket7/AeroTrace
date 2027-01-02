@@ -4,6 +4,7 @@ import tempfile
 import subprocess
 import sys
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import urlopen
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -119,12 +120,35 @@ class NativeCaptureTests(unittest.TestCase):
     def test_loopback_endpoint_serves_snapshot(self):
         server = NativeWorkstation(self.session, port=0).start()
         try:
+            with urlopen(f'http://127.0.0.1:{server.address[1]}/') as response:
+                page = response.read().decode()
+            self.assertIn('native-workstation.mjs?native=enabled', page)
+            self.assertIn('<base href="/web/">', page)
+            for path in ('/web/styles.css', '/web/studio.mjs',
+                         '/node_modules/three/build/three.module.js',
+                         '/fixtures/policy-camera-delivered.json',
+                         '/scene/manifests/courtyard.json'):
+                with urlopen(f'http://127.0.0.1:{server.address[1]}{path}') as response:
+                    self.assertEqual(response.status, 200, path)
+                    self.assertTrue(response.read(), path)
             with urlopen(f'http://127.0.0.1:{server.address[1]}/api/native') as response:
                 body = json.load(response)
             self.assertEqual(body['source'], 'native_transport')
             self.assertEqual(body['policy_input']['status'], 'unavailable')
+            for path in ('/AGENTS.md', '/aerotrace/native_workstation.py', '/package.json'):
+                with self.assertRaises(HTTPError):
+                    urlopen(f'http://127.0.0.1:{server.address[1]}{path}')
         finally:
             server.close()
+
+    def test_native_workstation_remains_loopback_only(self):
+        with self.assertRaisesRegex(ValueError, 'loopback'):
+            NativeWorkstation(self.session, host='0.0.0.0', port=0)
+
+    def test_native_workstation_requires_validated_public_build(self):
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(RuntimeError, 'run npm run build first'):
+                NativeWorkstation(self.session, port=0, public_root=root)
 
     @patch('aerotrace.gazebo_camera.subprocess.run')
     def test_unavailable_topic_is_reported_and_capture_cleanup_is_safe(self, run):

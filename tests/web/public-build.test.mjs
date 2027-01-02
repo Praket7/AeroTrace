@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile, stat} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -15,7 +16,8 @@ const assets = ['web/studio.mjs', 'web/studio.css', 'web/reference-courtyard.mjs
   'web/policy-camera.mjs', 'web/telemetry-inspector.mjs', 'web/playback.mjs',
   'web/timeline.mjs', 'web/investigation.mjs', 'web/comparison.mjs', 'web/ulog-inspector.mjs',
   'fixtures/ulog-summary-synthetic.json',
-  'web/public/scenes/courtyard.json', 'fixtures/policy-camera-delivered.json',
+  'web/public/scenes/courtyard.json', 'web/favicon.svg', 'fixtures/policy-camera-delivered.json',
+  'scene/manifests/courtyard.json',
   'web/public/scenarios/index.json', 'web/public/scenarios/courtyard-props-v1/42/browser-scene.json',
   'web/public/scenarios/courtyard-props-v1/43/preset-report.json',
   'fixtures/telemetry-inspector-synthetic.json', 'tests/fixtures/synthetic_run/telemetry.jsonl',
@@ -36,8 +38,19 @@ test('static build serves its local dependencies and reports missing scene data'
   const base = `http://127.0.0.1:${server.address().port}/prefix/`;
   try {
     for (const asset of assets) assert.equal((await fetch(base + asset)).status, 200, asset);
+    const sourceManifest = await readFile('scene/manifests/courtyard.json');
+    const builtManifest = await readFile(resolve(root, 'scene/manifests/courtyard.json'));
+    const publicAssets = JSON.parse(await readFile('scene/manifests/public-assets.json', 'utf8'));
+    const declaration = publicAssets.files.find(asset => asset.path === 'scene/manifests/courtyard.json');
+    assert.ok(declaration, 'courtyard source manifest has a public provenance record');
+    assert.equal(createHash('sha256').update(sourceManifest).digest('hex'), declaration.sha256);
+    assert.deepEqual(builtManifest, sourceManifest, 'build includes the exact source manifest bytes');
     assert.equal((await fetch(base + 'web/public/scenes/missing.json')).status, 404);
     const html = await (await fetch(base + 'web/')).text();
+    const demoHtml = await (await fetch(base + 'web/demo.html')).text();
+    assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="favicon\.svg">/);
+    assert.match(demoHtml, /<link rel="icon" type="image\/svg\+xml" href="favicon\.svg">/);
+    assert.match(await (await fetch(base + 'web/favicon.svg')).text(), /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
     assert.match(html, /SYNTHETIC/);
     assert.match(html, /Visual study|studio-scene-status/);
     assert.match(html, /studio-legacy/);

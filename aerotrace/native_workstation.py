@@ -7,18 +7,35 @@ import threading
 
 
 class NativeWorkstation:
-    def __init__(self, session, *, host='127.0.0.1', port=8765, web_root=None):
+    def __init__(self, session, *, host='127.0.0.1', port=8765, public_root=None):
         if host != '127.0.0.1':
             raise ValueError('native workstation may bind only to loopback')
         self.session = session
-        root = Path(web_root) if web_root else Path(__file__).resolve().parents[1] / 'web'
+        root = (Path(public_root) if public_root else
+                Path(__file__).resolve().parents[1] / 'dist' / 'public').resolve()
+        page = root / 'web' / 'index.html'
+        if not page.is_file() or not (root / 'build-manifest.json').is_file():
+            raise RuntimeError(f'public build is missing or incomplete at {root}; run npm run build first')
 
         class Handler(SimpleHTTPRequestHandler):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, directory=str(root), **kwargs)
 
             def do_GET(self):
-                if self.path.split('?', 1)[0] == '/api/native':
+                if urlsplit(self.path).path in ('/', '/index.html'):
+                    body = page.read_bytes().replace(
+                        b'<head>', b'<head>\n  <base href="/web/">', 1
+                    ).replace(
+                        b'./native-workstation.mjs',
+                        b'./native-workstation.mjs?native=enabled',
+                    )
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'text/html; charset=utf-8')
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                if urlsplit(self.path).path == '/api/native':
                     query = parse_qs(urlsplit(self.path).query)
                     raw_generation = query.get('after_camera_generation', [None])[0]
                     generation = int(raw_generation) if raw_generation is not None and raw_generation.isdecimal() else None

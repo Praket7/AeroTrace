@@ -121,6 +121,14 @@
       "sha256": "a4f008b8713593b0830c22fe57f390a1ae065a94550fc583c0c1c6359dea9e91"
     },
     {
+      "path": "scene/manifests/courtyard.json",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "97cfd65dfab0d171831c0051162bd37ee680f4a9ed5ed6c48d98d21eaf2b0f62"
+    },
+    {
       "path": "scene/material-swatches/concrete-base-color.png",
       "origin": "repository-authored",
       "source": "AeroTrace repository; project license in LICENSE",
@@ -270,7 +278,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "7c3be20a5ce8464867de10653ac0af7a98e980cc502176d0215538e186c23056"
+      "sha256": "ba6ffeb93bf5d552cd6d2e11837e83c454f03e5a264c1530e02f61644d193eaf"
     },
     {
       "path": "web/demo.mjs",
@@ -279,6 +287,14 @@
       "license": "MIT",
       "redistribution": "permitted",
       "sha256": "f180e465e2c4e5b937ea18c8c5ec92dd0eb66b777420649c94a7594e5b26a703"
+    },
+    {
+      "path": "web/favicon.svg",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "d171a10526f48b15d771d203d78a22f5b2c1428e26d7de03144b41cb44250106"
     },
     {
       "path": "web/flow-view.mjs",
@@ -302,7 +318,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "2e1a6ac6d11a8ece494210414f39855f9bcf43283aab559fd0746c837aa3bec7"
+      "sha256": "3f8899cf2b57937654ea62259c9ac14f711f0c9f91c04fdff5c49c0b03ce4e3b"
     },
     {
       "path": "web/investigation.mjs",
@@ -342,7 +358,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "0ce6ead56a63faff6a3711eed458d5f942a9e558f16e96568882743f7bf2883a"
+      "sha256": "ac0c55c24d44182bfc7ac2153cacde775464858290822b3017ac8f97d265a337"
     },
     {
       "path": "web/observer-quality.mjs",

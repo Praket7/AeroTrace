@@ -93,7 +93,9 @@ async function refresh() {
   }
 }
 
-if (typeof document !== 'undefined') {
+// Public static deployments have no native endpoint. Only the loopback
+// NativeWorkstation server opts into polling through its served module URL.
+if (typeof document !== 'undefined' && new URL(import.meta.url).searchParams.get('native') === 'enabled') {
   refresh();
   setInterval(refresh, 500);
 }
