@@ -25,6 +25,7 @@ test('calibration remains explicitly uncalibrated in a centered readable layout'
 async function loadHosted(url, fetchImpl) {
   const nodes = new Map();
   const intervals = [];
+  globalThis.window = {addEventListener(){}};
   globalThis.location = new URL(url);
   globalThis.document = {body:{dataset:{},classList:{add(){}}},querySelectorAll:()=>[],getElementById:id=>{
     if (!nodes.has(id)) nodes.set(id,{hidden:false,textContent:'',dataset:{},setAttribute(){},addEventListener(){}});
@@ -36,6 +37,24 @@ async function loadHosted(url, fetchImpl) {
   await import(`${moduleUrl.href}?${Math.random()}`);
   return {nodes,intervals};
 }
+
+test('hash aliases navigate to their view URL while preserving query and avoiding loops', async () => {
+  const listeners = {};
+  const replacements = [];
+  globalThis.window = {addEventListener:(name, fn) => { listeners[name] = fn; }};
+  globalThis.location = new URL('http://localhost/tools.html?live=preview#calibration-title');
+  globalThis.location.replace = value => replacements.push(value);
+  globalThis.document = {body:{dataset:{},classList:{add(){}}},querySelectorAll:()=>[],querySelector:()=>({textContent:''}),getElementById:()=>null};
+  globalThis.setInterval = () => {};
+  const moduleUrl = new URL('../../web/tools-views.mjs', import.meta.url);
+  await import(`${moduleUrl.href}?hashchange=${Math.random()}`);
+  listeners.hashchange();
+  assert.deepEqual(replacements, ['/tools.html?live=preview&view=calibration#calibration-title']);
+  globalThis.location = new URL('http://localhost/tools.html?view=calibration#calibration-title');
+  listeners.hashchange();
+  assert.equal(replacements.length, 1);
+  delete globalThis.document; delete globalThis.location; delete globalThis.setInterval;
+});
 
 test('hosted HTTPS status polls every two seconds and clears data honestly offline', async () => {
   let live = true;

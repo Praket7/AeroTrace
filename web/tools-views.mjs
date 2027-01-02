@@ -11,6 +11,14 @@ const aliases = new Map([
   ['timeline-title', 'replay'], ['native-replay-import', 'replay'], ['fidelity-title', 'evidence'],
   ['comparison-title', 'analysis'], ['investigation-title', 'analysis'], ['ulog-title', 'logs'],
 ]);
+window.addEventListener('hashchange', () => {
+  const target = aliases.get(location.hash.slice(1));
+  if (!target) return;
+  const next = new URL(location.href);
+  if (next.searchParams.get('view') === target) return;
+  next.searchParams.set('view', target);
+  location.replace(`${next.pathname}${next.search}${next.hash}`);
+});
 const params = new URL(location.href);
 let view = params.searchParams.get('view');
 if (!groups[view]) view = aliases.get(location.hash.slice(1)) || 'home';
