@@ -40,6 +40,8 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     await page.waitForFunction(() => !document.querySelector('#studio-scene-status')?.textContent.includes('Loading courtyard'), null, {timeout: 10000});
     assert.match(await page.locator('#studio-scene-status').innerText(), /synthetic preview/i,
       '3D qualification requires a working WebGL2 renderer; a reported unsupported renderer is a failed 3D gate');
+    assert.equal(await page.locator('#studio-scene').evaluate(canvas => Boolean(canvas.getContext('webgl2'))), true,
+      'the visible workstation scene must have a live WebGL2 context');
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
     // Usability task: inspect a failed mission bookmark and determine what
     // evidence is available at that time without mistaking it for a detection.
@@ -48,6 +50,12 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     assert.match(await page.locator('#playback-time').innerText(), /4\.00 \/ 10\.00 s/);
     assert.match(await page.locator('#timeline-selected').innerText(), /No telemetry sample at cursor.*Synthetic tracking loss/);
     await page.locator('[data-studio-nav="logs"]').first().click();
+    assert.equal(await page.locator('#studio-legacy').evaluate(el => el.open), true,
+      'visible Logs navigation opens the detailed workspace');
+    assert.equal(await page.locator('.timeline').isVisible(), true,
+      'the detailed timeline must be visible before its contents are inspected');
+    assert.equal(await page.locator('.ulog-inspector').isVisible(), true,
+      'the Logs destination must be visible');
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
     assert.equal(await page.locator('#playback-status').innerText(), 'Paused synthetic fixture');
     await page.locator('#studio-scrub').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', {bubbles:true})); });
@@ -61,7 +69,11 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     assert.equal(await page.locator('#studio-lighting').inputValue(), 'daylight');
     await page.locator('[aria-label="Close environment settings"]').click();
     await page.locator('[data-camera="reset"]').click();
-    await page.locator('#studio-legacy > summary').click();
+    await page.locator('[data-studio-nav="policies"]').first().click();
+    assert.equal(await page.locator('.investigation').isVisible(), true,
+      'visible Policies navigation opens the detailed investigation panel');
+    assert.equal(await page.locator('.comparison').isVisible(), true,
+      'comparison evidence must be visible before its contents are inspected');
     await page.waitForFunction(() => document.querySelector('#investigation-time').textContent.includes('0.00'));
     assert.equal(await page.getByRole('slider', {name: 'Seek fixture simulation time'}).count(), 1);
     assert.equal(await page.locator('#investigation-alignment').getAttribute('role'), 'status');
