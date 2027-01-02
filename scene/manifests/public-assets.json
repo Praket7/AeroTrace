@@ -42,7 +42,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "5d57886a5be04c530396ad36d068b5ca5a83a71cca11003cc148fb4f538443ff"
+      "sha256": "e5d073cad9b52f22d5f35068b394f5bd7dc28bb94004cea9dca3b7c889bab61d"
     },
     {
       "path": "docs/reference-workstation.md",
@@ -262,7 +262,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "9605453bcbd6000da1f6eb4076f869476c2f0a78a3c63e1d2b9d406e2248612c"
+      "sha256": "a0c0c9ac7479d5225c65a84e7e6b0e0b5a0f11aa15a15c635be72a3131f34362"
     },
     {
       "path": "web/demo.html",
@@ -278,7 +278,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "33dfdbe8479655ab7a86a56108bbea51ab156d159264aa95af41b676f9981f64"
+      "sha256": "f180e465e2c4e5b937ea18c8c5ec92dd0eb66b777420649c94a7594e5b26a703"
     },
     {
       "path": "web/flow-view.mjs",
