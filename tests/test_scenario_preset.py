@@ -18,10 +18,17 @@ class ScenarioPresetTests(unittest.TestCase):
         self.assertEqual(report['source_manifest_sha256'], hashlib.sha256(source).hexdigest())
         for name, content in files.items():
             self.assertEqual(report['scene_sha256'][name], hashlib.sha256(content).hexdigest())
+        identity = {key: report[key] for key in ('schema_version', 'generator_version', 'layout',
+                                                  'seed', 'source_manifest_sha256', 'variation', 'scene_sha256')}
+        canonical = json.dumps(identity, sort_keys=True, separators=(',', ':')).encode()
+        self.assertEqual(report['identity_sha256'], hashlib.sha256(canonical).hexdigest())
         self.assertEqual(report['scene_sha256']['scene.sdf'],
                          '339ebd3002dfc8ba05e66d154edaa2d9d8be3921c64959888d3f34061a2e19c9')
         self.assertGreater(len({build(source, LAYOUT, seed)[1]['scene_sha256']['scene.sdf']
                                 for seed in range(20)}), 1)
+        same_geometry = next(seed for seed in range(43, 100)
+                             if build(source, LAYOUT, seed)[1]['scene_sha256']['scene.sdf'] == report['scene_sha256']['scene.sdf'])
+        self.assertNotEqual(build(source, LAYOUT, same_geometry)[1]['identity_sha256'], report['identity_sha256'])
 
     def test_rejects_unsupported_layout_and_seed(self):
         base = json.loads(MANIFEST.read_bytes())

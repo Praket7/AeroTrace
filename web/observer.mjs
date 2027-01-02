@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildObserverScene } from './observer-scene.mjs';
 import { MATERIAL_PRESETS, observerPixelRatio, applyReferenceView } from './observer-quality.mjs';
+import { loadPreset } from './scenario-preset.mjs';
 
 const host = document.getElementById('observer-host');
 const message = document.getElementById('observer-message');
@@ -12,10 +13,10 @@ try {
   if (!sceneResponse.ok) throw new Error('Observer scene could not be loaded');
   if (!poseResponse.ok) throw new Error('Synthetic observer fixture could not be loaded');
   if (!viewsResponse.ok) throw new Error('Authored observer views could not be loaded');
-  const description = await sceneResponse.json();
+  let description = await sceneResponse.json();
   const authoring = await viewsResponse.json();
   const pose = JSON.parse((await poseResponse.text()).split('\n')[0]);
-  const {scene, vehicle, sun} = buildObserverScene(description, pose);
+  let {scene, vehicle, sun} = buildObserverScene(description, pose);
   const renderer = new THREE.WebGLRenderer({antialias: true});
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.toneMappingExposure = description.lighting.observer.exposure;
@@ -24,7 +25,7 @@ try {
   const image = new Image();
   image.src = '../scene/material-swatches/concrete-base-color.png';
   await image.decode();
-  const courtyard = scene.getObjectByName('courtyard');
+  let courtyard = scene.getObjectByName('courtyard');
   let texture;
   try {
     const saved = localStorage.getItem('aerotrace-observer-material-preset');
@@ -51,6 +52,38 @@ try {
     renderer.setPixelRatio(observerPixelRatio(quality.value, window.devicePixelRatio));
     render();
   }
+  const sceneChoice = document.getElementById('observer-scene-choice');
+  const seedInput = document.getElementById('observer-scene-seed');
+  const loadButton = document.getElementById('observer-scene-load');
+  loadButton.addEventListener('click', async () => {
+    loadButton.disabled = true;
+    try {
+      let nextDescription, provenance;
+      if (sceneChoice.value === 'default') {
+        nextDescription = await (await fetch('./public/scenes/courtyard.json')).json();
+        provenance = 'Default repository-generated courtyard';
+      } else {
+        const preset = await loadPreset(seedInput.valueAsNumber);
+        nextDescription = preset.description;
+        provenance = `Preset ${preset.report.layout} · seed ${preset.report.seed} · source manifest SHA-256 ${preset.report.source_manifest_sha256} · identity SHA-256 ${preset.report.identity_sha256}`;
+      }
+      const next = buildObserverScene(nextDescription, pose);
+      scene.clear();
+      for (const child of next.scene.children.slice()) scene.add(child);
+      description = nextDescription;
+      vehicle = next.vehicle;
+      sun = next.sun;
+      courtyard = scene.getObjectByName('courtyard');
+      renderer.toneMappingExposure = description.lighting.observer.exposure;
+      scene.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; } });
+      applyQuality();
+      message.textContent = `${description.scene_id} · ${provenance} · simplified observer geometry`;
+    } catch (error) {
+      message.textContent = `Scene not loaded: ${error.message}`;
+    } finally {
+      loadButton.disabled = false;
+    }
+  });
   host.prepend(renderer.domElement);
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 200);
   camera.up.set(0,0,1);
@@ -162,7 +195,7 @@ try {
   controls.addEventListener('change', render);
   new ResizeObserver(render).observe(host);
   applyQuality();
-  message.textContent = `${description.scene_id} · simplified observer geometry · synthetic fixture pose [${pose.measurements.position.value.join(', ')}] m ENU`;
+  message.textContent = `${description.scene_id} · default courtyard · simplified observer geometry · synthetic fixture pose [${pose.measurements.position.value.join(', ')}] m ENU`;
 } catch (error) {
   message.textContent = `Observer unavailable: ${error.message}. Check the static deployment assets and reload.`;
 }

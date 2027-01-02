@@ -26,6 +26,8 @@ def create(base, layout, seed):
     # Hash the explicitly encoded seed rather than relying on a runtime PRNG version.
     choice = hashlib.sha256(f'{LAYOUT}:{seed}'.encode('ascii')).digest()[0] % len(OFFSETS_M)
     cabinet['center_m'][0] = round(13 + OFFSETS_M[choice], 1)
+    data['_preset_variation'] = {'object_id': 'cabinet_3', 'axis': 'east',
+                                 'offset_m': OFFSETS_M[choice]}
     return data
 
 
@@ -38,9 +40,12 @@ def build(base_bytes, layout, seed):
     }
     sha = lambda b: hashlib.sha256(b).hexdigest()
     report = {'schema_version': 1, 'generator_version': GENERATOR_VERSION,
-              'layout': layout, 'seed': seed,
-              'source_manifest_sha256': sha(base_bytes),
+              'layout': layout, 'seed': seed, 'source_manifest_sha256': sha(base_bytes),
+              'variation': data['_preset_variation'],
               'scene_sha256': {name: sha(content) for name, content in files.items()}}
+    identity = {key: report[key] for key in ('schema_version', 'generator_version', 'layout',
+                                              'seed', 'source_manifest_sha256', 'variation', 'scene_sha256')}
+    report['identity_sha256'] = sha(json.dumps(identity, sort_keys=True, separators=(',', ':')).encode())
     return files, report
 
 
