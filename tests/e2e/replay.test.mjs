@@ -26,16 +26,18 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     } catch { res.writeHead(404); res.end('Not found'); }
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-  browser = await chromium.launch({headless: true, ...(process.env.REPLAY_BROWSER_CHANNEL ? {channel: process.env.REPLAY_BROWSER_CHANNEL} : {}), args: ['--use-gl=angle', '--use-angle=swiftshader']});
+  browser = await chromium.launch({headless: true, ...(process.env.REPLAY_BROWSER_EXECUTABLE ? {executablePath: process.env.REPLAY_BROWSER_EXECUTABLE} : {}), ...(process.env.REPLAY_BROWSER_CHANNEL ? {channel: process.env.REPLAY_BROWSER_CHANNEL} : {}), args: ['--use-gl=angle', '--use-angle=swiftshader']});
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(`console: ${message.text()}`); });
   page.on('requestfailed', request => errors.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText}`));
+  page.on('response', response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()} ${response.url()}`); });
   const screenshot = name => page.screenshot({path: `${artifacts}/${name}.png`, fullPage: true});
   const seek = async value => page.locator('#playback-seek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, value);
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'networkidle'});
-    await page.waitForFunction(() => document.querySelector('#studio-scene-status').textContent.includes('synthetic preview'));
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'domcontentloaded', timeout: 10000});
+    await page.waitForFunction(() => document.querySelector('#studio-scene-status')?.textContent.includes('synthetic preview'), null, {timeout: 10000});
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
     // Usability task: inspect a failed mission bookmark and determine what
     // evidence is available at that time without mistaking it for a detection.
@@ -109,6 +111,18 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       inventory.push(await put('policy-events.jsonl', Buffer.from(`${JSON.stringify({kind:'policy',timestamp_utc:'2027-01-01T00:00:00Z',response:{decision:'hold'}})}\n`)));
       inventory.push(await put('native-mission-evidence.json', Buffer.from(JSON.stringify({decisions:[{input_frame_id:'native-cam-a',frame_source_time_ns:1000000000,phase:'takeoff'}],observed_transitions:[{transition:'takeoff_altitude_reached',telemetry_source_time_ms:1000}]}))));
       await writeFile(`${localBundle}/bundle.json`, JSON.stringify({schema_version:1,artifacts:inventory}));
+      // Hold the digest briefly so the browser UI's progress and cancel controls
+      // are observable in a deterministic page-level run.
+      await page.addInitScript(() => {
+        const digest = crypto.subtle.digest.bind(crypto.subtle);
+        crypto.subtle.digest = (...args) => new Promise((resolve, reject) => setTimeout(() => digest(...args).then(resolve, reject), 180));
+      });
+      await page.reload({waitUntil:'domcontentloaded', timeout:10000});
+      await page.waitForFunction(() => document.querySelector('#studio-scene-status')?.textContent.includes('synthetic preview'), null, {timeout:10000});
+      await page.locator('#native-replay-import').setInputFiles(localBundle);
+      await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.startsWith('Verifying '), null, {timeout:5000});
+      await page.locator('#native-replay-cancel').click();
+      await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Import cancelled'), null, {timeout:5000});
       await page.locator('#native-replay-import').setInputFiles(localBundle);
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
       assert.match(await page.locator('#native-camera-id').innerText(), /native-cam-a/);
