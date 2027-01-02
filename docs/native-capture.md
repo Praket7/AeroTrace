@@ -9,8 +9,9 @@ telemetry events into the same run directory. It prints independent
 drops. The threshold is host-monotonic receive age in seconds; it is not a
 camera-to-telemetry synchronization measurement.
 
-The recorder also serves the browser workstation from `web/` and a read-only
-`GET /api/native` snapshot on IPv4 loopback. The default port is 8765;
+The recorder also serves the browser workstation from the validated
+`dist/public` build and a read-only `GET /api/native` snapshot on IPv4
+loopback. The default port is 8765;
 `--http-port 0` selects an available port. The command prints the URL. The
 snapshot carries the latest captured image, latest MAVLink local-position
 sample, independent receive-age states, source clocks and UTC arrival times.
@@ -38,6 +39,40 @@ that records the exact delivered frame ID. The browser shows the native camera
 separately from the external observer and keeps the policy camera unavailable.
 Native NED values are shown with their declared frame and units; no simulation
 clock is inferred from either source clock.
+
+## Live workstation startup
+
+From the repository root, after installing the project's Python dependencies
+and preparing an observed run manifest, build the public assets and start the
+native read-only capture server:
+
+```sh
+npm ci
+npm run build
+python scripts/record_native_streams.py \
+  --manifest /absolute/path/to/observed-manifest.json \
+  --output-root /absolute/path/to/runs \
+  --camera-topic /world/service-yard/model/x500_mono_cam_0/link/camera_link/sensor/imager/image \
+  --dialect common --mavlink-port 14550 --http-port 8765
+```
+
+Open the exact loopback URL printed by the command, normally
+`http://127.0.0.1:8765/`. That server explicitly rewrites the workstation
+module URL to enable native polling; the static public build at
+`/web/index.html` does not poll `/api/native`. The main stage then displays
+the Gazebo image directly and the live inspector reports PX4 `LOCAL_POSITION_NED`
+position and velocity in metres and metres per second. The rolling list uses
+browser receive UTC time, not a synchronized simulation timeline. A
+`Show synthetic preview` switch exposes the separate authored preview and is
+labelled as synthetic. No attitude, AGL, policy input, confidence, camera to
+telemetry clock mapping, or world to local NED calibration is inferred.
+
+Camera snapshots may omit the `camera` key when
+`after_camera_generation` matches the current generation. Clients keep the
+last image in that case. Camera and telemetry freshness are independent and
+use host monotonic receive ages. The browser accepts only bounded `mono8`,
+`rgb8`, and `bgr8` payloads with a sufficient row stride; malformed frames
+are discarded. The endpoint is read-only and loopback-only.
 
 ## Native evidence and limitation
 

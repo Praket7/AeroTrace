@@ -23,5 +23,6 @@ assert.equal(nodes.get('native-camera-clock').textContent, '21 ns · gazebo_head
 showTelemetry({source: 'MAVLink 1/1', source_time_ms: 8, source_clock: 'px4_boot_ms',
   arrival_utc: '2027-01-01T00:00:01Z', position_m: [1, 2, 3], velocity_m_s: [4, 5, 6], frame: 'local_ned_m'}, {status: 'stale'});
 assert.equal(nodes.get('telemetry-clock').textContent, 'Unmapped; simulation clock unavailable');
-assert.equal(nodes.get('native-telemetry-velocity').textContent, '4.000, 5.000, 6.000 m/s · local_ned_m');
+assert.equal(nodes.get('native-telemetry-velocity').textContent, '—');
+assert.equal(nodes.get('telemetry-status').textContent, 'stale');
 console.log('Native workstation frame conversion, source clocks and unmapped telemetry passed.');

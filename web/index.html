@@ -64,6 +64,12 @@
         <span class="studio-bar-spacer"></span><span class="studio-preview-label">Synthetic preview · paused</span>
       </div>
       <div class="studio-stage" id="studio-stage">
+        <section id="native-live-stage" class="native-live-stage" hidden aria-label="Live Gazebo camera">
+          <div class="native-live-top"><strong>Gazebo camera · native transport</strong><span id="native-live-badge" role="status">Waiting</span><button id="native-position-toggle" type="button" aria-pressed="false">Show 3D local position</button><button id="native-preview-toggle" type="button" aria-pressed="false">Show synthetic preview</button></div>
+          <div class="native-live-image-wrap"><canvas id="native-live-image" hidden aria-label="Live Gazebo camera image"></canvas><p id="native-live-message" role="status">Waiting for native Gazebo camera frame</p></div>
+          <div id="native-position-wrap" class="native-position-wrap" hidden aria-label="PX4 local frame · unregistered"><canvas id="native-position-canvas" aria-label="3D PX4 local NED position view"></canvas><p id="native-position-message" role="status">Waiting for live PX4 local position</p><span class="native-position-frame">PX4 local frame · unregistered</span><span class="native-position-axes">N ↑ · E → · Up ↑ · local origin</span></div>
+          <div class="native-live-meta"><span>Topic <b id="native-live-topic">—</b></span><span>Frame <b id="native-live-frame">—</b></span><span>Source time <b id="native-live-clock">—</b></span><span>Browser receive time · UTC <b id="native-live-arrival">—</b></span></div>
+        </section>
         <canvas id="studio-scene" aria-label="Interactive industrial courtyard preview"></canvas>
         <div class="studio-tools" aria-label="Camera controls">
           <button data-camera="orbit" class="is-active" title="Orbit camera" aria-label="Orbit camera"><i data-icon="cursor"></i></button>
@@ -90,6 +96,10 @@
           <div><small>Attitude (roll, pitch, yaw) [°]</small><b id="st-att">—</b></div><div><small>Link</small><b>Local</b></div>
         </div>
       </section>
+      <section id="native-live-inspector" class="studio-card native-live-inspector" hidden aria-label="Live PX4 telemetry">
+        <div class="studio-bar"><strong>PX4 local position · MAVLink</strong><span id="native-telemetry-status">Waiting</span></div>
+        <dl><dt>Position · local NED (north, east, down) [m]</dt><dd id="native-position-main">—</dd><dt>Velocity · local NED (north, east, down) [m/s]</dt><dd id="native-velocity-main">—</dd><dt>Speed · 3D magnitude [m/s]</dt><dd id="native-speed-main">—</dd><dt>Source clock</dt><dd id="native-clock-main">—</dd><dt>Browser receive time · UTC</dt><dd id="native-arrival-main">—</dd></dl>
+      </section>
       <details class="studio-card studio-policy">
         <summary class="studio-bar"><strong><i data-icon="policy"></i> Policy details</strong><span>inspect_v3</span></summary>
         <div class="studio-policy-body"><p class="policy-state"><span></span> Preview · no model connected</p>
@@ -98,7 +108,7 @@
       </details>
     </aside>
     <section class="studio-timeline studio-card" aria-label="Synthetic preview timeline">
-      <div class="studio-bar"><strong><i data-icon="activity"></i> Timeline</strong><span>Run: inspect_pad_preview · 00:12:00</span><span class="studio-bar-spacer"></span><span>Synthetic preview</span></div>
+      <div class="studio-bar"><strong><i data-icon="activity"></i> Timeline</strong><span>Run: inspect_pad_preview · 00:12:00</span><span class="studio-bar-spacer"></span><span id="studio-timeline-source">Synthetic preview</span></div>
       <div class="studio-chart-row">
         <div class="studio-tracks">
           <label><input type="checkbox" data-track="alt" checked> pos_z [m]</label>
@@ -118,6 +128,7 @@
         <span id="studio-cursor-time">00:07:28.350</span>
         <input id="studio-scrub" type="range" min="0" max="720000" step="50" value="448350" aria-label="Preview simulation time">
       </div>
+      <div id="native-live-timeline" class="native-live-timeline" hidden aria-live="off"><strong>Rolling native telemetry · browser receive time (UTC)</strong><div id="native-live-rows"></div></div>
     </section>
   </main>
   <dialog id="studio-environment" class="studio-dialog">
