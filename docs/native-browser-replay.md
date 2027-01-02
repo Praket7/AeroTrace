@@ -111,3 +111,21 @@ previous local direct importer verification recorded above is not browser UI
 evidence. Native replay UI acceptance remains open; rerun the documented
 Playwright install and `npm run test:replay-browser` on a host where the pinned
 headless browser can launch, then capture the generated screenshots.
+
+## Native E2E synchronization repair
+
+On 2027-01-01, moved the E2E's deterministic 120 ms Web Crypto digest delay to
+`page.addInitScript` before navigation. This ensures the hook exists before the
+native replay module is evaluated, so the existing progress and cancellation
+assertions observe the intended in-flight verification state. The assertions
+remain strict and use status-based waits without fixed sleeps.
+
+`npm ci` and `npm run build` passed. The focused
+`node --test tests/web/native-replay.test.mjs` passed (5 tests). The requested
+Chromium command,
+`REPLAY_BROWSER_EXECUTABLE=/Users/pcg/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell REPLAY_ARTIFACTS=/Users/pcg/Projects/AeroTrace-ops/native/browser-qualification node --test tests/e2e/native-replay.test.mjs`,
+could not create a page: the supplied headless shell exited with `SIGTRAP` at
+macOS `bootstrap_check_in` (`Permission denied (1100)`). No UI assertions ran and
+no screenshots were produced, so import, pixel, seek, playback, telemetry and
+return behavior remain unqualified by Chromium in this run. The separate strict
+WebGL2 replay gate was not run or waived.

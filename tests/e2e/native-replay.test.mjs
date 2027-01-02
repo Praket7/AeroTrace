@@ -23,6 +23,7 @@ test('native folder replay UI works without WebGL',async()=>{
   const bundle=await mkdtemp(`${tmpdir()}/aerotrace-native-browser-`);
   const snap=async name=>page.screenshot({path:`${artifacts}/${name}.png`,fullPage:true});
   try{
+    await page.addInitScript(()=>{const d=crypto.subtle.digest.bind(crypto.subtle);crypto.subtle.digest=(...x)=>new Promise((ok,no)=>setTimeout(()=>d(...x).then(ok,no),120));});
     await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`,{waitUntil:'domcontentloaded'});
     await page.locator('#native-replay-entry').click();
     assert.equal(await page.locator('.native-replay-picker').isVisible(),true,'primary workstation entry reveals native import at narrow width');
@@ -34,7 +35,6 @@ test('native folder replay UI works without WebGL',async()=>{
     const frames=[{path:'camera/a.bin',clock:'gazebo_sim_time_ns',source_time_ns:1_000_000_000,encoding:'rgb8',width_px:1,height_px:2,step_bytes:4,frame_id:'native-a',sha256:createHash('sha256').update(a).digest('hex')},{path:'camera/b.bin',clock:'gazebo_sim_time_ns',source_time_ns:2_000_000_000,encoding:'rgb8',width_px:1,height_px:2,step_bytes:4,frame_id:'native-b',sha256:createHash('sha256').update(b).digest('hex')}];
     const inventory=[await put('camera/a.bin',a),await put('camera/b.bin',b),await put('camera-index.json',Buffer.from(JSON.stringify(frames))),await put('native-telemetry.jsonl',Buffer.from(JSON.stringify({source_clock:'px4_boot_ms',source_time_ms:1000,position_m:[1,2,3],velocity_m_s:[0,0,0],frame:'NED',simulation_time_mapping:{status:'unavailable',reason:'unmapped'}})+'\n'))];
     await writeFile(`${bundle}/bundle.json`,JSON.stringify({schema_version:1,artifacts:inventory}));
-    await page.addInitScript(()=>{const d=crypto.subtle.digest.bind(crypto.subtle);crypto.subtle.digest=(...x)=>new Promise((ok,no)=>setTimeout(()=>d(...x).then(ok,no),120));});
     await page.locator('#native-replay-import').setInputFiles(bundle);
     await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.startsWith('Verifying '));
     assert.equal(await page.locator('#native-replay-cancel').isVisible(),true,'cancel remains visible while verification is in progress');
