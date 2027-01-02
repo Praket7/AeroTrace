@@ -150,6 +150,8 @@ A bounded [synthetic perturbation sweep](docs/perturbation-sweep.md) exercises s
 
 A standalone [experiment evidence report](docs/experiment-report.md) exports one verified bundle's declared configuration, events, and sampled position metric. A [versioned JSON interchange](docs/experiment-report.md#portable-report-and-annotations-at-099) preserves that report and timestamped review notes for re-import; a CLI can [add notes](docs/experiment-report.md#adding-a-review-note-at-088) to an existing export. The example is synthetic; replay annotation integration, paired comparisons and recorded-run integration remain open.
 
+The [native recording export](docs/native-replay-export.md) CLI packages a finalized native recorder directory as a deterministic, verified replay bundle. Its fixture import and seek checks pass; no host recording was available, and telemetry export requires the recorded clock to match the declared simulation clock.
+
 Procedural concrete, painted-steel, bare-metal and asphalt study maps and their limitations are documented in [material swatches](docs/material-swatches.md). They have not yet been compared in Gazebo and the browser.
 
 The [texture scale and UV audit](docs/texture-uv-audit.md) contains labeled CPU projection fixtures for proposed courtyard mappings; the scene's actual renderer integration and grazing-motion review remain open.

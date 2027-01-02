@@ -1,4 +1,7 @@
 """Build deterministic simulation-time seeks from a verified bundle snapshot."""
+import hashlib
+import json
+
 from aerotrace.bundle import BundleError, replay_bundle
 from aerotrace.replay_index import IndexedSample, ReplayIndex
 
@@ -12,8 +15,27 @@ def open_bundle_replay(directory):
         raise BundleError("replay has unavailable referenced artifacts: " + "; ".join(
             f"{name}: {error}" for name, error in sorted(bundle["errors"].items())))
     samples = []
+    camera_index = bundle["artifacts"].get("camera-index.json")
+    if camera_index is not None:
+        try:
+            camera_rows = json.loads(camera_index)
+        except (ValueError, UnicodeError) as exc:
+            raise BundleError("camera-index.json is invalid") from exc
+        if not isinstance(camera_rows, list):
+            raise BundleError("camera-index.json must contain an array")
+        for camera in camera_rows:
+            if not isinstance(camera, dict) or camera.get("path") not in bundle["artifacts"]:
+                raise BundleError("camera index references unavailable artifact")
+            if (not isinstance(camera.get("sha256"), str) or
+                    hashlib.sha256(bundle["artifacts"][camera["path"]]).hexdigest() != camera["sha256"]):
+                raise BundleError("camera index digest does not match frame artifact")
+            if camera.get("clock") != simulation_clock:
+                raise BundleError("camera clock is incompatible with manifest simulation clock")
+            if type(camera.get("source_time_ns")) is not int or camera["source_time_ns"] < 0:
+                raise BundleError("camera source_time_ns must be a nonnegative integer")
+            samples.append(IndexedSample(camera["source_time_ns"], "camera", camera))
     camera = manifest.get("camera")
-    if camera is not None:
+    if camera is not None and camera_index is None:
         if not isinstance(camera, dict):
             raise BundleError("manifest camera reference must be an object")
         path = camera.get("path")

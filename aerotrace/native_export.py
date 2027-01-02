@@ -1,0 +1,185 @@
+"""Export a finalized native recording as a deterministic replay bundle."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import tempfile
+import ctypes
+import errno
+import sys
+
+from aerotrace.bundle import BundleError, _path
+from aerotrace.recording_lifecycle import inspect
+from aerotrace.run_manifest import ManifestError, validate_manifest, verify_run_manifest
+from aerotrace.telemetry_stream import validate_record
+
+
+def _canonical(value):
+    return (json.dumps(value, sort_keys=True, separators=(",", ":"),
+                       ensure_ascii=True, allow_nan=False) + "\n").encode()
+
+
+def _publish_no_replace(source, target):
+    """Atomically publish a directory without replacing any existing entry."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        result = libc.renamex_np(os.fsencode(source), os.fsencode(target), 0x00000004)
+    elif sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        result = libc.renameat2(-100, os.fsencode(source), -100, os.fsencode(target), 1)
+    else:
+        raise BundleError("atomic no-replace directory publication is unsupported on this platform")
+    if result != 0:
+        error = ctypes.get_errno()
+        if error == errno.EEXIST:
+            raise FileExistsError(target)
+        raise OSError(error, os.strerror(error), target)
+
+
+def _read_events(root, limit):
+    path = root / "events.jsonl"
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise BundleError("events.jsonl is not a regular file")
+    if info.st_size > limit:
+        raise BundleError("events.jsonl exceeds export byte limit")
+    data = path.read_bytes()
+    rows = []
+    for number, line in enumerate(data.splitlines(keepends=True), 1):
+        if not line.endswith(b"\n"):
+            raise BundleError(f"events.jsonl line {number} is incomplete")
+        try:
+            row = json.loads(line)
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise BundleError(f"events.jsonl line {number} is invalid JSON") from exc
+        if not isinstance(row, dict) or row.get("kind") not in ("camera", "telemetry", "policy"):
+            raise BundleError(f"events.jsonl line {number} has unsupported event kind")
+        rows.append(row)
+    return rows
+
+
+def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
+    """Export a complete, verified recording. Output must not already exist."""
+    if type(max_bytes) is not int or max_bytes < 1:
+        raise ValueError("max_bytes must be a positive integer")
+    root, output = Path(recording), Path(output)
+    if inspect(root).get("status") != "complete":
+        raise BundleError("recording is not finalized complete")
+    manifest_path = root / "manifest.json"
+    if not stat.S_ISREG(manifest_path.lstat().st_mode):
+        raise BundleError("manifest.json is not a regular file")
+    try:
+        manifest = verify_run_manifest(manifest_path)
+    except (ManifestError, OSError, TypeError, AttributeError, KeyError) as exc:
+        raise BundleError(f"native manifest verification failed: {exc}") from exc
+    validate_manifest(manifest)
+    simulation_clock = manifest["clock"]["simulation"].split()[0]
+    remaining = max_bytes
+    manifest_bytes = manifest_path.read_bytes()
+    remaining -= len(manifest_bytes)
+    if remaining < 0:
+        raise BundleError("recording exceeds export byte limit")
+    rows = _read_events(root, remaining)
+    artifacts = {"manifest.json": manifest_bytes,
+                 "native-source-manifest.json": manifest_bytes}
+    camera_entries = []
+    telemetry_records = []
+    policy_events = []
+    for number, row in enumerate(rows, 1):
+        kind = row["kind"]
+        if kind == "camera":
+            source_clock = row.get("source_clock")
+            time_ns = row.get("source_time_ns")
+            if source_clock != simulation_clock:
+                raise BundleError(f"camera event {number} clock {source_clock!r} does not match simulation clock {simulation_clock!r}")
+            if type(time_ns) is not int or time_ns < 0:
+                raise BundleError(f"camera event {number} has invalid source timestamp")
+            rel = row.get("artifact")
+            try:
+                parts = _path(rel)
+            except BundleError as exc:
+                raise BundleError(f"camera event {number} has unsafe artifact path") from exc
+            source = root.joinpath(*parts)
+            info = source.lstat()
+            if not stat.S_ISREG(info.st_mode):
+                raise BundleError(f"camera event {number} artifact is not a regular file")
+            if info.st_size > remaining:
+                raise BundleError(f"camera event {number} artifact exceeds export byte limit")
+            data = source.read_bytes()
+            if len(data) > remaining or hashlib.sha256(data).hexdigest() != row.get("sha256"):
+                raise BundleError(f"camera event {number} artifact exceeds limit or hash mismatch")
+            remaining -= len(data)
+            target = f"camera/{row['sha256']}.bin"
+            artifacts[target] = data
+            camera_entries.append({"path": target, "clock": source_clock,
+                                   "source_time_ns": time_ns, "encoding": row.get("encoding"),
+                                   "width_px": row.get("width_px"), "height_px": row.get("height_px"),
+                                   "frame_id": row.get("frame_id"), "sha256": row["sha256"]})
+        elif kind == "telemetry":
+            clock = row.get("source_clock")
+            if clock != simulation_clock:
+                raise BundleError(f"telemetry event {number} clock {clock!r} does not match simulation clock {simulation_clock!r}")
+            if type(row.get("source_time_ms")) is not int or row["source_time_ms"] < 0:
+                raise BundleError(f"telemetry event {number} has invalid source timestamp")
+            # The native telemetry adapter reports milliseconds; conversion preserves this clock domain.
+            if not isinstance(row.get("position_m"), list) or not isinstance(row.get("velocity_m_s"), list):
+                raise BundleError(f"telemetry event {number} lacks recorded position or velocity")
+            telemetry_records.append({"schema_version": 1, "kind": "pose",
+                "source_time": {"value": row["source_time_ms"] * 1_000_000, "unit": "ns", "clock": clock},
+                "arrival_utc": row.get("arrival_utc"), "source": row.get("provenance", "native_recorder"),
+                "frame": row.get("frame", "NED"), "body_frame": "body FRD",
+                "orientation_convention": "native telemetry orientation convention",
+                "measurements": {"position": {"unit": "m", "value": row["position_m"]},
+                                 "velocity": {"unit": "m/s", "value": row["velocity_m_s"]}}})
+        else:
+            policy_events.append(row)
+    if not camera_entries:
+        raise BundleError("recording has no camera frames")
+    for record in telemetry_records:
+        validate_record(record)
+    # The legacy replay manifest has one camera slot; retain the full ordered camera index as an artifact.
+    artifacts["camera-index.json"] = _canonical(camera_entries)
+    artifacts["telemetry.jsonl"] = b"".join(_canonical(r) for r in telemetry_records)
+    manifest = dict(manifest, artifacts={**manifest.get("artifacts", {}), "telemetry": "telemetry.jsonl"})
+    artifacts["manifest.json"] = _canonical(manifest)
+    if policy_events:
+        artifacts["policy-events.jsonl"] = b"".join(_canonical(r) for r in policy_events)
+    evidence = root / "native-mission-evidence.json"
+    if evidence.exists():
+        info = evidence.lstat()
+        if not stat.S_ISREG(info.st_mode):
+            raise BundleError("mission evidence is not a regular file")
+        if info.st_size > remaining:
+            raise BundleError("mission evidence exceeds export byte limit")
+        data = evidence.read_bytes()
+        if len(data) > remaining:
+            raise BundleError("mission evidence exceeds export byte limit")
+        try:
+            json.loads(data)
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise BundleError("mission evidence is corrupt") from exc
+        artifacts["native-mission-evidence.json"] = data
+        remaining -= len(data)
+    if sum(map(len, artifacts.values())) > max_bytes:
+        raise BundleError("recording exceeds export byte limit")
+    inventory = {"schema_version": 1, "artifacts": [
+        {"path": name, "sha256": hashlib.sha256(data).hexdigest()}
+        for name, data in sorted(artifacts.items())]}
+    if sum(map(len, artifacts.values())) + len(_canonical(inventory)) > max_bytes:
+        raise BundleError("exported bundle exceeds byte limit")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise FileExistsError(output)
+    stage = Path(tempfile.mkdtemp(prefix=f".{output.name}.", dir=output.parent))
+    try:
+        for name, data in artifacts.items():
+            path = stage / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        (stage / "bundle.json").write_bytes(_canonical(inventory))
+        _publish_no_replace(stage, output)
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    return output
