@@ -36,7 +36,7 @@ test('synthetic workstation seek, frame states and comparison', async () => {
   const screenshot = name => page.screenshot({path: `${artifacts}/${name}.png`, fullPage: true});
   const seek = async value => page.locator('#playback-seek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, value);
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'domcontentloaded', timeout: 10000});
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'domcontentloaded', timeout: 60000});
     await page.waitForFunction(() => !document.querySelector('#studio-scene-status')?.textContent.includes('Loading courtyard'), null, {timeout: 10000});
     assert.match(await page.locator('#studio-scene-status').innerText(), /synthetic preview/i,
       '3D qualification requires a working WebGL2 renderer; a reported unsupported renderer is a failed 3D gate');

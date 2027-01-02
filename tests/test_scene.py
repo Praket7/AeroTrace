@@ -11,7 +11,7 @@ from scripts.build_scene import (BROWSER_OUTPUT, LOW_SUN_BROWSER_OUTPUT, MANIFES
                                  asset_provenance_hash, debug_report, generate, generate_browser,
                                  material_map_paths, resolve_material_uri, low_sun_variant,
                                  resolve_sdf_texture_uri, seeded_variant, validate,
-                                 _canonicalize_numbers)
+                                 _canonicalize_numbers, SPHERICAL_COORDINATES)
 from scripts.project_scene_landmarks import project
 
 class SceneTests(unittest.TestCase):
@@ -64,6 +64,17 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(sensor.findtext('./camera/image/format'), 'R8G8B8')
         self.assertEqual(int(sensor.findtext('./camera/image/width')), camera['width_px'])
         self.assertEqual(int(sensor.findtext('./camera/image/height')), camera['height_px'])
+
+    def test_generated_world_declares_px4_reference_origin_and_enu_orientation(self):
+        root = ET.fromstring(generate(self.data))
+        coordinates = root.find('./world/spherical_coordinates')
+        self.assertIsNotNone(coordinates)
+        self.assertEqual(coordinates.findtext('surface_model'), 'EARTH_WGS84')
+        self.assertEqual(coordinates.findtext('world_frame_orientation'), 'ENU')
+        self.assertEqual(coordinates.findtext('latitude_deg'), '47.397971057728974')
+        self.assertEqual(coordinates.findtext('longitude_deg'), '8.546163739800146')
+        self.assertEqual(float(coordinates.findtext('elevation')), 0.0)
+        self.assertEqual(SPHERICAL_COORDINATES['world_frame_orientation'], 'ENU')
 
     def test_major_perimeter_obstacles_have_collision_and_clearance(self):
         required = {

@@ -50,7 +50,7 @@ export function buildReferenceCourtyard() {
   ground.map.colorSpace=THREE.SRGBColorSpace;ground.map.anisotropy=8;
   ground.map.wrapS=ground.map.wrapT=THREE.ClampToEdgeWrapping;ground.map.repeat.set(1,1);
   // Licensed concrete at its documented 3.94 m reference repeat.
-  const wall=surface('concrete',15/3.94,7.2/3.94,0xe1e1d9);
+  const wall=surface('concrete_floor',15/3.94,7.2/3.94,0xe1e1d9);
   const trimConcrete=surface('concrete',1.2/3.94,.42/3.94,0xc9cbc4);
   const roof=metricPlaneSurface('asphalt_01',15.25,7.5,2.09,2.09,0xe3e4e2);
   ground.normalScale.set(.42,.42);wall.normalScale.set(.08,.08);roof.normalScale.set(.38,.38);

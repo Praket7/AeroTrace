@@ -422,7 +422,7 @@
       "source": "scripts.scenario_preset; courtyard-props-v1 seed 42",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "379a2eda18dd0b592a0ecfa708af3c57bc8c0b8345d535cd973262f2e96c7e6d"
+      "sha256": "f9e30ee6391c2da8e4b704ecece90ff523a0e998f3bc9d29f9594d9ded6875b6"
     },
     {
       "path": "web/public/scenarios/courtyard-props-v1/42/scene.json",
@@ -438,7 +438,7 @@
       "source": "scripts.scenario_preset; courtyard-props-v1 seed 42",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "f269f0b63fd6f2543aa7b5969b4f6afc68f989c6e5283aa6571c32d981103e0f"
+      "sha256": "dc4554397a07b08f70db442e82cc8ca5cb3857c66511934e4e239e2facbc7c40"
     },
     {
       "path": "web/public/scenarios/courtyard-props-v1/43/browser-scene.json",
@@ -454,7 +454,7 @@
       "source": "scripts.scenario_preset; courtyard-props-v1 seed 43",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "35871ae6f35ea42b39148a7abc1a0bab557b5c35aa3099ab34fe2ed447c274f8"
+      "sha256": "9f117d8dd943c95c5d09e326e815771b862efff05c97e2a5dc15eb2f812b459d"
     },
     {
       "path": "web/public/scenarios/courtyard-props-v1/43/scene.json",
@@ -470,7 +470,7 @@
       "source": "scripts.scenario_preset; courtyard-props-v1 seed 43",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "0af978159defc7513a1565ecb457db87679ed7bbb3dbeab7739f20c010f06236"
+      "sha256": "3c5183f764ce50562287ecb2a5e10b14d563e3b80fcaa7bc7da401f6a231eefa"
     },
     {
       "path": "web/public/scenarios/index.json",
@@ -510,7 +510,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "c80097c9cdf71b515c1ba787b7e90e0415d1590fccf251b4afa4ccd2fa80810b"
+      "sha256": "cb164424916a44715c1b3eb5af90c0aac31fe69337afde524cf02a8ca5a7757d"
     },
     {
       "path": "web/scenario-preset.mjs",

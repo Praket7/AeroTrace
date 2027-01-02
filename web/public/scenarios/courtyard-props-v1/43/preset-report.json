@@ -11,8 +11,8 @@
   },
   "scene_sha256": {
     "scene.json": "713cf73662e9d8b999baa83b06a0d510b47168569b4c06131e2458f2ab311b23",
-    "scene.sdf": "0af978159defc7513a1565ecb457db87679ed7bbb3dbeab7739f20c010f06236",
+    "scene.sdf": "3c5183f764ce50562287ecb2a5e10b14d563e3b80fcaa7bc7da401f6a231eefa",
     "browser-scene.json": "aee9edf3e6bad0e330b2295d1ed05087f91fc366562e607f67a9ca738f738188"
   },
-  "identity_sha256": "1c7d8e0bc6eb93a32fdce1e821de5e7f5bd59bfa4c0e778eeb9caffb58539542"
+  "identity_sha256": "f4c793cf9873e50bd75abe0dc4b879c295b76f822bad612716d8693ff9d898aa"
 }

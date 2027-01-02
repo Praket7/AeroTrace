@@ -9,6 +9,14 @@ this scene's current generator. Unsupported SDF model structures or pose attribu
 the command is scoped to the generated box format. This is a consistency check, not a physics
 contact test, a measurement of real-world scale, or a general mesh validator.
 
+Every generated Gazebo world declares WGS84 spherical coordinates with the PX4
+default origin (latitude 47.397971057728974 degrees, longitude 8.546163739800146
+degrees, elevation 0 m) and ENU world-frame orientation. This is a simulation
+reference used by Gazebo geospatial sensors; it is not a surveyed or physically
+validated site coordinate. Gazebo's SDFormat reference defines the spherical
+coordinate fields and supported orientation convention in its
+[world specification](https://sdformat.org/spec/1.12/world/).
+
 Observer view clipping is checked only when a view declares `clip_m` as
 `[near, far]` in metres: the eye-to-target distance must lie strictly between
 the planes. This checks the target point, not every object in the frustum.

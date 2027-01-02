@@ -21,6 +21,15 @@ LOW_SUN_DIRECTION = [-0.5, 0.3, -0.15]
 VARIANT_SCHEMA = 'courtyard-variation-v1'
 VARIANT_OFFSET_BOUND_M = 0.25
 CANONICAL_DECIMAL_PLACES = 9
+# Gazebo's local ENU origin uses the PX4 default geodetic origin. This is a
+# simulation reference only; it is not a surveyed or physically validated site.
+SPHERICAL_COORDINATES = {
+    'surface_model': 'EARTH_WGS84',
+    'world_frame_orientation': 'ENU',
+    'latitude_deg': 47.397971057728974,
+    'longitude_deg': 8.546163739800146,
+    'elevation_m': 0.0,
+}
 
 def _canonicalize_numbers(value):
     """Round generated numeric values to a platform-independent nanounit grid."""
@@ -34,6 +43,8 @@ def _canonicalize_numbers(value):
     return value
 
 def _format_number(value):
+    if value in (SPHERICAL_COORDINATES['latitude_deg'], SPHERICAL_COORDINATES['longitude_deg']):
+        return repr(value)
     return str(_canonicalize_numbers(value))
 
 def asset_provenance_hash(data):
@@ -245,6 +256,12 @@ def generate(data, sdf_path=OUTPUT):
                         for region in data.get('ground_regions', [])}
     sdf = ET.Element('sdf', version='1.8')
     world = ET.SubElement(sdf, 'world', name=data['scene_id'])
+    coordinates = ET.SubElement(world, 'spherical_coordinates')
+    ET.SubElement(coordinates, 'surface_model').text = SPHERICAL_COORDINATES['surface_model']
+    ET.SubElement(coordinates, 'world_frame_orientation').text = SPHERICAL_COORDINATES['world_frame_orientation']
+    for tag, key in (('latitude_deg', 'latitude_deg'), ('longitude_deg', 'longitude_deg'),
+                     ('elevation', 'elevation_m')):
+        ET.SubElement(coordinates, tag).text = _format_number(SPHERICAL_COORDINATES[key])
     scene = ET.SubElement(world, 'scene')
     lighting = data['lighting']
     gz = lighting['gazebo']
