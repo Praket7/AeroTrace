@@ -49,7 +49,7 @@ class MavlinkTelemetryReceiver:
 
     def __init__(self, port=14555, *, dialect='common', bind_host='127.0.0.1',
                  source_system=None, source_component=None, max_source_age_s=1.0,
-                 max_drain_packets=64):
+                 max_drain_packets=64, unpaced_sitl=False):
         if bind_host != '127.0.0.1':
             raise ValueError('receiver binds only to IPv4 loopback 127.0.0.1')
         if type(port) is not int or not 0 <= port <= 65535:
@@ -63,6 +63,8 @@ class MavlinkTelemetryReceiver:
             raise ValueError('max_source_age_s must be positive and finite')
         if type(max_drain_packets) is not int or not 1 <= max_drain_packets <= 1024:
             raise ValueError('max_drain_packets must be an integer from 1 through 1024')
+        if type(unpaced_sitl) is not bool:
+            raise ValueError('unpaced_sitl must be boolean')
         try:
             module = importlib.import_module('pymavlink.dialects.v20.' + dialect)
             mavlink_type = module.MAVLink
@@ -78,6 +80,7 @@ class MavlinkTelemetryReceiver:
         self._last_sequence = {}
         self.max_source_age_s = float(max_source_age_s)
         self.max_drain_packets = max_drain_packets
+        self.unpaced_sitl = unpaced_sitl
         self._source_anchor = {}
         self._last_source_time = {}
         self.latest_attitude = None
@@ -189,7 +192,7 @@ class MavlinkTelemetryReceiver:
                             continue
                     anchor = self._source_anchor.get(source_key)
                     age_s = 0.0
-                    if anchor is not None:
+                    if not self.unpaced_sitl and anchor is not None:
                         anchor_stamp, anchor_arrival = anchor
                         expected_ms = (anchor_stamp + round((arrival_monotonic - anchor_arrival) * 1000)) & 0xffffffff
                         age_ms = ((expected_ms - sample.source_time_ms + 0x80000000) & 0xffffffff) - 0x80000000
@@ -197,9 +200,9 @@ class MavlinkTelemetryReceiver:
                         if age_s > self.max_source_age_s:
                             continue
                     self._last_source_time[source_key] = sample.source_time_ms
-                    if anchor is None:
+                    if not self.unpaced_sitl and anchor is None:
                         self._source_anchor[source_key] = (sample.source_time_ms, arrival_monotonic)
-                    else:
+                    elif not self.unpaced_sitl:
                         # Keep the earliest offset: later scheduling jitter must not
                         # make queued old source timestamps appear fresh.
                         offset = arrival_monotonic - sample.source_time_ms / 1000.0
@@ -207,7 +210,8 @@ class MavlinkTelemetryReceiver:
                         if offset < old_offset:
                             self._source_anchor[source_key] = (sample.source_time_ms, arrival_monotonic)
                     sample = LocalPosition(**{**sample.__dict__,
-                        'received_monotonic_s': arrival_monotonic, 'source_age_s': age_s})
+                        'received_monotonic_s': arrival_monotonic,
+                        'source_age_s': None if self.unpaced_sitl else age_s})
                     if newest is None or ((sample.source_time_ms - newest.source_time_ms) & 0xffffffff) < 0x80000000:
                         newest = sample
                     continue

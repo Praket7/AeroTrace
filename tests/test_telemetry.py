@@ -157,6 +157,45 @@ class MavlinkReceiverTests(unittest.TestCase):
         self.send_local(3, stamp=1210)
         self.assertIsNone(self.receiver.recv(timeout=1))
 
+    def test_unpaced_mode_accepts_slow_sim_but_preserves_monotonic_and_arrival_checks(self):
+        receiver = MavlinkTelemetryReceiver(0, unpaced_sitl=True, source_system=42,
+                                            source_component=17)
+        try:
+            encoder = self.common.MAVLink(None, srcSystem=42, srcComponent=17)
+            encoder.seq = 1
+            self.sender.sendto(encoder.local_position_ned_encode(1200, 1, 2, -3, .1, .2, -.3).pack(encoder), receiver.address)
+            self.assertTrue(select.select([receiver._socket], [], [], 1)[0])
+            first = receiver.recv(timeout=1)
+            self.assertEqual(first.status, 'available')
+            self.assertIsNone(first.sample.source_age_s)
+            time.sleep(1.05)
+            encoder.seq = 2
+            self.sender.sendto(encoder.local_position_ned_encode(1210, 1, 2, -3, .1, .2, -.3).pack(encoder), receiver.address)
+            self.assertTrue(select.select([receiver._socket], [], [], 1)[0])
+            second = receiver.recv(timeout=1)
+            self.assertEqual(second.status, 'available')
+            self.assertIsNone(second.sample.source_age_s)
+            self.send_local(3, stamp=1200)
+            self.assertIsNone(receiver.recv(timeout=.1))
+            self.assertEqual(receiver.stats.mapped_messages, 2)
+        finally:
+            receiver.close()
+
+    def test_unpaced_mode_rejects_sequence_out_of_order(self):
+        receiver = MavlinkTelemetryReceiver(0, unpaced_sitl=True, source_system=42,
+                                            source_component=17)
+        try:
+            encoder = self.common.MAVLink(None, srcSystem=42, srcComponent=17)
+            encoder.seq = 5
+            self.sender.sendto(encoder.local_position_ned_encode(1200, 1, 2, -3, .1, .2, -.3).pack(encoder), receiver.address)
+            self.assertTrue(select.select([receiver._socket], [], [], 1)[0])
+            self.assertIsNotNone(receiver.recv(timeout=1))
+            encoder.seq = 4
+            self.sender.sendto(encoder.local_position_ned_encode(1210, 1, 2, -3, .1, .2, -.3).pack(encoder), receiver.address)
+            self.assertIsNone(receiver.recv(timeout=.1))
+            self.assertEqual(receiver.stats.sequence_out_of_order, 1)
+        finally:
+            receiver.close()
     def test_malformed_and_foreign_packets(self):
         self.sender.sendto(b'not mavlink', self.receiver.address)
         self.sender.sendto(bytes(281), self.receiver.address)

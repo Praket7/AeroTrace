@@ -33,6 +33,8 @@ def main():
     parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect')
     parser.add_argument('--system', type=int)
     parser.add_argument('--component', type=int)
+    parser.add_argument('--unpaced-sitl', action='store_true',
+                        help='accept monotonically advancing PX4 stamps without wall-time age mapping; source age is unverified')
     parser.add_argument('--stale-after', type=float, default=1.0, help='stream freshness threshold in seconds')
     parser.add_argument('--duration', type=float, default=0, help='seconds; zero records until interrupted')
     parser.add_argument('--http-port', type=int, default=8765, help='loopback workstation HTTP port; 0 selects an available port')
@@ -56,7 +58,10 @@ def main():
     camera_info = CameraStream(args.camera_info_topic, message_type='gz.msgs.CameraInfo') if args.camera_info_topic else None
     telemetry = MavlinkTelemetryReceiver(args.mavlink_port, dialect=args.dialect,
                                           source_system=args.system,
-                                          source_component=args.component)
+                                          source_component=args.component,
+                                          unpaced_sitl=args.unpaced_sitl)
+    if args.unpaced_sitl:
+        print('WARNING: unpaced SITL clock mode enabled; telemetry source age is unverified (arrival freshness still required).', file=sys.stderr, flush=True)
     recorder = LiveRecorder(args.output_root, manifest, utc_now())
     session = NativeCaptureSession(camera, telemetry, recorder, camera_info=camera_info, registration=registration, stale_after_s=args.stale_after)
     workstation = None

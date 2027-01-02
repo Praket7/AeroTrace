@@ -138,7 +138,8 @@ def run_native_capture(*, px4_dir, calibration_path, manifest, output_root,
         sitl_identity = owner.assert_owned_and_running()
         camera = camera_factory(camera_topic)
         telemetry = telemetry_factory(mavlink_port, dialect=dialect,
-                                      source_system=1, source_component=1)
+                                      source_system=1, source_component=1,
+                                      unpaced_sitl=True)
         # The receiver's socket is explicitly loopback-bound; reject factories
         # that do not expose and honor the local address contract.
         address = getattr(telemetry, 'address', None)
@@ -283,7 +284,8 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         if hasattr(camera, '_process_alive'):
             camera._process_alive = owner.assert_owned_and_running
         telemetry = telemetry_factory(mavlink_port, dialect=dialect,
-                                      source_system=1, source_component=1)
+                                      source_system=1, source_component=1,
+                                      unpaced_sitl=True)
         address = getattr(telemetry, 'address', None)
         if address is not None:
             require_loopback_identity(address, 1, 1)
