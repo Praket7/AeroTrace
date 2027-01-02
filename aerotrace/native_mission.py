@@ -410,11 +410,32 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         evidence['phases'].append(middle_phase + '_observed')
         evidence['observed_transitions'].append({'transition': middle_phase + '_complete',
             'duration_s': float(middle_duration_s), 'basis': 'monotonic mission deadline'})
+        # PX4 publishes landed state only after explicitly requesting this stream.
+        # Altitude remains useful for controlling descent, but is not touchdown evidence.
+        launcher.request_landed_state(timeout=min(2.0, landing_timeout_s))
+        landing_started = monotonic()
         land_deadline = monotonic() + landing_timeout_s
-        while -latest_sample.position_m[2] + baseline_down > 0.15:
+        altitude_threshold_recorded = False
+        while True:
             if monotonic() >= land_deadline:
-                raise TimeoutError('landing altitude transition was not observed')
+                raise TimeoutError('PX4 did not report fresh ON_GROUND before landing timeout')
             latest_sample = command('landing', (0.0, 0.0, 0.25), latest_sample)
+            altitude_m = baseline_down - latest_sample.position_m[2]
+            landed = launcher.poll_landed_state(stale_after_s=stale_after_s, timeout_s=0.01)
+            if altitude_m <= 0.15 and not altitude_threshold_recorded:
+                evidence['observed_transitions'].append({'transition': 'landing_altitude_threshold_reached',
+                    'observed_height_m': float(altitude_m), 'threshold_m': 0.15,
+                    'meaning': 'descent control threshold; touchdown unconfirmed',
+                    'telemetry_frame': 'local_ned',
+                    'telemetry_source_time_ms': latest_sample.source_time_ms})
+                altitude_threshold_recorded = True
+            if (landed is not None and landed['landed_state'] == 1 and
+                    landed['received_monotonic_s'] >= landing_started):  # MAV_LANDED_STATE_ON_GROUND
+                evidence['observed_transitions'].append({'transition': 'px4_on_ground',
+                    'evidence': 'fresh EXTENDED_SYS_STATE from PX4 system 1 component 1',
+                    'received_monotonic_s': landed['received_monotonic_s'],
+                    'age_s': landed['age_s'], 'landed_state': landed['landed_state']})
+                break
             sleep(0.05)
         decision = runner.command_velocity((0.0, 0.0, 0.0), phase='landed_stop',
                                            input_frame_id=latest_frame.frame_id)
@@ -424,10 +445,6 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
             'mapped_sim_time_ns': calibration.map_time(latest_frame.source_clock,
                                                        latest_frame.source_time_ns),
             'frame_provenance': latest_frame.provenance})
-        evidence['observed_transitions'].append({'transition': 'landing_altitude_reached',
-            'observed_height_m': float(baseline_down - latest_sample.position_m[2]),
-            'threshold_m': 0.15, 'telemetry_frame': 'local_ned',
-            'telemetry_source_time_ms': latest_sample.source_time_ms})
         evidence['disarm_ack'] = launcher.arm_simulation(simulation_opt_in=True, arm=False)
         evidence['observed_transitions'].append({'transition': 'disarmed',
             'evidence': 'PX4 system 1 component 1 accepted COMMAND_ACK'})

@@ -1,5 +1,6 @@
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -157,6 +158,11 @@ class NativeCliLifecycleTests(unittest.TestCase):
             def wait_reported_offboard(self): events.append('offboard_observed'); return 'offboard_reported'
             def wait_prearm_readiness(self, position_m, timeout=15):
                 events.append('prearm_ready'); return {'position_m': list(position_m), 'estimator_flags': 79}
+            def request_landed_state(self, timeout=2): events.append('landed_interval_ack')
+            def poll_landed_state(self, **_kwargs):
+                events.append('landed_state_poll')
+                state = 2 if events.count('landed_state_poll') == 1 else 1
+                return {'landed_state': state, 'received_monotonic_s': time.monotonic(), 'age_s': 0.0}
             def arm_simulation(self, *, simulation_opt_in=False, arm=True):
                 self.assert_opt_in = simulation_opt_in
                 result = 'arm_accepted' if arm else 'disarm_accepted'
@@ -174,6 +180,10 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertEqual(result['status'], 'simulated_mission_complete')
         self.assertEqual(result['arm_ack'], 'arm_accepted')
         self.assertEqual(result['disarm_ack'], 'disarm_accepted')
+        transitions = [item['transition'] for item in result['observed_transitions']]
+        self.assertIn('landing_altitude_threshold_reached', transitions)
+        self.assertIn('px4_on_ground', transitions)
+        self.assertGreaterEqual(events.count('landed_state_poll'), 2)
         self.assertTrue(result['manifest_verified'])
         evidence_path = next((self.root / 'mission-out').glob('*/native-mission-evidence.json'))
         persisted = json.loads(evidence_path.read_text())
@@ -184,6 +194,7 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertTrue(all(row['mapped_sim_time_ns'] >= 2 for row in result['decisions']))
         self.assertLess(events.index('offboard_ack'), events.index('arm_accepted'))
         self.assertLess(events.index('prearm_ready'), events.index('arm_accepted'))
+        self.assertLess(events.index('landed_interval_ack'), events.index('disarm_accepted'))
         self.assertLess(events.index('heartbeat'), events.index('gcs_heartbeat_start'))
         self.assertLess(events.index('gcs_heartbeat_recent'), events.index('arm_accepted'))
         self.assertLess(events.index('heartbeat'), next(i for i, e in enumerate(events)

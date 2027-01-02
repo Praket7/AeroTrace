@@ -71,6 +71,7 @@ class MissionLauncher:
         self._rx_parser.robust_parsing = True
         self._rx_acks = deque()
         self._rx_state = {}
+        self._latest_landed_state = None
         self.discarded_packets = 0
         self.discarded_by_type = {}
 
@@ -88,10 +89,14 @@ class MissionLauncher:
             if len(self._rx_acks) >= 64:
                 raise RuntimeError('MAVLink COMMAND_ACK backlog exceeded 64; refusing to lose acknowledgments')
             self._rx_acks.append(packet)
-        elif kind in ('HEARTBEAT', 'STATUSTEXT', 'LOCAL_POSITION_NED', 'ESTIMATOR_STATUS'):
+        elif kind in ('HEARTBEAT', 'STATUSTEXT', 'LOCAL_POSITION_NED', 'ESTIMATOR_STATUS', 'EXTENDED_SYS_STATE'):
             header = packet.get_header()
             key = (header.srcSystem, header.srcComponent, kind)
-            self._rx_state[key] = packet
+            if kind == 'EXTENDED_SYS_STATE':
+                if key[0:2] == (1, 1):
+                    self._latest_landed_state = (key, packet, self._clock())
+            else:
+                self._rx_state[key] = packet
         else:
             self.discarded_packets += 1
             self.discarded_by_type[kind] = self.discarded_by_type.get(kind, 0) + 1
@@ -154,6 +159,32 @@ class MissionLauncher:
                     raise RuntimeError(f'PX4 rejected message interval request for {message_id}: '
                                        f'result {packet.result}, extended result {reason}; {status}')
                 return
+
+    def request_landed_state(self, timeout=2.0):
+        """Request PX4 EXTENDED_SYS_STATE at 20 Hz and require its command ACK."""
+        if type(timeout) not in (int, float) or not 0 < timeout <= 10:
+            raise ValueError('landed-state interval timeout must be in (0, 10] seconds')
+        from pymavlink.dialects.v20 import common as mavlink
+        self._request_message_interval(mavlink, mavlink.MAVLINK_MSG_ID_EXTENDED_SYS_STATE,
+                                       self._clock() + timeout)
+
+    def poll_landed_state(self, *, stale_after_s=0.5, timeout_s=0.01):
+        """Return fresh PX4 landed state and receive time, or None when unavailable."""
+        if not 0 < stale_after_s <= 10 or not 0 <= timeout_s <= 1:
+            raise ValueError('invalid landed-state freshness or poll bound')
+        deadline = self._clock() + timeout_s
+        self._next_packet(deadline, lambda item: self._is_px4(item) and
+                          item.get_type() == 'EXTENDED_SYS_STATE')
+        if self._latest_landed_state is None:
+            return None
+        key, packet, received = self._latest_landed_state
+        if key[0:2] != (1, 1):
+            return None
+        age = self._clock() - received
+        if age < 0 or age > stale_after_s:
+            return None
+        return {'landed_state': int(packet.landed_state), 'received_monotonic_s': received,
+                'age_s': age}
 
     def start_gcs_heartbeat(self, interval_s=1.0, startup_timeout_s=2.0):
         """Start periodic GCS heartbeats after a bounded successful initial send."""

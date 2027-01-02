@@ -320,6 +320,29 @@ class MissionLauncherTests(unittest.TestCase):
         self.assertEqual(request.param1, mavlink.MAVLINK_MSG_ID_ESTIMATOR_STATUS)
         self.assertEqual((request.param3, request.param4, request.param7), (0, 0, 0))
 
+    def test_landed_state_requests_supported_rate_and_requires_fresh_px4_state(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        ack = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_ACCEPTED)
+        grounded = mavlink.MAVLink_extended_sys_state_message(0, mavlink.MAV_LANDED_STATE_ON_GROUND)
+        transport = self.FakeTransport((ack, grounded.pack(encoder)))
+        with MissionLauncher(transport) as launcher:
+            launcher.request_landed_state()
+            request = mavlink.MAVLink(None).parse_buffer(transport.sent[0])[0]
+            self.assertEqual((request.param1, request.param2),
+                             (mavlink.MAVLINK_MSG_ID_EXTENDED_SYS_STATE, 50_000))
+            self.assertEqual(launcher.poll_landed_state()['landed_state'], mavlink.MAV_LANDED_STATE_ON_GROUND)
+
+        empty = self.FakeTransport()
+        with MissionLauncher(empty) as launcher:
+            self.assertIsNone(launcher.poll_landed_state(timeout_s=0))
+
+        denied = self.ack(mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, mavlink.MAV_RESULT_DENIED)
+        with MissionLauncher(self.FakeTransport((denied,))) as launcher:
+            with self.assertRaisesRegex(RuntimeError, 'rejected message interval request for 245'):
+                launcher.request_landed_state()
+
     def test_heartbeat_timeout_occurs_before_any_setpoint_send(self):
         from aerotrace.sitl_control import MissionLauncher
         transport = self.FakeTransport()
