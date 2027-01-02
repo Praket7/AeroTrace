@@ -70,11 +70,14 @@ test('native folder replay UI works without WebGL',async()=>{
     await page.evaluate(()=>window.__frameReadStarted);
     await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
     assert.equal(await page.locator('#native-camera-status').innerText(),'Loading verified replay frame','verification is distinct from first frame display');
+    assert.equal(await page.locator('#native-camera-image').isHidden(),true,'first frame read barrier holds the image before display');
+    assert.equal(await page.locator('#native-camera-id').innerText(),'—','frame identity is unavailable until decode completes');
     await page.locator('#playback-seek').evaluate(e=>{e.value='1000';e.dispatchEvent(new Event('input',{bubbles:true}));});
     await waitForFrame('native-b',[0,0,255,255]);
     await page.evaluate(()=>window.__releaseFrameDecode());
     await page.evaluate(()=>window.__frameReadFinished);
     await waitForFrame('native-b',[0,0,255,255]);
+    assert.equal(await page.locator('#native-camera-status').innerText(),'Displayed verified replay frame');
     await page.locator('#playback-seek').evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));});
     await waitForFrame('native-a',[255,0,0,255]);
     assert.equal(await page.locator('#native-camera-id').innerText(),'native-a');
@@ -91,6 +94,7 @@ test('native folder replay UI works without WebGL',async()=>{
     await waitForFrame('native-b',[0,0,255,255]);
     await snap('native-replay-playing');
     await page.locator('#native-replay-return').click();
+    await page.waitForFunction(()=>document.querySelector('#replay-source-label').textContent==='SYNTHETIC FIXTURE'&&document.querySelector('#native-camera-image').hidden&&document.querySelector('#native-camera-id').textContent==='—');
     assert.equal(await page.locator('#replay-source-label').innerText(),'SYNTHETIC FIXTURE','return action exits native replay');
     assert.deepEqual(errors,[],errors.join('\n'));
   }catch(e){await snap('native-replay-failure').catch(()=>{});throw e;}finally{await page.close();await rm(bundle,{recursive:true,force:true});}
