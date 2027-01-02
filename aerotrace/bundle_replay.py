@@ -6,9 +6,18 @@ from aerotrace.bundle import BundleError, replay_bundle
 from aerotrace.replay_index import IndexedSample, ReplayIndex
 
 
-def open_bundle_replay(directory):
+DEFAULT_REPLAY_MAX_BYTES = 64 * 1024 * 1024
+
+
+def _validate_max_bytes(max_bytes):
+    if type(max_bytes) is not int or max_bytes < 1:
+        raise ValueError("max_bytes must be a positive integer")
+
+
+def open_bundle_replay(directory, *, max_bytes=DEFAULT_REPLAY_MAX_BYTES):
     """Return a replay only when each declared stream uses the run simulation clock."""
-    bundle = replay_bundle(directory)
+    _validate_max_bytes(max_bytes)
+    bundle = replay_bundle(directory, max_bytes=max_bytes)
     manifest = bundle["manifest"]
     clock = manifest.get("clock", {})
     simulation_clock = clock.get("simulation_clock_id")
@@ -66,9 +75,9 @@ def open_bundle_replay(directory):
     return bundle, ReplayIndex(samples)
 
 
-def seek(directory, time_ns):
+def seek(directory, time_ns, *, max_bytes=DEFAULT_REPLAY_MAX_BYTES):
     """Return all verified stream samples at or before an inclusive cursor."""
-    bundle, index = open_bundle_replay(directory)
+    bundle, index = open_bundle_replay(directory, max_bytes=max_bytes)
     return {
         "run_id": bundle["manifest"]["run_id"],
         "cursor_ns": time_ns,
@@ -83,8 +92,8 @@ def seek(directory, time_ns):
 class BundleReplaySession:
     """Paused-by-default cursor over one verified bundle snapshot."""
 
-    def __init__(self, directory):
-        self.bundle, self.index = open_bundle_replay(directory)
+    def __init__(self, directory, *, max_bytes=DEFAULT_REPLAY_MAX_BYTES):
+        self.bundle, self.index = open_bundle_replay(directory, max_bytes=max_bytes)
         self.cursor_ns = 0
         self.playing = False
 

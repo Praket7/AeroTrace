@@ -39,7 +39,8 @@ class BundleReplayProcessTests(unittest.TestCase):
         self.assertEqual(first["seeks"][0]["errors"], {})
 
     def test_session_seek_pause_and_repeat_seek_round_trip(self):
-        session = BundleReplaySession(BUNDLE)
+        total_bytes = sum(path.stat().st_size for path in BUNDLE.rglob("*") if path.is_file())
+        session = BundleReplaySession(BUNDLE, max_bytes=total_bytes)
         start = session.state()
         middle = session.seek(500_000_000)
         self.assertFalse(middle["playing"])
@@ -47,6 +48,25 @@ class BundleReplayProcessTests(unittest.TestCase):
         session.pause()
         self.assertEqual(session.seek(0), start)
         self.assertEqual(session.seek(500_000_000), middle)
+
+    def test_configured_limit_reaches_replay_and_rejects_invalid_or_oversized(self):
+        for value in (0, -1, True, 1.5):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "positive integer"):
+                open_bundle_replay(BUNDLE, max_bytes=value)
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), str(BUNDLE), "--max-bytes", "1", "--seek-ns", "0"],
+            cwd=ROOT, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+            capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("size limit exceeded", result.stderr)
+
+    def test_cli_rejects_invalid_limit(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), str(BUNDLE), "--max-bytes", "0", "--seek-ns", "0"],
+            cwd=ROOT, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("positive integer byte count", result.stderr)
 
     def test_incompatible_declared_clock_is_rejected(self):
         bundle = {"manifest": {"clock": {"simulation": "Gazebo simulation time, nanoseconds since simulation start",

@@ -82,6 +82,10 @@ def _import_bundle(directory, *, max_bytes=64 * 1024 * 1024, tolerate_artifact_e
         entries = inventory["artifacts"]
         if not isinstance(entries, list) or not entries:
             raise BundleError("artifacts must be a nonempty list")
+        # Replay must validate the manifest before reporting later artifacts that
+        # exceed the aggregate budget, regardless of inventory ordering.
+        if tolerate_artifact_errors:
+            entries = sorted(entries, key=lambda entry: 0 if isinstance(entry, dict) and entry.get("path") == "manifest.json" else 1)
         artifacts = {}
         errors = {}
         remaining = max_bytes - len(inventory_bytes)

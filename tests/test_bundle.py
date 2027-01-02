@@ -108,6 +108,26 @@ class BundleTests(unittest.TestCase):
         result = replay_bundle(self.root)
         self.assertIn("cannot safely read", result["errors"]["telemetry"])
         self.assertEqual(result["artifacts"]["frames/frame.bin"], camera)
+
+    def test_replay_preserves_manifest_and_camera_when_later_artifact_exceeds_budget(self):
+        manifest = example()
+        manifest["artifacts"] = {"telemetry": "events.jsonl"}
+        encoded = json.dumps(manifest).encode()
+        camera = self.files["frames/frame.bin"]
+        telemetry = b"x" * 100
+        (self.root / "manifest.json").write_bytes(encoded)
+        (self.root / "events.jsonl").write_bytes(telemetry)
+        self.entries = [
+            {"path": "frames/frame.bin", "sha256": hashlib.sha256(camera).hexdigest()},
+            {"path": "events.jsonl", "sha256": hashlib.sha256(telemetry).hexdigest()},
+            {"path": "manifest.json", "sha256": hashlib.sha256(encoded).hexdigest()},
+        ]
+        self.write_inventory()
+        limit = len((self.root / "bundle.json").read_bytes()) + len(encoded) + len(camera) + 10
+        result = replay_bundle(self.root, max_bytes=limit)
+        self.assertIn("manifest.json", result["artifacts"])
+        self.assertEqual(result["artifacts"]["frames/frame.bin"], camera)
+        self.assertIn("size limit exceeded", result["errors"]["events.jsonl"])
         (self.root / "events.jsonl").write_bytes(b"event bytes")
         result = replay_bundle(self.root)
         self.assertIn("SHA-256 mismatch", result["errors"]["telemetry"])
