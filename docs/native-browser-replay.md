@@ -38,8 +38,10 @@ npm run build
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/serve_replay.py --port 8766
 ```
 
-Open `http://127.0.0.1:8766/web/`, choose **Import verified native replay folder**,
-and select the exported bundle directory. Seeking or playing the timeline
+Open `http://127.0.0.1:8766/web/` and choose **Import native replay** in the
+workstation header. This opens the inspector, focuses its folder picker, and
+exposes the inspector tab on narrow layouts. Choose **Import verified native
+replay folder** and select the exported bundle directory. Seeking or playing the timeline
 selects the latest camera frame at or before the cursor; playback range is set
 from first to last camera timestamp. The inspector shows its source clock,
 timestamp, frame ID and verification status. The server binds only to IPv4
@@ -63,6 +65,15 @@ The folder picker and file reads follow the browser [File API](https://www.w3.or
 artifact digests use the [Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/).
 The existing native export uses Python's documented
 [hashlib](https://docs.python.org/3/library/hashlib.html) SHA-256 implementation.
+
+The primary workstation entry and its narrow viewport behavior are covered by
+`tests/e2e/native-replay.test.mjs`, separately from the strict WebGL2
+qualification in `tests/e2e/replay.test.mjs`. In the REPAIR-HIDDEN-NATIVE-IMPORT
+checkout, the static build and focused frame/playback checks passed. The native
+browser test could not start Chromium: the supplied headless shell exited with
+`SIGTRAP` after macOS `bootstrap_check_in` returned permission denied. Thus the
+new user path and responsive layout have browser assertions but no executed UI
+pass from this environment; the strict 3D gate was not passed or waived.
 
 Local verification on 2027-01-01 ran the production browser importer directly
 against the private bundle on disk, without starting an HTTP server. It

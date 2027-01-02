@@ -9,6 +9,7 @@ body{background:var(--st-bg);color:var(--st-text);font-family:-apple-system,Blin
 .studio-topnav button{position:relative;padding:0 9px;display:flex;align-items:center;gap:6px;font-size:12px}
 .studio-topnav button.is-active{color:var(--st-accent)}
 .studio-topnav button.is-active:after{content:"";position:absolute;bottom:2px;left:8px;right:8px;height:2px;background:var(--st-accent)}
+#native-replay-entry{flex:none;padding:0 9px;border:1px solid #54838a;border-radius:3px;background:#20383d;color:#c9f5f8;cursor:pointer;font-size:11px}
 .studio-scenario{display:flex;align-items:center;gap:7px;color:var(--st-muted);font-size:11px}
 .studio-scenario select,.studio-speed select{background:#1c2224;border:1px solid var(--st-line);border-radius:3px;color:#e3eced;padding:5px 8px;font:inherit}
 [data-icon] svg{display:block;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
