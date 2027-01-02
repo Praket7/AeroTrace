@@ -20,3 +20,20 @@ Run on 2027-01-02 against checkout `cd80de317c82b375749ebcca1a8e99e1948268`.
 Outstanding release gaps: the public-demo import and rejection path needs a real browser interaction check; native replay and WebGL2 need a host where the pinned browser can launch; PX4/Gazebo launch, recorded mission, sensor rendering, synchronized recorded replay, perturbation comparison and evidence-bundle acceptance remain open. The synthetic walkthrough is not a rights-cleared recorded-flight demo. No physical validation is claimed.
 
 Commands run in this pass did not change runtime code or use private recordings. The generated `dist/public` output is ignored. `git diff --check` passed.
+
+## Follow-up — 2027-01-02 (current code `07a4421`)
+
+This follow-up records host verification evidence supplied for the current code. The results below are reported evidence; this documentation-only update did not rerun the host checks.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Python suite | PASS | 494 passed, 6 skipped (500 total). |
+| Web suite | PASS | 35/35 passed. |
+| Installed Chrome WebGL replay | PASS | Real installed Chrome completed replay 2/2. |
+| Native folder replay | PASS | 1/1 completed. |
+| Public build and provenance | PASS | Public build completed and asset provenance validation passed. |
+| Local workstation smoke | PASS | Synthetic session exercised with real Chrome. This is a local smoke result, not evidence of a live PX4 mission. |
+| Native simulated PX4/Gazebo mission (older commit) | PASS, historical evidence | On an older commit, the simulated mission completed takeoff, hold, land and disarm; it recorded 217 decisions, 269 setpoint sends and 267 camera frames. These counts do not establish mission completion on `07a4421`. |
+| GitHub Actions | PARTIAL / IN PROGRESS | Run [53305292649](https://github.com/Praket7/AeroTrace/actions/runs/53305292649): `fast-unit` and Linux scene determinism passed; macOS was queued; browser native-integration and real-data were skipped at the time of writing. |
+
+The latest seeded-scene native mission, independent clock alignment, photoreal reference acceptance and physical validation remain unverified. Accordingly, this follow-up does not claim final public release acceptance or physical flight validation.
