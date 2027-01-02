@@ -129,3 +129,26 @@ macOS `bootstrap_check_in` (`Permission denied (1100)`). No UI assertions ran an
 no screenshots were produced, so import, pixel, seek, playback, telemetry and
 return behavior remain unqualified by Chromium in this run. The separate strict
 WebGL2 replay gate was not run or waived.
+
+## Async frame readiness repair
+
+The native replay status distinguishes SHA-256 bundle verification from
+displaying the selected frame. The camera pane reports a loading state while
+its file bytes are read. A seek or return that supersedes an in-flight read
+prevents that stale result (or its error) from changing the current display.
+The native E2E waits for the intended frame ID and canvas pixel together,
+including rapid seeks, before checking results or taking playback screenshots.
+
+Verification on 2027-01-01:
+
+- `npm ci` completed; npm reported zero vulnerabilities.
+- `npm run build` passed with zero public asset provenance issues.
+- `node --test tests/web/native-replay.test.mjs` passed (5 tests).
+- The requested cached Chromium command failed during browser startup before
+  creating a page: macOS `bootstrap_check_in` returned permission denied
+  (1100), and the process exited with `SIGTRAP`. Installed Chrome was also
+  attempted and exited with `SIGABRT` before page creation. No native E2E UI
+  assertions ran and no screenshots were captured. Playback and return remain
+  unqualified by an executed browser run.
+- This native canvas replay test does not use WebGL. The separate strict WebGL2
+  qualification remains separate and was not run or waived.

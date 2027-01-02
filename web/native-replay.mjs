@@ -133,14 +133,16 @@ if (typeof document !== 'undefined') {
         : 'Policy decisions unavailable at this camera time · no mission decision references this verified frame and timestamp.';
     }
     if (frame === lastSelectedFrame) return;
-    lastSelectedFrame = frame;
+    status.textContent = `Verified ${frames.length} native camera frames · loading selected frame ${low}`;
+    document.getElementById('native-camera-status').textContent = 'Loading verified replay frame';
     try {
       const payload = new Uint8Array(await frame.file.arrayBuffer());
       if (selectedGeneration !== generation) return;
       drawRgb8(canvas, {...frame, file: payload});
+      lastSelectedFrame = frame;
       canvas.hidden = false;
       document.getElementById('native-camera-message').hidden = true;
-      document.getElementById('native-camera-status').textContent = 'Verified replay frame';
+      document.getElementById('native-camera-status').textContent = 'Displayed verified replay frame';
       document.getElementById('native-camera-topic').textContent = 'Native replay bundle';
       document.getElementById('native-camera-id').textContent = frame.frame_id || '(not supplied)';
       document.getElementById('native-camera-clock').textContent = `${frame.source_time_ns} ns · ${frame.clock}`;
@@ -164,8 +166,13 @@ if (typeof document !== 'undefined') {
         document.getElementById('native-telemetry-position').textContent = '—';
         document.getElementById('native-telemetry-velocity').textContent = '—';
       }
-      status.textContent = `Verified replay · frame ${low} of ${frames.length} · RGB8 ${frame.width_px} × ${frame.height_px}`;
-    } catch (error) { status.textContent = `Replay frame unavailable: ${error.message}`; }
+      status.textContent = `Verified ${frames.length} native camera frames · displayed frame ${low} · RGB8 ${frame.width_px} × ${frame.height_px}`;
+    } catch (error) {
+      if (selectedGeneration === generation) {
+        document.getElementById('native-camera-status').textContent = 'Replay frame unavailable';
+        status.textContent = `Replay frame unavailable: ${error.message}`;
+      }
+    }
   };
   if (window.aerotracePlayback) window.aerotracePlayback.onCursor = selectAtTimeline;
   picker.addEventListener('change', async () => {

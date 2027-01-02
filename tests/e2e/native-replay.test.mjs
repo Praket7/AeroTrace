@@ -22,8 +22,17 @@ test('native folder replay UI works without WebGL',async()=>{
   page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push(`${r.url()} ${r.failure()?.errorText}`));
   await page.addInitScript(()=>{
     const digest=crypto.subtle.digest.bind(crypto.subtle);let held=false,release;
+    const read=Blob.prototype.arrayBuffer;let aReads=0,holdFrame=false,releaseFrame;
     window.__digestStarted=new Promise(resolve=>{window.__digestStartedResolve=resolve;});
     window.__releaseDigest=()=>release?.();
+    window.__frameReadStarted=new Promise(resolve=>{window.__frameReadStartedResolve=resolve;});
+    window.__frameReadFinished=new Promise(resolve=>{window.__frameReadFinishedResolve=resolve;});
+    window.__armFrameDecode=()=>{aReads=0;holdFrame=true;};
+    window.__releaseFrameDecode=()=>releaseFrame?.();
+    Blob.prototype.arrayBuffer=function(){
+      if(holdFrame&&this.name==='a.bin'&&++aReads===2){holdFrame=false;window.__frameReadStartedResolve();return new Promise((resolve,reject)=>{releaseFrame=()=>read.call(this).then(value=>{window.__frameReadFinishedResolve();resolve(value);},reject);});}
+      return read.call(this);
+    };
     crypto.subtle.digest=(...args)=>{
       if(held)return digest(...args);
       held=true;window.__digestStartedResolve();
@@ -32,6 +41,11 @@ test('native folder replay UI works without WebGL',async()=>{
   });
   const bundle=await mkdtemp(`${tmpdir()}/aerotrace-native-browser-`);
   const snap=async name=>page.screenshot({path:`${artifacts}/${name}.png`,fullPage:true});
+  const waitForFrame=async(frameId,pixel)=>page.waitForFunction(({frameId,pixel})=>{
+    const canvas=document.querySelector('#native-camera-image');
+    if(document.querySelector('#native-camera-id').textContent!==frameId||canvas.hidden||canvas.width<1||canvas.height<1)return false;
+    return [...canvas.getContext('2d').getImageData(0,0,1,1).data].every((channel,index)=>channel===pixel[index]);
+  },{frameId,pixel});
   try{
     await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`,{waitUntil:'domcontentloaded'});
     await page.locator('#native-replay-entry').click();
@@ -51,20 +65,30 @@ test('native folder replay UI works without WebGL',async()=>{
     assert.equal(await page.locator('#native-replay-cancel').isEnabled(),true,'cancel is actionable while verification is in progress');
     await page.locator('#native-replay-cancel').click();
     assert.equal(await page.locator('#native-replay-status').innerText(),'Import cancelled.');
+    await page.evaluate(()=>window.__armFrameDecode());
     await page.locator('#native-replay-import').setInputFiles(bundle);
+    await page.evaluate(()=>window.__frameReadStarted);
     await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
-    await page.evaluate(()=>window.__releaseDigest());
-    await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
-    assert.equal(await page.locator('#native-camera-id').innerText(),'native-a');
-    assert.deepEqual(await page.locator('#native-camera-image').evaluate(c=>[...c.getContext('2d').getImageData(0,0,1,1).data]),[255,0,0,255]);
+    assert.equal(await page.locator('#native-camera-status').innerText(),'Loading verified replay frame','verification is distinct from first frame display');
     await page.locator('#playback-seek').evaluate(e=>{e.value='1000';e.dispatchEvent(new Event('input',{bubbles:true}));});
-    await page.waitForFunction(()=>document.querySelector('#native-camera-id').textContent==='native-b');
-    assert.deepEqual(await page.locator('#native-camera-image').evaluate(c=>[...c.getContext('2d').getImageData(0,0,1,1).data]),[0,0,255,255]);
+    await waitForFrame('native-b',[0,0,255,255]);
+    await page.evaluate(()=>window.__releaseFrameDecode());
+    await page.evaluate(()=>window.__frameReadFinished);
+    await waitForFrame('native-b',[0,0,255,255]);
+    await page.locator('#playback-seek').evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));});
+    await waitForFrame('native-a',[255,0,0,255]);
+    assert.equal(await page.locator('#native-camera-id').innerText(),'native-a');
+    await page.locator('#playback-seek').evaluate(e=>{e.value='1000';e.dispatchEvent(new Event('input',{bubbles:true}));});
+    await waitForFrame('native-b',[0,0,255,255]);
     assert.match(await page.locator('#native-telemetry-clock').innerText(),/px4_boot_ms → gazebo_sim_time_ns has no verified mapping/);
     await snap('native-replay-seek');
+    await page.locator('#playback-seek').evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));e.value='1000';e.dispatchEvent(new Event('input',{bubbles:true}));});
+    await waitForFrame('native-b',[0,0,255,255]);
+    await snap('native-replay-rapid-seek');
     await page.locator('#playback-seek').evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));});
+    await waitForFrame('native-a',[255,0,0,255]);
     await page.locator('#playback-play').click();
-    await page.waitForFunction(()=>document.querySelector('#native-camera-id').textContent==='native-b',{timeout:3000});
+    await waitForFrame('native-b',[0,0,255,255]);
     await snap('native-replay-playing');
     await page.locator('#native-replay-return').click();
     assert.equal(await page.locator('#replay-source-label').innerText(),'SYNTHETIC FIXTURE','return action exits native replay');
