@@ -30,6 +30,8 @@ test('synthetic workstation seek, frame states and comparison', async () => {
   browser = await chromium.launch({headless: true, ...(process.env.REPLAY_BROWSER_EXECUTABLE ? {executablePath: process.env.REPLAY_BROWSER_EXECUTABLE} : {}), ...(process.env.REPLAY_BROWSER_CHANNEL ? {channel: process.env.REPLAY_BROWSER_CHANNEL} : {}), args: ['--use-gl=angle', '--use-angle=swiftshader']});
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
   const errors = [];
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(`console: ${message.text()}`); });
   page.on('requestfailed', request => errors.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText}`));
@@ -38,7 +40,10 @@ test('synthetic workstation seek, frame states and comparison', async () => {
   const seek = async value => page.locator('#playback-seek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, value);
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/web/tools.html?view=replay`, {waitUntil: 'domcontentloaded', timeout: 60000});
-    await page.waitForFunction(() => !document.querySelector('#observer-message')?.textContent.includes('Loading'), null, {timeout: 10000});
+    await page.waitForFunction(() => document.body.dataset.toolsView === 'replay' &&
+      document.querySelector('#playback-status')?.textContent.trim() === 'Paused synthetic fixture', null, {timeout: 10000});
+    assert.equal(requests.some(url => new URL(url).pathname.endsWith('/observer.mjs')), false,
+      'replay readiness must not depend on the scene observer module');
     assert.equal(await page.locator('.timeline').isVisible(), true,
       'the detailed timeline must be visible before its contents are inspected');
     assert.equal(await page.locator('#playback-status').innerText(), 'Paused synthetic fixture');
