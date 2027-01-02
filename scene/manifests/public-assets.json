@@ -294,7 +294,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "d5a66e24c07fe12b5d219ac0c1739251c6be66e33149bb9b167ba096bc86a7a0"
+      "sha256": "86ff6a31ca71fbe2a638dcac0e4f9e0b3c91eb6a33630ae22d5cf795d12ab868"
     },
     {
       "path": "web/investigation.mjs",
@@ -342,7 +342,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "1d4ed08b3ce8a1fa03681607644231d6cab17d4d467ea2673d93298ab0472ca8"
+      "sha256": "a7af3a7a373be4021f806f8f39214db75e5be495f5dbc4de19f37afbbad271c3"
     },
     {
       "path": "web/observer-scene.mjs",
@@ -358,7 +358,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "96eb38455d8b8fa0a55a3212c9facc2676bd13e7e9a51b0d57ff4ba1bf815359"
+      "sha256": "3e276ccacd5eed5e50525d4956276c8122f786edfeb1937f00d60fe59aefe496"
     },
     {
       "path": "web/optical-flow.mjs",

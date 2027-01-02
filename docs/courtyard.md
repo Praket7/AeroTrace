@@ -1,6 +1,6 @@
 # Industrial courtyard blockout
 
-This is a **simulated, unrendered blockout**, not a visually accepted scene or a physically validated environment. `scene/manifests/courtyard.json` is the single source for boxes, colors, collision flags and five observer eye/target pairs. Run `python3 scripts/build_scene.py` after changes; `--check` verifies the checked-in SDF is current. `gz sim scene/worlds/courtyard.sdf` is the intended manual inspection entry point; a successful launch has not been established here. The generator also writes browser-ready box data; no browser renderer exists yet.
+This is a **simulated blockout**, not a visually accepted scene or a physically validated environment. `scene/manifests/courtyard.json` is the single source for boxes, colors, collision flags and five observer eye/target pairs. Run `python3 scripts/build_scene.py` after changes; `--check` verifies the checked-in SDF and browser scene data are current. The Three.js observer in `web/index.html` can load the five authored reference camera poses; its scene and vehicle pose are synthetic. `gz sim scene/worlds/courtyard.sdf` is the intended native inspection entry point; a successful launch has not been established here.
 
 The frame is right-handed, +X east, +Y north, +Z up, in metres. Boxes use centre positions and axis-aligned dimensions. The 80 × 60 m ground has its top at z=0; the 12 × 8 × 4 m building has its footprint centred at (0, 10); the 2.5 m pad is centred at (8, 0), with its asymmetric mark towards +Y. Perimeter walls are closed: this is a static visual/physics blockout, not an approved flight corridor. Check the actual vehicle, clearance and mission path before any flight. Surface paint and facade details are visual-only; their underlying ground or building provides collision. Every collision-bearing box has identical visual and collision bounds. Thin overlays have deliberate z offsets. Box overlap at building and roof details is intentional; no collision or flight test has been run.
 
@@ -48,6 +48,25 @@ Evidence recorded 2027-01-01 17:43 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m un
 Evidence recorded 2027-01-01 15:58 UTC: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_scene tests.test_scene_validation` passed 20 tests; `python3 scripts/build_scene.py --check` passed; `python3 scripts/validate_scene.py` returned 0 errors and five existing observer-view clipping warnings; and `gz sdf -k scene/worlds/courtyard.sdf` reported `Valid.` The runtime attempt `gz sim -s --iterations 1 scene/worlds/courtyard.sdf` exited with signal 11 in Gazebo's Ogre2/OpenGL render-engine plugin initialization on this host, before a server could publish topics. A subsequent `gz topic -l` returned an empty listing. Therefore scene parsing and generated sensor configuration are verified, but native runtime loading, image delivery and camera-topic presence remain unverified. The supported project profile is macOS 15 Sequoia arm64 with Gazebo Harmonic; this host has previously been inventoried outside that OS target in [compatibility findings](compatibility.md).
 
 ## Evidence and remaining acceptance
+
+The browser observer's “Reference view” selector applies the exact eye, target
+and up vectors from `scene/manifests/courtyard.json`, so the five authored
+angles can be revisited for visual comparisons. This is a reproducible camera
+selection aid, not saved visual-regression evidence: renderer version, browser,
+GPU, viewport, quality preset and image still need to be recorded with each
+capture. No screenshot from this increment is claimed as observed unless a
+browser capture is produced and reviewed. Native Gazebo and policy-camera
+captures remain separate acceptance work.
+
+Evidence recorded 2027-01-01: `node tests/browser/observer-quality.mjs` passed,
+including world-up and invalid-pose checks; `node --check web/observer.mjs`,
+`python3 scripts/validate_reference_views.py`, and
+`python3 scripts/build_scene.py --check` passed. `npm run build` stopped at the
+asset preflight because the checkout has no `node_modules/three` files (four
+declared build inputs are absent). A real browser screenshot was therefore not
+captured; no visual legibility, material response, shadow or performance claim
+is made. Install the lockfile-pinned dependencies and capture each named view
+at a fixed viewport/preset to complete rendered visual regression evidence.
 
 Checks run on 2026-12-31 (local date):
 

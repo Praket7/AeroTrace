@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildObserverScene } from './observer-scene.mjs';
-import { MATERIAL_PRESETS, observerPixelRatio } from './observer-quality.mjs';
+import { MATERIAL_PRESETS, observerPixelRatio, applyReferenceView } from './observer-quality.mjs';
 
 const host = document.getElementById('observer-host');
 const message = document.getElementById('observer-message');
 try {
-  const [sceneResponse, poseResponse] = await Promise.all([
-    fetch('./public/scenes/courtyard.json'), fetch('../tests/fixtures/synthetic_run/telemetry.jsonl')
+  const [sceneResponse, poseResponse, viewsResponse] = await Promise.all([
+    fetch('./public/scenes/courtyard.json'), fetch('../tests/fixtures/synthetic_run/telemetry.jsonl'), fetch('../scene/manifests/courtyard.json')
   ]);
-  if (!sceneResponse.ok || !poseResponse.ok) throw new Error('Scene or fixture could not be loaded');
+  if (!sceneResponse.ok || !poseResponse.ok || !viewsResponse.ok) throw new Error('Scene, fixture or authored camera views could not be loaded');
   const description = await sceneResponse.json();
+  const authoring = await viewsResponse.json();
   const pose = JSON.parse((await poseResponse.text()).split('\n')[0]);
   const {scene, vehicle, sun} = buildObserverScene(description, pose);
   const renderer = new THREE.WebGLRenderer({antialias: true});
@@ -55,6 +56,18 @@ try {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0,0,0);
   controls.update();
+  const referenceSelect = document.getElementById('observer-reference-view');
+  for (const view of authoring.views) {
+    const option = document.createElement('option');
+    option.value = view.id;
+    option.textContent = view.id.replaceAll('_', ' ');
+    referenceSelect.append(option);
+  }
+  referenceSelect.addEventListener('change', () => {
+    const view = authoring.views.find(item => item.id === referenceSelect.value);
+    if (view) applyReferenceView(camera, controls, view);
+    render();
+  });
   const label = document.createElement('span');
   label.className = 'observer-object-label';
   label.textContent = 'Vehicle · synthetic pose';
