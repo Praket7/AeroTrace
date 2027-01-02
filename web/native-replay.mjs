@@ -66,6 +66,21 @@ export async function validateReplayFiles(files, {maxBytes = DEFAULT_IMPORT_BYTE
     frame.file = data;
   }
   frames.sort((a, b) => a.source_time_ns - b.source_time_ns);
+  const readJsonLines = async path => {
+    const file = byPath.get(path);
+    if (!file) return [];
+    if (!listed.has(path)) throw new Error(`Bundle inventory does not protect ${path}`);
+    try { return (await file.text()).split('\n').filter(Boolean).map(line => JSON.parse(line)); }
+    catch { throw new Error(`Invalid JSONL in ${path}`); }
+  };
+  frames.policyEvents = await readJsonLines('policy-events.jsonl');
+  frames.missionEvidence = null;
+  if (byPath.has('native-mission-evidence.json')) {
+    if (!listed.has('native-mission-evidence.json')) throw new Error('Bundle inventory does not protect native-mission-evidence.json');
+    try { frames.missionEvidence = JSON.parse(await byPath.get('native-mission-evidence.json').text()); }
+    catch { throw new Error('Invalid JSON in native-mission-evidence.json'); }
+    if (!frames.missionEvidence || typeof frames.missionEvidence !== 'object' || !Array.isArray(frames.missionEvidence.decisions) || !Array.isArray(frames.missionEvidence.observed_transitions)) throw new Error('Unsupported native mission evidence');
+  }
   const telemetryFile = byPath.get('native-telemetry.jsonl');
   frames.nativeTelemetry = [];
   if (telemetryFile) {
@@ -110,6 +125,13 @@ if (typeof document !== 'undefined') {
     let low = 0, high = frames.length;
     while (low < high) { const middle = (low + high) >> 1; if (frames[middle].source_time_ns <= timeNs) low = middle + 1; else high = middle; }
     const frame = frames[Math.max(0, low - 1)];
+    const nativePlot = document.getElementById('timeline-native-data');
+    if (nativePlot) {
+      const decisions = (frames.missionEvidence?.decisions || []).filter(row => row.input_frame_id === frame.frame_id && row.frame_source_time_ns === frame.source_time_ns);
+      nativePlot.textContent = decisions.length
+        ? `Policy decisions · ${decisions.map(row => `${row.phase || row.status || 'decision'} (${row.frame_source_time_ns} ns · ${frame.clock})`).join('; ')}`
+        : 'Policy decisions unavailable at this camera time · no mission decision references this verified frame and timestamp.';
+    }
     if (frame === lastSelectedFrame) return;
     lastSelectedFrame = frame;
     try {
@@ -164,7 +186,23 @@ if (typeof document !== 'undefined') {
       const axis = document.querySelector('.plot-axis');
       if (axis) { axis.firstElementChild.textContent = 'camera start'; axis.lastElementChild.textContent = `${(spanMs / 1000).toFixed(3)} s`; }
       const badge = document.getElementById('replay-source-label');
-      if (badge) badge.textContent = 'NATIVE CAMERA · FIXTURE PLOT';
+      if (badge) badge.textContent = 'NATIVE CAMERA · SOURCE DATA';
+      const plot = document.getElementById('timeline-plot');
+      if (plot) { plot.replaceChildren(plot.querySelector('#timeline-cursor')); plot.setAttribute('aria-label', 'Native replay camera time; no synthetic telemetry plotted.'); }
+      for (const id of ['timeline-choices', 'failure-bookmarks']) { const node = document.getElementById(id); if (node) node.replaceChildren(); }
+      document.querySelector('.event-filters').hidden = true;
+      document.getElementById('event-previous').parentElement.hidden = true;
+      const plotLabel = document.querySelector('.timeline-plot-label');
+      if (plotLabel) plotLabel.textContent = 'Measured telemetry · unavailable unless a verified native clock mapping is supplied';
+      document.querySelector('.timeline > .timeline-help').textContent = 'Native camera seek and playback use camera source time. Telemetry and events appear only with verified mapping; no interpolation or inferred clock offset is used.';
+      const eventHeading = document.querySelector('#failure-bookmarks')?.parentElement?.querySelector('h3');
+      if (eventHeading) eventHeading.textContent = 'Native replay events';
+      const nativePlot = document.getElementById('timeline-native-data');
+      if (nativePlot) nativePlot.textContent = frames.policyEvents.length
+        ? 'Policy event records are present, but their UTC timestamps have no verified mapping to the camera simulation clock.'
+        : 'No clock-aligned native policy or mission events in this bundle.';
+      const eventHelp = document.querySelector('#failure-bookmarks')?.parentElement?.querySelector('p.timeline-help');
+      if (eventHelp) eventHelp.textContent = 'Mission phase transitions use telemetry or monotonic clocks without a verified camera mapping and are unavailable on this axis.';
       window.aerotraceNativeReplayActive = true;
       status.textContent = `Verified ${frames.length} native camera frames. Telemetry is selected only when the bundle declares a matching simulation clock.`;
       await selectAtTimeline();
@@ -172,4 +210,20 @@ if (typeof document !== 'undefined') {
   });
   document.getElementById('native-replay-cancel').addEventListener('click', () => importController?.abort());
   seek.addEventListener('input', selectAtTimeline);
+  document.getElementById('native-replay-return')?.addEventListener('click', () => {
+    importController?.abort(); frames = []; lastSelectedFrame = null; generation++;
+    window.aerotraceNativeReplayActive = false;
+    canvas.hidden = true; document.getElementById('native-camera-message').hidden = false;
+    document.getElementById('native-camera-message').textContent = 'No native replay frame selected';
+    document.getElementById('native-camera-status').textContent = 'Unavailable';
+    for (const id of ['native-camera-id','native-camera-clock','native-camera-arrival','native-camera-recorded','native-telemetry-clock','native-telemetry-position','native-telemetry-velocity']) document.getElementById(id).textContent = '—';
+    document.getElementById('telemetry-status').textContent = 'No native replay imported';
+    document.getElementById('replay-source-label').textContent = 'SYNTHETIC FIXTURE';
+    document.querySelector('.timeline > .timeline-help').textContent = 'Synthetic timeline only; observer, camera and inspector telemetry do not follow it. Select a sample or event to seek. No interpolation between samples. Space: play/pause · Right arrow: step 0.1 s · Home/End: seek bounds.';
+    document.querySelector('.event-filters').hidden = false;
+    document.getElementById('event-previous').parentElement.hidden = false;
+    document.getElementById('native-replay-status').textContent = 'Returned to simulation fixture view.';
+    picker.value = '';
+    window.aerotracePlayback?.setFixtureView?.();
+  });
 }

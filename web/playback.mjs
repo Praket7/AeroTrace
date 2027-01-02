@@ -38,6 +38,8 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null, s
   const seek = doc.getElementById('playback-seek'), speed = doc.getElementById('playback-speed');
   const status = doc.getElementById('playback-status'), time = doc.getElementById('playback-time');
   let playbackSource = source;
+  let nativeTimeline = false;
+  const fixtureDuration = clock.state().durationMs;
   let renderTimeline = () => {};
   const refresh = state => render(state);
   const renderInvestigation = doc.getElementById('investigation-time') ? mountInvestigation(doc) : () => {};
@@ -52,7 +54,7 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null, s
     status.textContent = playbackSource === 'recorded'
       ? (state.cursorMs >= state.durationMs ? 'End of recorded run · seek back to play or step' : state.playing ? 'Playing recorded run' : 'Paused recorded run')
       : (state.cursorMs >= state.durationMs ? 'End of fixture · seek back to play or step' : state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture');
-    renderTimeline(state);
+    if (!nativeTimeline) renderTimeline(state);
     renderInvestigation(state);
     if (typeof window !== 'undefined') window.aerotracePlayback?.onCursor?.(state.cursorMs);
   }
@@ -74,10 +76,31 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null, s
   if (doc.getElementById('timeline-plot')) renderTimeline = mountTimeline(doc, value => render(clock.seek(value)), recording);
   render(clock.state());
   if (typeof window !== 'undefined') window.aerotracePlayback = {clock, render: refresh, setRecordedDuration(value) {
+    nativeTimeline = true;
     playbackSource = 'recorded';
     clock.setDuration(value);
     const badge = doc.getElementById('replay-source-label');
     if (badge) badge.textContent = 'VERIFIED NATIVE BUNDLE';
+    render(clock.seek(0));
+  }, setFixtureView() {
+    nativeTimeline = false;
+    playbackSource = 'synthetic';
+    clock.setDuration(fixtureDuration);
+    const seekLabel = seek.closest('.timeline-track')?.querySelector('label');
+    if (seekLabel) seekLabel.firstChild.textContent = 'Fixture simulation time · ';
+    seek.setAttribute('aria-label', 'Seek fixture simulation time');
+    const axis = doc.querySelector('.plot-axis');
+    if (axis) { axis.firstElementChild.textContent = '0 s'; axis.lastElementChild.textContent = `${(fixtureDuration / 1000).toFixed(0)} s`; }
+    const badge = doc.getElementById('replay-source-label');
+    if (badge) badge.textContent = 'SYNTHETIC FIXTURE';
+    const nativeData = doc.getElementById('timeline-native-data');
+    if (nativeData) nativeData.textContent = '';
+    const plotLabel = doc.querySelector('.timeline-plot-label');
+    if (plotLabel) plotLabel.textContent = 'Down position · local NED (m), simulation time (s)';
+    const eventHeading = doc.getElementById('failure-bookmarks')?.parentElement?.querySelector('h3');
+    if (eventHeading) eventHeading.textContent = 'Events · synthetic fixture';
+    const eventHelp = doc.getElementById('failure-bookmarks')?.parentElement?.querySelector('p.timeline-help');
+    if (eventHelp) eventHelp.textContent = 'Failure bookmarks are illustrative labels only. They are not detected outcomes and have no linked cause or run data.';
     render(clock.seek(0));
   }};
   function tick() { render(clock.update()); requestAnimationFrame(tick); }
