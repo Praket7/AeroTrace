@@ -177,7 +177,7 @@ if (typeof document !== 'undefined') {
       const budgetMiB = Math.min(MAX_IMPORT_BYTES / 1024 / 1024, Math.max(1, Number(document.getElementById('native-replay-budget').value) || DEFAULT_IMPORT_BYTES / 1024 / 1024));
       frames = await validateReplayFiles(picker.files, {maxBytes: Math.round(budgetMiB * 1024 * 1024), signal: controller.signal,
         onProgress: ({verifiedBytes, totalBytes, path}) => { if (controller === importController) status.textContent = `Verifying ${path} · ${(verifiedBytes / 1024 / 1024).toFixed(1)} / ${(totalBytes / 1024 / 1024).toFixed(1)} MiB`; }});
-      if (controller !== importController) return;
+      if (controller !== importController || controller.signal.aborted) return;
       const spanMs = (frames.at(-1).source_time_ns - frames[0].source_time_ns) / 1e6;
       window.aerotracePlayback?.setRecordedDuration(spanMs);
       seek.step = '1';
@@ -206,9 +206,17 @@ if (typeof document !== 'undefined') {
       window.aerotraceNativeReplayActive = true;
       status.textContent = `Verified ${frames.length} native camera frames. Telemetry is selected only when the bundle declares a matching simulation clock.`;
       await selectAtTimeline();
-    } catch (error) { status.textContent = `Import failed: ${error.message}`; }
+      if (controller === importController) importController = null;
+    } catch (error) {
+      if (controller !== importController) return;
+      status.textContent = controller.signal.aborted ? 'Import cancelled.' : `Import failed: ${error.message}`;
+    }
   });
-  document.getElementById('native-replay-cancel').addEventListener('click', () => importController?.abort());
+  document.getElementById('native-replay-cancel').addEventListener('click', () => {
+    if (!importController || importController.signal.aborted) return;
+    importController.abort();
+    status.textContent = 'Import cancelled.';
+  });
   seek.addEventListener('input', selectAtTimeline);
   document.getElementById('native-replay-return')?.addEventListener('click', () => {
     importController?.abort(); frames = []; lastSelectedFrame = null; generation++;

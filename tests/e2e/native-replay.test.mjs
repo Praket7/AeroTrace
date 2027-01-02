@@ -20,10 +20,19 @@ test('native folder replay UI works without WebGL',async()=>{
   browser=await chromium.launch({headless:true,...(process.env.REPLAY_BROWSER_EXECUTABLE?{executablePath:process.env.REPLAY_BROWSER_EXECUTABLE}:{}),...(process.env.REPLAY_BROWSER_CHANNEL?{channel:process.env.REPLAY_BROWSER_CHANNEL}:{})});
   const page=await browser.newPage({viewport:{width:390,height:844}}), errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push(`${r.url()} ${r.failure()?.errorText}`));
+  await page.addInitScript(()=>{
+    const digest=crypto.subtle.digest.bind(crypto.subtle);let held=false,release;
+    window.__digestStarted=new Promise(resolve=>{window.__digestStartedResolve=resolve;});
+    window.__releaseDigest=()=>release?.();
+    crypto.subtle.digest=(...args)=>{
+      if(held)return digest(...args);
+      held=true;window.__digestStartedResolve();
+      return new Promise((resolve,reject)=>{release=()=>digest(...args).then(resolve,reject);});
+    };
+  });
   const bundle=await mkdtemp(`${tmpdir()}/aerotrace-native-browser-`);
   const snap=async name=>page.screenshot({path:`${artifacts}/${name}.png`,fullPage:true});
   try{
-    await page.addInitScript(()=>{const d=crypto.subtle.digest.bind(crypto.subtle);crypto.subtle.digest=(...x)=>new Promise((ok,no)=>setTimeout(()=>d(...x).then(ok,no),120));});
     await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`,{waitUntil:'domcontentloaded'});
     await page.locator('#native-replay-entry').click();
     assert.equal(await page.locator('.native-replay-picker').isVisible(),true,'primary workstation entry reveals native import at narrow width');
@@ -37,10 +46,14 @@ test('native folder replay UI works without WebGL',async()=>{
     await writeFile(`${bundle}/bundle.json`,JSON.stringify({schema_version:1,artifacts:inventory}));
     await page.locator('#native-replay-import').setInputFiles(bundle);
     await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.startsWith('Verifying '));
+    await page.evaluate(()=>window.__digestStarted);
     assert.equal(await page.locator('#native-replay-cancel').isVisible(),true,'cancel remains visible while verification is in progress');
+    assert.equal(await page.locator('#native-replay-cancel').isEnabled(),true,'cancel is actionable while verification is in progress');
     await page.locator('#native-replay-cancel').click();
-    await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Import cancelled'));
+    assert.equal(await page.locator('#native-replay-status').innerText(),'Import cancelled.');
     await page.locator('#native-replay-import').setInputFiles(bundle);
+    await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
+    await page.evaluate(()=>window.__releaseDigest());
     await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
     assert.equal(await page.locator('#native-camera-id').innerText(),'native-a');
     assert.deepEqual(await page.locator('#native-camera-image').evaluate(c=>[...c.getContext('2d').getImageData(0,0,1,1).data]),[255,0,0,255]);
