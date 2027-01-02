@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import importlib
 import math
+import select
 import socket
 import time
 
@@ -18,6 +19,8 @@ class LocalPosition:
     frame: str
     position_m: tuple[float, float, float]
     velocity_m_s: tuple[float, float, float]
+    received_monotonic_s: float | None = None
+    source_age_s: float | None = None
 
 
 @dataclass(frozen=True)
@@ -45,7 +48,8 @@ class MavlinkTelemetryReceiver:
     MAX_DATAGRAM_BYTES = 280
 
     def __init__(self, port=14555, *, dialect='common', bind_host='127.0.0.1',
-                 source_system=None, source_component=None):
+                 source_system=None, source_component=None, max_source_age_s=1.0,
+                 max_drain_packets=64):
         if bind_host != '127.0.0.1':
             raise ValueError('receiver binds only to IPv4 loopback 127.0.0.1')
         if type(port) is not int or not 0 <= port <= 65535:
@@ -55,6 +59,10 @@ class MavlinkTelemetryReceiver:
         for value, name in ((source_system, 'source_system'), (source_component, 'source_component')):
             if value is not None and (type(value) is not int or not 1 <= value <= 255):
                 raise ValueError(name + ' must be an integer from 1 through 255')
+        if type(max_source_age_s) not in (int, float) or not math.isfinite(max_source_age_s) or max_source_age_s <= 0:
+            raise ValueError('max_source_age_s must be positive and finite')
+        if type(max_drain_packets) is not int or not 1 <= max_drain_packets <= 1024:
+            raise ValueError('max_drain_packets must be an integer from 1 through 1024')
         try:
             module = importlib.import_module('pymavlink.dialects.v20.' + dialect)
             mavlink_type = module.MAVLink
@@ -68,6 +76,10 @@ class MavlinkTelemetryReceiver:
         self._socket.bind(('127.0.0.1', port))
         self._socket.settimeout(0.25)
         self._last_sequence = {}
+        self.max_source_age_s = float(max_source_age_s)
+        self.max_drain_packets = max_drain_packets
+        self._source_anchor = {}
+        self._last_source_time = {}
         self.latest_attitude = None
         self._counts = dict(datagrams=0, valid_packets=0, mapped_messages=0,
                             malformed_packets=0, sequence_gaps=0, sequence_duplicates=0,
@@ -85,23 +97,33 @@ class MavlinkTelemetryReceiver:
         self._socket.close()
 
     def recv(self, timeout=None):
-        """Return next mapped LOCAL_POSITION_NED, or None on timeout/non-target packets."""
+        """Return newest fresh position in a bounded queue drain.
+
+        PX4 boot milliseconds are compared only with a receiver-local anchor made
+        from an accepted sample and monotonic arrival time; no UTC alignment is implied.
+        """
         if timeout is not None and (type(timeout) not in (int, float) or timeout < 0):
             raise ValueError('timeout must be a nonnegative number or None')
         deadline = None if timeout is None else time.monotonic() + timeout
         first_poll = True
+        drained = 0
+        newest = None
         while True:
-            wait = 0.25 if deadline is None else max(0.0, min(0.25, deadline - time.monotonic()))
-            if deadline is not None and wait <= 0 and not first_poll:
+            wait = (0.25 if deadline is None else max(0.0, min(0.25, deadline - time.monotonic()))) if first_poll else 0.002
+            if drained >= self.max_drain_packets:
+                break
+            if deadline is not None and wait <= 0 and not first_poll and drained == 0:
                 return None
             self._socket.settimeout(wait)
             first_poll = False
             try:
                 packet, address = self._socket.recvfrom(self.MAX_DATAGRAM_BYTES + 1)
             except (socket.timeout, BlockingIOError):
-                if deadline is not None and time.monotonic() >= deadline:
-                    return None
-                continue
+                if deadline is None and drained == 0:
+                    continue
+                break
+            drained += 1
+            arrival_monotonic = time.monotonic()
             self._counts['datagrams'] += 1
             if (address[0] != '127.0.0.1' or len(packet) > self.MAX_DATAGRAM_BYTES or
                     not packet or packet[0] != 0xfd):
@@ -158,8 +180,43 @@ class MavlinkTelemetryReceiver:
                                             provenance='mavlink_transport')
                 if mapped.status == 'available':
                     self._counts['mapped_messages'] += 1
-                    return mapped
+                    sample = mapped.sample
+                    source_key = (system, component)
+                    previous_stamp = self._last_source_time.get(source_key)
+                    if previous_stamp is not None:
+                        delta_ms = (sample.source_time_ms - previous_stamp) & 0xffffffff
+                        if delta_ms == 0 or delta_ms >= 0x80000000:
+                            continue
+                    anchor = self._source_anchor.get(source_key)
+                    age_s = 0.0
+                    if anchor is not None:
+                        anchor_stamp, anchor_arrival = anchor
+                        expected_ms = (anchor_stamp + round((arrival_monotonic - anchor_arrival) * 1000)) & 0xffffffff
+                        age_ms = ((expected_ms - sample.source_time_ms + 0x80000000) & 0xffffffff) - 0x80000000
+                        age_s = max(0.0, age_ms / 1000.0)
+                        if age_s > self.max_source_age_s:
+                            continue
+                    self._last_source_time[source_key] = sample.source_time_ms
+                    if anchor is None:
+                        self._source_anchor[source_key] = (sample.source_time_ms, arrival_monotonic)
+                    else:
+                        # Keep the earliest offset: later scheduling jitter must not
+                        # make queued old source timestamps appear fresh.
+                        offset = arrival_monotonic - sample.source_time_ms / 1000.0
+                        old_offset = anchor[1] - anchor[0] / 1000.0
+                        if offset < old_offset:
+                            self._source_anchor[source_key] = (sample.source_time_ms, arrival_monotonic)
+                    sample = LocalPosition(**{**sample.__dict__,
+                        'received_monotonic_s': arrival_monotonic, 'source_age_s': age_s})
+                    if newest is None or ((sample.source_time_ms - newest.source_time_ms) & 0xffffffff) < 0x80000000:
+                        newest = sample
+                    continue
                 self._counts['malformed_packets'] += 1
+        backlog_remains = (drained >= self.max_drain_packets and
+                           bool(select.select([self._socket], [], [], 0)[0]))
+        if newest is not None and not backlog_remains:
+            return TelemetryResult('available', newest)
+        return None
 
 
 def map_local_position(message, *, source_system, source_component, arrival_utc, provenance):

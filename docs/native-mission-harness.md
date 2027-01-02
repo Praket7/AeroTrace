@@ -84,6 +84,43 @@ autopilot PX4). A bounded timeout prevents the UDP `send()` call from being
 treated as proof of a receiver. PX4 documents Offboard's setpoint stream and
 mode requirements in its [v1.16 Offboard guide](https://docs.px4.io/v1.16/en/flight_modes_fw/offboard).
 
+`MavlinkTelemetryReceiver.recv()` drains a bounded batch (64 datagrams by
+default) and returns the newest advancing `LOCAL_POSITION_NED` sample. It
+withholds a candidate if the packet cap is reached while more packets remain
+queued, allowing subsequent calls to drain the backlog without labeling an
+older batch live.
+rejects repeated or backward `time_boot_ms` values and estimates source age
+against the receiver's monotonic arrival anchor, with a default one-second
+bound. The MAVLink common message definition specifies `time_boot_ms` as
+milliseconds since boot ([`LOCAL_POSITION_NED`](https://mavlink.io/en/messages/common.html#LOCAL_POSITION_NED)).
+`received_monotonic_s` is receiver arrival time; `source_age_s` is an
+inferred PX4 boot-clock age, not a synchronized clock measurement. Initial
+queue age cannot be established until an advancing sample has anchored the
+stream, so this check does not replace a measured clock mapping. The mission's
+existing takeoff deadline and fail-closed timeout remain in force.
+
+The velocity sender encodes `SET_POSITION_TARGET_LOCAL_NED` in
+`MAV_FRAME_LOCAL_NED` with mask `0x0DC7`: position, acceleration, yaw and yaw
+rate ignored, velocity active. Mode acceptance still requires the command ACK
+and a PX4 heartbeat reporting Offboard; arm still requires explicit
+`simulation_opt_in=True` and an accepted arm ACK. These properties have
+constructed and loopback test coverage; no native takeoff altitude or ACK is
+claimed without a captured SITL mission log.
+
+REPAIR-TELEMETRY-FRESHNESS verification:
+`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3 -m unittest discover -s
+tests -q` passed 473 tests with 6 skips after `npm ci --ignore-scripts
+--no-audit --no-fund` restored the locked Three.js inputs. Focused telemetry,
+capture and SITL-control tests passed 47 tests before the setpoint-mask
+assertion and bounded-drain test were added; the full suite includes those checks. `git diff
+--check` passed. Preflight was retried and rejected this
+host (macOS 27.3.1 rather than the documented macOS 15 target), missing Ninja,
+and missing PX4 Makefile at the documented checkout. No PX4 process or mission
+log was produced, so the reported takeoff timeout's actual altitude and ACKs
+remain unverified. GitHub's latest completed `main` Checks run was successful
+but predates this uncommitted change; current-commit GitHub checks cannot run
+until the runner creates a commit and pushes it.
+
 ## Focused verification
 
 Focused verification: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:tests python3

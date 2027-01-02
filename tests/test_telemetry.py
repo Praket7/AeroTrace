@@ -61,10 +61,10 @@ class MavlinkReceiverTests(unittest.TestCase):
         self.sender.close()
         self.receiver.close()
 
-    def send_local(self, seq, *, x=1.0, system=42, component=17):
+    def send_local(self, seq, *, x=1.0, stamp=1200, system=42, component=17):
         encoder = self.common.MAVLink(None, srcSystem=system, srcComponent=component)
         encoder.seq = seq
-        packet = encoder.local_position_ned_encode(1200, x, 2.0, -3.0, .1, .2, -.3).pack(encoder)
+        packet = encoder.local_position_ned_encode(stamp, x, 2.0, -3.0, .1, .2, -.3).pack(encoder)
         self.sender.sendto(packet, self.receiver.address)
 
     def test_packet_parse_and_mapping(self):
@@ -75,6 +75,8 @@ class MavlinkReceiverTests(unittest.TestCase):
         self.assertEqual((result.sample.source_system, result.sample.source_component), (42, 17))
         self.assertEqual(result.sample.provenance, 'mavlink_transport')
         self.assertTrue(result.sample.arrival_utc.endswith('Z'))
+        self.assertIsNotNone(result.sample.received_monotonic_s)
+        self.assertGreaterEqual(result.sample.source_age_s, 0)
         self.assertEqual(self.receiver.stats.mapped_messages, 1)
 
     def test_zero_timeout_polls_available_loopback_datagram(self):
@@ -102,9 +104,9 @@ class MavlinkReceiverTests(unittest.TestCase):
         self.assertGreater(attitude['received_monotonic_s'], 0)
 
     def test_sequence_gap_duplicate_out_of_order_and_wrap(self):
-        self.send_local(254)
+        self.send_local(254, stamp=1200)
         self.assertIsNotNone(self.receiver.recv(timeout=1))
-        self.send_local(1)
+        self.send_local(1, stamp=1210)
         self.assertIsNotNone(self.receiver.recv(timeout=1))
         self.assertEqual(self.receiver.stats.sequence_gaps, 2)
         self.send_local(1)
@@ -113,6 +115,47 @@ class MavlinkReceiverTests(unittest.TestCase):
         self.send_local(0)
         self.assertIsNone(self.receiver.recv(timeout=.05))
         self.assertEqual(self.receiver.stats.sequence_out_of_order, 1)
+
+    def test_backlog_returns_newest_sample_and_bounds_drain(self):
+        for seq, stamp in enumerate(range(1200, 1260, 10)):
+            self.send_local(seq, stamp=stamp, x=float(seq))
+        result = self.receiver.recv(timeout=1)
+        self.assertEqual(result.sample.position_m[0], 5.0)
+        self.assertEqual(result.sample.source_time_ms, 1250)
+        self.assertEqual(self.receiver.stats.mapped_messages, 6)
+        self.assertIsNone(self.receiver.recv(timeout=0))
+
+    def test_configured_drain_limit_caps_packets_per_call(self):
+        bounded = MavlinkTelemetryReceiver(0, source_system=42, source_component=17,
+                                           max_drain_packets=2)
+        try:
+            encoder = self.common.MAVLink(None, srcSystem=42, srcComponent=17)
+            for seq, stamp in enumerate((1200, 1210, 1220, 1230, 1240)):
+                encoder.seq = seq
+                packet = encoder.local_position_ned_encode(stamp, float(seq), 2.0, -3.0,
+                                                           .1, .2, -.3).pack(encoder)
+                self.sender.sendto(packet, bounded.address)
+            first = bounded.recv(timeout=1)
+            self.assertIsNone(first)  # more queued data: do not return an older batch as live
+            self.assertEqual(bounded.stats.datagrams, 2)
+            second = bounded.recv(timeout=0)
+            self.assertIsNone(second)
+            self.assertEqual(bounded.stats.datagrams, 4)
+            final = bounded.recv(timeout=0)
+            self.assertEqual(final.sample.position_m[0], 4.0)
+        finally:
+            bounded.close()
+
+    def test_repeated_and_delayed_source_timestamps_are_not_returned_as_live(self):
+        self.send_local(1, stamp=1200)
+        self.assertIsNotNone(self.receiver.recv(timeout=1))
+        self.send_local(2, stamp=1200)
+        self.assertIsNone(self.receiver.recv(timeout=1))
+        # Source time advancing far less than receiver time means this sample
+        # sat in a queue and is beyond the declared source-age bound.
+        time.sleep(1.05)
+        self.send_local(3, stamp=1210)
+        self.assertIsNone(self.receiver.recv(timeout=1))
 
     def test_malformed_and_foreign_packets(self):
         self.sender.sendto(b'not mavlink', self.receiver.address)

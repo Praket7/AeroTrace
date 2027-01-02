@@ -395,6 +395,7 @@ class MissionLauncherTests(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0].get_type(), 'SET_POSITION_TARGET_LOCAL_NED')
         self.assertEqual(messages[0].coordinate_frame, mavlink.MAV_FRAME_LOCAL_NED)
+        self.assertEqual(messages[0].type_mask, 0x0DC7)
         self.assertAlmostEqual(messages[0].vx, .2)
         self.assertAlmostEqual(messages[0].vy, -.1)
         self.assertAlmostEqual(messages[0].vz, 0)

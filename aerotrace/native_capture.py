@@ -91,6 +91,8 @@ class NativeCaptureSession:
             'telemetry': None if sample is None else {
                 'status': state['telemetry'], 'source': f'MAVLink {sample.source_system}/{sample.source_component}',
                 'source_time_ms': sample.source_time_ms, 'source_clock': sample.source_clock,
+                'received_monotonic_s': getattr(sample, 'received_monotonic_s', None),
+                'source_age_s': getattr(sample, 'source_age_s', None),
                 'arrival_utc': sample.arrival_utc, 'provenance': sample.provenance,
                 'frame': sample.frame, 'position_m': list(sample.position_m),
                 'velocity_m_s': list(sample.velocity_m_s),
