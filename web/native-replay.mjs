@@ -90,6 +90,12 @@ export async function validateReplayFiles(files, {maxBytes = DEFAULT_IMPORT_BYTE
       frames.nativeTelemetry = (await telemetryFile.text()).split('\n').filter(Boolean).map(line => JSON.parse(line));
     } catch { throw new Error('Invalid JSONL in native-telemetry.jsonl'); }
   }
+  frames.clockMapping = null;
+  if (byPath.has('clock-mapping.json')) {
+    if (!listed.has('clock-mapping.json')) throw new Error('Bundle inventory does not protect clock-mapping.json');
+    try { frames.clockMapping = await readJson('clock-mapping.json'); }
+    catch { throw new Error('Invalid JSON in clock-mapping.json'); }
+  }
   checkCancelled();
   return frames;
 }
@@ -155,14 +161,17 @@ if (typeof document !== 'undefined') {
       document.getElementById('native-camera-clock').textContent = `${frame.source_time_ns} ns · ${frame.clock}`;
       document.getElementById('native-camera-arrival').textContent = 'Recorded source timestamp';
       document.getElementById('native-camera-recorded').textContent = 'Verified by bundle SHA-256';
-      const aligned = frames.nativeTelemetry.filter(sample => sample.simulation_time_mapping?.status === 'identity' &&
-        sample.simulation_time_mapping.clock === frame.clock && Number.isSafeInteger(sample.source_time_ms) &&
-        sample.source_time_ms * 1e6 <= timeNs && Array.isArray(sample.position_m) && sample.position_m.length === 3 &&
+      const aligned = frames.nativeTelemetry.filter(sample => ['identity', 'verified_conditional'].includes(sample.simulation_time_mapping?.status) &&
+        sample.simulation_time_mapping.clock === frame.clock && Number.isSafeInteger(sample.simulation_time_mapping.value_ns) &&
+        sample.simulation_time_mapping.value_ns <= timeNs && Array.isArray(sample.position_m) && sample.position_m.length === 3 &&
         sample.position_m.every(Number.isFinite) && Array.isArray(sample.velocity_m_s) && sample.velocity_m_s.length === 3 &&
-        sample.velocity_m_s.every(Number.isFinite)).at(-1);
+        sample.velocity_m_s.every(Number.isFinite)).sort((a,b)=>a.simulation_time_mapping.value_ns-b.simulation_time_mapping.value_ns).at(-1);
       if (aligned) {
-        document.getElementById('telemetry-status').textContent = 'Native replay telemetry · same clock declared';
-        document.getElementById('native-telemetry-clock').textContent = `${aligned.source_time_ms} ms · ${aligned.source_clock}`;
+        const mapped = aligned.simulation_time_mapping;
+        document.getElementById('telemetry-status').textContent = mapped.status === 'identity' ? 'Native replay telemetry · same clock declared' : 'Native replay telemetry · verified conditional mapping';
+        document.getElementById('native-telemetry-clock').textContent = `${aligned.source_time_ms} ms · ${aligned.source_clock} → ${mapped.value_ns} ns · ${mapped.clock}`;
+        document.getElementById('telemetry-clock-mapping').textContent = mapped.status === 'identity' ? 'Identity clock declaration' :
+          `Affine · offset ${frames.clockMapping.offset_ns} ns · drift ${frames.clockMapping.drift_ppm.toFixed(2)} ppm · ±${mapped.uncertainty_bound_ns} ns · valid ${frames.clockMapping.valid_source_interval_ns.join('–')} ns`;
         document.getElementById('native-telemetry-position').textContent = `${aligned.position_m.map(x => x.toFixed(3)).join(', ')} m · ${aligned.frame}`;
         document.getElementById('native-telemetry-velocity').textContent = `${aligned.velocity_m_s.map(x => x.toFixed(3)).join(', ')} m/s · ${aligned.frame}`;
       } else {
@@ -172,6 +181,7 @@ if (typeof document !== 'undefined') {
           ? `Unavailable · ${unavailable.source_clock} → ${frame.clock} has no verified mapping` : 'No replay telemetry sample at or before camera time';
         document.getElementById('native-telemetry-position').textContent = '—';
         document.getElementById('native-telemetry-velocity').textContent = '—';
+        document.getElementById('telemetry-clock-mapping').textContent = 'No verified mapping covers this timestamp';
       }
       status.textContent = `Verified ${frames.length} native camera frames · displayed frame ${low} · RGB8 ${frame.width_px} × ${frame.height_px}`;
     } catch (error) {

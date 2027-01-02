@@ -14,6 +14,7 @@ from aerotrace.bundle import BundleError, _path
 from aerotrace.recording_lifecycle import inspect
 from aerotrace.run_manifest import ManifestError, validate_manifest, verify_run_manifest
 from aerotrace.telemetry_stream import validate_record
+from aerotrace.native_preparation import paired_gazebo_clock, PreparationError
 
 
 _KNOWN_LEGACY_SIMULATION_CLOCKS = {
@@ -32,6 +33,26 @@ def _simulation_clock(manifest):
 def _canonical(value):
     return (json.dumps(value, sort_keys=True, separators=(",", ":"),
                        ensure_ascii=True, allow_nan=False) + "\n").encode()
+
+
+def _verified_clock_mapping(evidence):
+    """Fit only the explicit, provenance-bearing acquisition pairs in evidence."""
+    if not isinstance(evidence, dict) or not evidence.get("clock_pairs"):
+        return None
+    mapping = paired_gazebo_clock(evidence)
+    rows = evidence["clock_pairs"]
+    return {"status": "verified_conditional", "source_clock": mapping["source_clock"],
+        "target_clock": "gazebo_sim_time_ns", "source_unit": "ns", "target_unit": "ns",
+        "model": "affine", "slope": mapping["slope"], "offset_ns": mapping["offset_ns"],
+        "drift_ppm": (mapping["slope"] - 1) * 1_000_000,
+        "uncertainty_bound_ns": mapping["uncertainty_ns"],
+        "uncertainty_semantics": mapping["uncertainty_semantics"],
+        "valid_source_interval_ns": [rows[0]["source_ns"], rows[-1]["source_ns"]],
+        "pair_count": mapping["sample_count"], "max_residual_ns": mapping["max_residual_ns"],
+        "pairing_method": evidence["pairing_method"],
+        "anchors": [{"event_id": row["pair_id"], "source_ns": row["source_ns"],
+                     "sim_time_ns": row["sim_time_ns"], "uncertainty_ns": row["uncertainty_ns"],
+                     "provenance": row["provenance"]} for row in rows]}
 
 
 def _publish_no_replace(source, target):
@@ -102,6 +123,21 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
     telemetry_records = []
     native_telemetry = []
     policy_events = []
+    evidence_path = root / "native-mission-evidence.json"
+    try:
+        evidence_data = None
+        if evidence_path.exists():
+            evidence_info = evidence_path.lstat()
+            if not stat.S_ISREG(evidence_info.st_mode):
+                raise BundleError("mission evidence is not a regular file")
+            if evidence_info.st_size > remaining:
+                raise BundleError("mission evidence exceeds export byte limit")
+            evidence_data = json.loads(evidence_path.read_bytes())
+        clock_mapping = _verified_clock_mapping(evidence_data)
+    except BundleError:
+        raise
+    except (UnicodeError, json.JSONDecodeError, KeyError, TypeError, ValueError, PreparationError) as exc:
+        raise BundleError(f"native clock mapping evidence is invalid: {exc}") from exc
     for number, row in enumerate(rows, 1):
         kind = row["kind"]
         if kind == "camera":
@@ -139,16 +175,24 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
                 raise BundleError(f"telemetry event {number} has invalid source timestamp")
             if not isinstance(row.get("position_m"), list) or not isinstance(row.get("velocity_m_s"), list):
                 raise BundleError(f"telemetry event {number} lacks recorded position or velocity")
-            native_telemetry.append({**row, "simulation_time_mapping":
-                ({"status": "identity", "clock": simulation_clock,
-                  "value_ns": row["source_time_ms"] * 1_000_000}
-                 if clock == simulation_clock else
-                 {"status": "unavailable", "excluded_from_simulation_seeks": True,
-                  "reason": "source clock has no verified mapping to simulation clock"})})
-            if clock != simulation_clock:
+            source_ns = row["source_time_ms"] * 1_000_000
+            mapped_ns = None
+            if clock == simulation_clock:
+                mapped_ns = source_ns
+                mapping_status = {"status": "identity", "clock": simulation_clock, "value_ns": mapped_ns}
+            elif (clock_mapping and clock == clock_mapping["source_clock"] and
+                  clock_mapping["valid_source_interval_ns"][0] <= source_ns <= clock_mapping["valid_source_interval_ns"][1]):
+                mapped_ns = round(clock_mapping["slope"] * source_ns + clock_mapping["offset_ns"])
+                mapping_status = {"status": "verified_conditional", "clock": "gazebo_sim_time_ns",
+                    "value_ns": mapped_ns, "uncertainty_bound_ns": clock_mapping["uncertainty_bound_ns"]}
+            else:
+                mapping_status = {"status": "unavailable", "excluded_from_simulation_seeks": True,
+                    "reason": "no verified mapping covers this source timestamp"}
+            native_telemetry.append({**row, "simulation_time_mapping": mapping_status})
+            if mapped_ns is None:
                 continue
             telemetry_records.append({"schema_version": 1, "kind": "pose",
-                "source_time": {"value": row["source_time_ms"] * 1_000_000, "unit": "ns", "clock": clock},
+                "source_time": {"value": mapped_ns, "unit": "ns", "clock": simulation_clock},
                 "arrival_utc": row.get("arrival_utc"), "source": row.get("provenance", "native_recorder"),
                 "frame": row.get("frame", "NED"), "body_frame": "body FRD",
                 "orientation_convention": "native telemetry orientation convention",
@@ -164,6 +208,8 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
     artifacts["camera-index.json"] = _canonical(camera_entries)
     artifacts["telemetry.jsonl"] = b"".join(_canonical(r) for r in telemetry_records)
     artifacts["native-telemetry.jsonl"] = b"".join(_canonical(r) for r in native_telemetry)
+    if clock_mapping is not None:
+        artifacts["clock-mapping.json"] = _canonical(clock_mapping)
     manifest = dict(manifest, artifacts={**manifest.get("artifacts", {}), "telemetry": "telemetry.jsonl"})
     artifacts["manifest.json"] = _canonical(manifest)
     if policy_events:

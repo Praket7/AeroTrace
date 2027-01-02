@@ -64,6 +64,40 @@ class NativeExportTests(unittest.TestCase):
             self.assertTrue(native_rows[0]["simulation_time_mapping"]["excluded_from_simulation_seeks"])
             self.assertEqual(index.between(0, 10)[0].stream, "camera")
 
+    def test_exports_only_covered_same_event_clock_mapping(self):
+        with tempfile.TemporaryDirectory() as temp:
+            recording = self.make_recording(temp)
+            evidence = {"evidence_type": "native_owned_sitl_observation",
+                "clock_domain": "gazebo_sim_time_ns", "attitude_source": "PX4_ATTITUDE_QUATERNION",
+                "paired_source_clock": "px4_boot_ms", "pairing_method": "synthetic same-event fixture",
+                "clock_pairs": [{"pair_id": f"event-{i}", "source_clock": "px4_boot_ms",
+                    "target_clock": "gazebo_sim_time_ns", "source_ns": i * 1_000_000,
+                    "sim_time_ns": i * 1_000_000 + 7_000_000, "uncertainty_ns": 2_000,
+                    "provenance": "constructed test pair"} for i in range(1, 6)]}
+            (recording / "native-mission-evidence.json").write_text(json.dumps(evidence) + "\n")
+            bundle = export_native_recording(recording, Path(temp) / "mapped")
+            _, artifacts = import_bundle(bundle)
+            mapping = json.loads(artifacts["clock-mapping.json"])
+            row = json.loads(artifacts["native-telemetry.jsonl"].splitlines()[0])
+            self.assertEqual(mapping["valid_source_interval_ns"], [1_000_000, 5_000_000])
+            self.assertEqual(mapping["offset_ns"], 7_000_000)
+            self.assertEqual(row["simulation_time_mapping"]["status"], "verified_conditional")
+            self.assertEqual(row["simulation_time_mapping"]["value_ns"], 10_000_000)
+            self.assertEqual(len(artifacts["telemetry.jsonl"].splitlines()), 1)
+
+    def test_rejects_ambiguous_paired_clock_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            recording = self.make_recording(temp)
+            evidence = {"evidence_type": "native_owned_sitl_observation",
+                "clock_domain": "gazebo_sim_time_ns", "attitude_source": "PX4_ATTITUDE_QUATERNION",
+                "paired_source_clock": "px4_boot_ms", "pairing_method": "arrival proximity",
+                "clock_pairs": [{"pair_id": "x", "source_clock": "px4_boot_ms",
+                    "target_clock": "gazebo_sim_time_ns", "source_ns": 3,
+                    "sim_time_ns": 4, "uncertainty_ns": 1, "provenance": "arrival"}]}
+            (recording / "native-mission-evidence.json").write_text(json.dumps(evidence) + "\n")
+            with self.assertRaisesRegex(BundleError, "native clock mapping evidence is invalid"):
+                export_native_recording(recording, Path(temp) / "mapped")
+
     def test_rejects_corrupt_camera_and_unsafe_path(self):
         with tempfile.TemporaryDirectory() as temp:
             recording = self.make_recording(temp)

@@ -69,14 +69,17 @@ test('accepts real native index entries without stride and aligns millisecond te
   const shaValue = sha(content);
   const index = Buffer.from(JSON.stringify([{path:'camera/frame.bin',clock:'gazebo_sim_time_ns',source_time_ns:12000000,encoding:'rgb8',width_px:2,height_px:1,frame_id:'camera',sha256:shaValue}]));
   const telemetry = Buffer.from(JSON.stringify({simulation_time_mapping:{status:'identity',clock:'gazebo_sim_time_ns'},source_time_ms:11,position_m:[1,2,3],velocity_m_s:[0,0,0]})+'\n');
-  const inventory = Buffer.from(JSON.stringify({schema_version:1,artifacts:[['camera-index.json',index],['camera/frame.bin',content],['native-telemetry.jsonl',telemetry]].map(([path,data])=>({path,sha256:sha(data)}))}));
+  const mapping = Buffer.from(JSON.stringify({status:'verified_conditional',source_clock:'px4_boot_ms',target_clock:'gazebo_sim_time_ns',source_unit:'ns',target_unit:'ns',model:'affine',slope:1,offset_ns:7_000_000,drift_ppm:0,uncertainty_bound_ns:2001,valid_source_interval_ns:[1_000_000,5_000_000],pair_count:5,max_residual_ns:1,pairing_method:'synthetic',anchors:[]}));
+  const inventory = Buffer.from(JSON.stringify({schema_version:1,artifacts:[['camera-index.json',index],['camera/frame.bin',content],['native-telemetry.jsonl',telemetry],['clock-mapping.json',mapping]].map(([path,data])=>({path,sha256:sha(data)}))}));
   const files = [
     {...file('bundle.json',inventory),webkitRelativePath:'bundle/bundle.json'},
     {...file('camera-index.json',index),webkitRelativePath:'bundle/camera-index.json'},
     {...file('frame.bin',content),webkitRelativePath:'bundle/camera/frame.bin'},
-    {...file('native-telemetry.jsonl',telemetry),webkitRelativePath:'bundle/native-telemetry.jsonl'}
+    {...file('native-telemetry.jsonl',telemetry),webkitRelativePath:'bundle/native-telemetry.jsonl'},
+    {...file('clock-mapping.json',mapping),webkitRelativePath:'bundle/clock-mapping.json'}
   ];
   const frames = await validateReplayFiles(files);
   assert.equal(frames[0].step_bytes, 6);
   assert.equal(frames.nativeTelemetry[0].source_time_ms, 11);
+  assert.equal(frames.clockMapping.offset_ns, 7_000_000);
 });
