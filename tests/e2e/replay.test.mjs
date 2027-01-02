@@ -43,12 +43,6 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     assert.equal(await page.locator('#studio-scene').evaluate(canvas => Boolean(canvas.getContext('webgl2'))), true,
       'the visible workstation scene must have a live WebGL2 context');
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
-    // Usability task: inspect a failed mission bookmark and determine what
-    // evidence is available at that time without mistaking it for a detection.
-    assert.match(await page.locator('.timeline-track').innerText(), /illustrative labels only.*not detected outcomes.*no linked cause or run data/i);
-    await page.locator('#failure-bookmarks button').filter({hasText: 'Synthetic tracking loss'}).click();
-    assert.match(await page.locator('#playback-time').innerText(), /4\.00 \/ 10\.00 s/);
-    assert.match(await page.locator('#timeline-selected').innerText(), /No telemetry sample at cursor.*Synthetic tracking loss/);
     await page.locator('[data-studio-nav="logs"]').first().click();
     assert.equal(await page.locator('#studio-legacy').evaluate(el => el.open), true,
       'visible Logs navigation opens the detailed workspace');
@@ -58,6 +52,13 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       'the Logs destination must be visible');
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
     assert.equal(await page.locator('#playback-status').innerText(), 'Paused synthetic fixture');
+    // Enter Logs before reading or activating detailed timeline evidence.
+    // Usability task: inspect a failed mission bookmark without treating its
+    // illustrative label as a detected outcome or linked cause.
+    assert.match(await page.locator('.timeline-track').innerText(), /illustrative labels only.*not detected outcomes.*no linked cause or run data/i);
+    await page.locator('#failure-bookmarks button').filter({hasText: 'Synthetic tracking loss'}).click();
+    assert.match(await page.locator('#playback-time').innerText(), /4\.00 \/ 10\.00 s/);
+    assert.match(await page.locator('#timeline-selected').innerText(), /No telemetry sample at cursor.*Synthetic tracking loss/);
     await page.locator('#studio-scrub').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', {bubbles:true})); });
     assert.match(await page.locator('#studio-time').innerText(), /00:00:00\.000/);
     await page.locator('[data-transport="forward"]').click();
