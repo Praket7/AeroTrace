@@ -14,6 +14,23 @@ Artifacts are written to ignored `test-results/replay/`, or to the directory nam
 
 Evidence at 2027-01-01 08:23 UTC: `npm run build` passed; `node --test tests/web/investigation.test.mjs tests/web/comparison.test.mjs` passed four tests; `node tests/browser/playback.mjs` passed. The browser test initially failed because Playwright's matching Chromium binary was absent. A retry using installed Chrome bound the local server but Chrome exited with SIGABRT before opening a page; Playwright also reported `kill EPERM` during cleanup. No browser interaction or screenshot was captured. The cause of the abort was not established. Next: run the test on a suitable host, inspect its screenshots and failures, then replace the TODO with a real camera selection test when recorded replay integration exists.
 
+## Split browser qualification
+
+Native replay UI qualification is isolated in `tests/e2e/native-replay.test.mjs`. It serves the real workstation DOM and native replay modules while omitting only `studio.mjs`, so native folder import, RGB8 pixels, seek, play, progress, cancellation and unmapped telemetry do not depend on WebGL. Diagnostic screenshots go to `/private/tmp/aerotrace-replay-evidence` by default (override with `REPLAY_ARTIFACTS`); they are never stored in git. The separate `tests/e2e/replay.test.mjs` keeps the synthetic 3D/fixture qualification and fails with an explicit WebGL2 renderer requirement when the scene reports unsupported.
+
+Capability requirements: native qualification needs a headless Chromium that can launch and a 2D canvas. 3D qualification additionally needs WebGL2 (hardware or a working software renderer). An unsupported WebGL renderer is a failed 3D gate; native success must never be counted as 3D success.
+
+Exact focused commands:
+
+```sh
+npm ci
+npm run build
+REPLAY_BROWSER_EXECUTABLE=/Users/pcg/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell REPLAY_ARTIFACTS=/private/tmp/aerotrace-replay-evidence node --test tests/e2e/native-replay.test.mjs
+REPLAY_BROWSER_EXECUTABLE=/Users/pcg/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell REPLAY_ARTIFACTS=/private/tmp/aerotrace-replay-evidence node --test tests/e2e/replay.test.mjs
+```
+
+At 2027-01-01, `npm ci`, `npm run build`, `node --test tests/web/*.test.mjs` (26 passed), `node --check tests/e2e/native-replay.test.mjs` and `git diff --check` passed. The native browser command was attempted with the cached executable; Chromium aborted before page creation with `bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer... Permission denied (1100)`, followed by `SIGTRAP` and cleanup `kill EPERM`. Thus no native UI assertion or screenshot was produced. The strict 3D browser command was not run after that same launch blocker; no 3D result is claimed. Retry both commands on a host that permits this Chromium executable to start. Browser assertions and screenshot review remain open.
+
 NATIVE-004 rerun on 2027-01-01: `npm ci` completed and `npm run test:replay-browser` built the synthetic workstation, then failed because the Playwright 1.58.2 Chromium headless-shell executable was absent. `npx playwright install chromium` did not complete and was interrupted; no browser test interaction or screenshot was produced. The recorded-camera TODO remains open. These fixture-only checks do not satisfy native mission replay acceptance.
 
 Browser launch/navigation repair attempt on 2027-01-02 01:40 UTC: `npm ci` completed (4 packages, no reported vulnerabilities). `npm run test:replay-browser` now accepts `REPLAY_BROWSER_EXECUTABLE` while retaining the pinned Playwright default, waits for `DOMContentLoaded` and the explicit scene-ready status instead of `networkidle`, records console errors and failed/HTTP error requests, and exercises import progress and cancellation. The focused native replay suite passed 5/5. The page-level run used cached `chrome-headless-shell` version `Google Chrome for Testing 156.0.8078.4`, but Chromium terminated before creating a page: `bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer... Permission denied (1100)` (SIGTRAP). Therefore no browser assertions or screenshots ran; the `networkidle` diagnosis and behavior remain unverified in a page. Artifacts were directed to `/private/tmp/aerotrace-replay-evidence` and none were produced. Rerun this command on a host where the cached browser can start:

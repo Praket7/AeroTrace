@@ -37,7 +37,9 @@ test('synthetic workstation seek, frame states and comparison', async () => {
   const seek = async value => page.locator('#playback-seek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, value);
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'domcontentloaded', timeout: 10000});
-    await page.waitForFunction(() => document.querySelector('#studio-scene-status')?.textContent.includes('synthetic preview'), null, {timeout: 10000});
+    await page.waitForFunction(() => !document.querySelector('#studio-scene-status')?.textContent.includes('Loading courtyard'), null, {timeout: 10000});
+    assert.match(await page.locator('#studio-scene-status').innerText(), /synthetic preview/i,
+      '3D qualification requires a working WebGL2 renderer; a reported unsupported renderer is a failed 3D gate');
     assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
     // Usability task: inspect a failed mission bookmark and determine what
     // evidence is available at that time without mistaking it for a detection.
