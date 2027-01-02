@@ -183,3 +183,27 @@ Run `python3 -m scripts.scenario_preset --layout courtyard-props-v1 --seed 42 --
 The selection uses the first byte of SHA-256 of ASCII `courtyard-props-v1:<decimal seed>` modulo four, with offsets in the order above. The generator validates the resulting scene through the existing export path and writes the manifest, SDF, browser geometry and a JSON report. The report includes SHA-256 of the exact input manifest bytes and each generated scene file; retain the input manifest and generator version as well as the seed to reproduce a result. A changed source manifest can change the outputs under the same seed. Hashes identify bytes rather than renderer behavior or provenance; [NIST specifies SHA-256](https://csrc.nist.gov/pubs/fips/180-4/upd1/final). Outputs are not automatically connected to the simulator, observer, or run recording. Avoid writing into a directory containing files to preserve: the named output files are overwritten.
 
 Evidence recorded 2027-01-01 11:44 UTC: `python3 -m unittest discover -s tests -p 'test_scenario_preset.py' -v` passed 3 tests, covering repeatability, fixed seed output, actual file hashes, distinct variants and rejection; `python3 -m unittest discover -s tests -p 'test_scene.py' -v` passed 12 tests; `python3 scripts/build_scene.py --check` passed. No Gazebo rendering, vehicle clearance or physical validation was performed. Next integrate the preset identity and hashes with run recording and inspect variants in the supported renderer before using them for flight experiments.
+
+## Declared public presets
+
+`scene/manifests/courtyard-presets.json` is the explicit public seed list. The
+current build declares seeds 42 and 43. Run
+`python3 scripts/build_declared_presets.py --output /tmp/aerotrace-scenarios`
+to generate those seeds into a clean output directory. `npm run build` runs
+the same generator in isolated temporary staging, verifies source, per-file
+and identity hashes, then publishes only declared seed folders plus the index
+used by the observer. Duplicate or out-of-range seeds, missing source input,
+extra or missing generated files, and changed artifact bytes fail closed.
+Repeated builds are byte-identical. These are generated synthetic fixtures;
+they do not establish Gazebo rendering, flight performance or physical validity.
+
+Build workflow verification recorded 2027-01-01: `python3 -m unittest -v
+tests.test_declared_presets tests.test_scenario_preset` passed 6 tests;
+`node --test tests/web/scenario-preset.test.mjs` passed 2 tests; and
+`git diff --check` passed. The full Python discovery ran 494 tests and reported
+3 failures and 2 errors outside this focused preset check. The full web suite
+could not exercise the static build because `dist/public` was absent. `npm run
+build` stopped in the existing provenance gate: the checkout lacks the four
+pinned `node_modules/three` files (license, core, module and OrbitControls),
+so no public build was produced. Install the lockfile dependencies, then rerun
+`npm run build` and `node --test tests/web/*.test.mjs` to verify publication.

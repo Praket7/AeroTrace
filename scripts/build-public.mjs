@@ -1,6 +1,7 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { scanPublicTree } from './public-privacy.mjs';
 import { writeBuildManifest } from './build-manifest.mjs';
 
@@ -32,6 +33,19 @@ for (const file of files) {
   const destination = `${output}/${file}`;
   await mkdir(dirname(destination), {recursive: true});
   await cp(file, destination);
+}
+// Replace any recursively copied or stale preset directories with a verified,
+// isolated build of the explicitly declared seed set.
+const presetStage = await mkdtemp(join(tmpdir(), 'aerotrace-presets-'));
+try {
+  const generated = join(presetStage, 'scenarios');
+  execFileSync('python3', ['scripts/build_declared_presets.py', '--output', generated], {stdio: 'inherit'});
+  const scenarios = resolve(output, 'web/public/scenarios');
+  await rm(scenarios, {recursive: true, force: true});
+  await mkdir(dirname(scenarios), {recursive: true});
+  await cp(generated, scenarios, {recursive: true});
+} finally {
+  await rm(presetStage, {recursive: true, force: true});
 }
 const privacyFindings = await scanPublicTree(output);
 if (privacyFindings.length) {

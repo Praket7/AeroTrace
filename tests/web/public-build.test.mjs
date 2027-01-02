@@ -16,6 +16,8 @@ const assets = ['web/studio.mjs', 'web/studio.css', 'web/reference-courtyard.mjs
   'web/timeline.mjs', 'web/investigation.mjs', 'web/comparison.mjs', 'web/ulog-inspector.mjs',
   'fixtures/ulog-summary-synthetic.json',
   'web/public/scenes/courtyard.json', 'fixtures/policy-camera-delivered.json',
+  'web/public/scenarios/index.json', 'web/public/scenarios/courtyard-props-v1/42/browser-scene.json',
+  'web/public/scenarios/courtyard-props-v1/43/preset-report.json',
   'fixtures/telemetry-inspector-synthetic.json', 'tests/fixtures/synthetic_run/telemetry.jsonl',
   'node_modules/three/build/three.module.js', 'node_modules/three/build/three.core.js',
   'node_modules/three/examples/jsm/controls/OrbitControls.js', 'node_modules/three/LICENSE',
@@ -39,6 +41,8 @@ test('static build serves its local dependencies and reports missing scene data'
     assert.match(html, /SYNTHETIC/);
     assert.match(html, /Visual study|studio-scene-status/);
     assert.match(html, /studio-legacy/);
+    const presetIndex = JSON.parse(await readFile(resolve(root, 'web/public/scenarios/index.json'), 'utf8'));
+    assert.deepEqual(presetIndex.seeds, [42, 43]);
     const status = {textContent: ''};
     const observer = {textContent: ''};
     globalThis.document = {getElementById: id => id === 'scene-hierarchy-status' ? status : observer};

@@ -2,6 +2,8 @@
 
 Contributors can reproduce the pinned fast-unit CI sequence with [`./scripts/check-fast-unit.sh`](docs/fast-unit-check.md).
 
+The public build regenerates the declared seeded courtyard presets from [`scene/manifests/courtyard-presets.json`](scene/manifests/courtyard-presets.json); see [scenario preset build notes](docs/courtyard.md#declared-public-presets) for the command and scope.
+
 A visual drone simulation and flight-policy debugging workstation. The goal is to make the camera frames, actions and trajectory behind a simulated flight inspectable together.
 
 ## Status

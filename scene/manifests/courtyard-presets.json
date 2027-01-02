@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "layout": "courtyard-props-v1",
+  "seeds": [42, 43]
+}

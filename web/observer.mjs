@@ -55,6 +55,18 @@ try {
   const sceneChoice = document.getElementById('observer-scene-choice');
   const seedInput = document.getElementById('observer-scene-seed');
   const loadButton = document.getElementById('observer-scene-load');
+  fetch('./public/scenarios/index.json').then(response => {
+    if (!response.ok) throw new Error('Declared preset index unavailable');
+    return response.json();
+  }).then(index => {
+    if (index.schema_version !== 1 || index.layout !== 'courtyard-props-v1' ||
+        !Array.isArray(index.seeds) || !index.seeds.length ||
+        index.seeds.some(seed => !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) ||
+        new Set(index.seeds).size !== index.seeds.length) throw new Error('Invalid declared preset index');
+    seedInput.replaceChildren(...index.seeds.map(seed => {
+      const option = document.createElement('option'); option.value = String(seed); option.textContent = String(seed); return option;
+    }));
+  }).catch(error => { message.textContent = `Preset list unavailable: ${error.message}`; });
   loadButton.addEventListener('click', async () => {
     loadButton.disabled = true;
     try {
@@ -63,7 +75,7 @@ try {
         nextDescription = await (await fetch('./public/scenes/courtyard.json')).json();
         provenance = 'Default repository-generated courtyard';
       } else {
-        const preset = await loadPreset(seedInput.valueAsNumber);
+        const preset = await loadPreset(Number(seedInput.value));
         nextDescription = preset.description;
         provenance = `Preset ${preset.report.layout} · seed ${preset.report.seed} · source manifest SHA-256 ${preset.report.source_manifest_sha256} · identity SHA-256 ${preset.report.identity_sha256}`;
       }
