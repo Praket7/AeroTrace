@@ -176,6 +176,8 @@
         <div class="section-heading"><h3>Native captured camera</h3><span class="small-status" id="native-camera-status">Disconnected</span></div>
         <p>Gazebo transport capture · source clock shown below · not asserted as policy input</p>
         <label class="native-replay-picker">Import verified native replay folder <input id="native-replay-import" type="file" webkitdirectory multiple></label>
+        <label class="native-replay-budget">Import budget [MiB] <select id="native-replay-budget"><option value="256">256 MiB · conservative</option><option value="1024" selected>1,024 MiB · large recordings</option><option value="2048">2,048 MiB · maximum</option></select></label>
+        <button id="native-replay-cancel" type="button">Cancel import</button>
         <p id="native-replay-status" role="status">Choose a local exported replay bundle folder. The browser checks its inventory and SHA-256 files before display.</p>
         <div class="camera-empty"><canvas id="native-camera-image" hidden aria-label="Native captured Gazebo camera frame"></canvas><span id="native-camera-message">No native capture connected</span></div>
         <div class="metadata"><div><span>Topic</span><strong id="native-camera-topic">—</strong></div><div><span>Frame ID</span><strong id="native-camera-id">—</strong></div><div><span>Source time · ns</span><strong id="native-camera-clock">—</strong></div><div><span>Host arrival · UTC</span><strong id="native-camera-arrival">—</strong></div><div><span>Recorder queue accepted</span><strong id="native-camera-recorded">—</strong></div></div>

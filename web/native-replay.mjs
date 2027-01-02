@@ -1,35 +1,53 @@
-const MAX_BYTES = 64 * 1024 * 1024;
+export const DEFAULT_IMPORT_BYTES = 1024 * 1024 * 1024;
+export const MAX_IMPORT_BYTES = 2 * 1024 * 1024 * 1024;
+const MAX_FILE_BYTES = 256 * 1024 * 1024;
+const MAX_METADATA_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_METADATA_BYTES = 32 * 1024 * 1024;
 const MAX_PIXELS = 16 * 1024 * 1024;
 const safePath = path => typeof path === 'string' && path.length > 0 &&
   !path.startsWith('/') && !path.includes('\\') && path.split('/').every(part => part && part !== '.' && part !== '..');
 
-export async function validateReplayFiles(files) {
+export async function validateReplayFiles(files, {maxBytes = DEFAULT_IMPORT_BYTES, signal, onProgress = () => {}} = {}) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > MAX_IMPORT_BYTES) throw new Error('Import budget must be between 1 byte and 2 GiB');
+  const checkCancelled = () => { if (signal?.aborted) throw new Error('Import cancelled'); };
+  checkCancelled();
   const entries = [...files];
   const byPath = new Map();
   let total = 0;
   for (const file of entries) {
+    checkCancelled();
     const path = file.webkitRelativePath?.split('/').slice(1).join('/') || file.name;
     if (!safePath(path) || byPath.has(path)) throw new Error('Bundle has an unsafe or duplicate path');
     total += file.size;
-    if (total > MAX_BYTES) throw new Error('Bundle exceeds the 64 MiB browser import limit');
+    if (!Number.isSafeInteger(file.size) || file.size > MAX_FILE_BYTES) throw new Error(`Artifact ${path} exceeds the 256 MiB per-file limit`);
+    if (total > maxBytes) throw new Error(`Bundle exceeds selected import budget (${(maxBytes / 1024 / 1024).toFixed(0)} MiB)`);
     byPath.set(path, file);
   }
+  const metadataBytes = [...byPath].filter(([path]) => path.endsWith('.json') || path.endsWith('.jsonl')).reduce((sum, [, file]) => sum + file.size, 0);
+  if (metadataBytes > MAX_METADATA_BYTES) throw new Error('Bundle metadata exceeds the 32 MiB aggregate limit');
   const readJson = async path => {
     const file = byPath.get(path);
-    if (!file || file.size > MAX_BYTES) throw new Error(`Missing or oversized ${path}`);
+    if (!file || file.size > MAX_METADATA_FILE_BYTES) throw new Error(`Missing or oversized ${path} (8 MiB metadata limit)`);
+    checkCancelled();
     try { return JSON.parse(await file.text()); } catch { throw new Error(`Invalid JSON in ${path}`); }
   };
   const inventory = await readJson('bundle.json');
   if (inventory.schema_version !== 1 || !Array.isArray(inventory.artifacts)) throw new Error('Unsupported bundle inventory');
   const listed = new Map();
+  let verifiedBytes = byPath.get('bundle.json').size;
   for (const item of inventory.artifacts) {
+    checkCancelled();
     if (!safePath(item.path) || listed.has(item.path) || !/^[a-f0-9]{64}$/.test(item.sha256)) throw new Error('Invalid bundle inventory entry');
     const file = byPath.get(item.path);
     if (!file) throw new Error(`Missing bundle artifact ${item.path}`);
+    if (file.size > MAX_METADATA_FILE_BYTES && (item.path.endsWith('.json') || item.path.endsWith('.jsonl'))) throw new Error(`Metadata artifact ${item.path} exceeds the 8 MiB per-file limit`);
     const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))]
       .map(byte => byte.toString(16).padStart(2, '0')).join('');
+    checkCancelled();
     if (digest !== item.sha256) throw new Error(`Hash mismatch in ${item.path}`);
     listed.set(item.path, item.sha256);
+    verifiedBytes += file.size;
+    onProgress({verifiedBytes, totalBytes: total, path: item.path});
   }
   if (!listed.has('camera-index.json')) throw new Error('Bundle inventory does not protect camera-index.json');
   const frames = await readJson('camera-index.json');
@@ -52,10 +70,12 @@ export async function validateReplayFiles(files) {
   frames.nativeTelemetry = [];
   if (telemetryFile) {
     if (!listed.has('native-telemetry.jsonl')) throw new Error('Bundle inventory does not protect native-telemetry.jsonl');
+    checkCancelled();
     try {
       frames.nativeTelemetry = (await telemetryFile.text()).split('\n').filter(Boolean).map(line => JSON.parse(line));
     } catch { throw new Error('Invalid JSONL in native-telemetry.jsonl'); }
   }
+  checkCancelled();
   return frames;
 }
 
@@ -81,6 +101,7 @@ if (typeof document !== 'undefined') {
   const canvas = document.getElementById('native-camera-image');
   const seek = document.getElementById('playback-seek');
   let frames = [], generation = 0, lastSelectedFrame = null;
+  let importController = null;
   const selectAtTimeline = async () => {
     if (!frames.length) return;
     const selectedGeneration = ++generation;
@@ -126,9 +147,15 @@ if (typeof document !== 'undefined') {
   };
   if (window.aerotracePlayback) window.aerotracePlayback.onCursor = selectAtTimeline;
   picker.addEventListener('change', async () => {
+    importController?.abort();
+    importController = new AbortController();
+    const controller = importController;
     frames = []; lastSelectedFrame = null; generation++;
     try {
-      frames = await validateReplayFiles(picker.files);
+      const budgetMiB = Math.min(MAX_IMPORT_BYTES / 1024 / 1024, Math.max(1, Number(document.getElementById('native-replay-budget').value) || DEFAULT_IMPORT_BYTES / 1024 / 1024));
+      frames = await validateReplayFiles(picker.files, {maxBytes: Math.round(budgetMiB * 1024 * 1024), signal: controller.signal,
+        onProgress: ({verifiedBytes, totalBytes, path}) => { if (controller === importController) status.textContent = `Verifying ${path} · ${(verifiedBytes / 1024 / 1024).toFixed(1)} / ${(totalBytes / 1024 / 1024).toFixed(1)} MiB`; }});
+      if (controller !== importController) return;
       const spanMs = (frames.at(-1).source_time_ns - frames[0].source_time_ns) / 1e6;
       window.aerotracePlayback?.setRecordedDuration(spanMs);
       seek.step = '1';
@@ -143,5 +170,6 @@ if (typeof document !== 'undefined') {
       await selectAtTimeline();
     } catch (error) { status.textContent = `Import failed: ${error.message}`; }
   });
+  document.getElementById('native-replay-cancel').addEventListener('click', () => importController?.abort());
   seek.addEventListener('input', selectAtTimeline);
 }
