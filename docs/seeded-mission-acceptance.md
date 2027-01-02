@@ -17,3 +17,12 @@ result does not establish zero-configuration launch support.
 No physical validation or photoreal acceptance was established. These results
 are host simulation evidence and do not validate real-world flight or visual
 fidelity.
+
+Follow-up host simulation evidence recorded 2027-01-02 for code revision
+`56aeedc`, using seed `42` and the same custom host launcher and limits as the
+prior run. The mission reached `simulated_mission_complete`, and disarm was
+accepted (`disarm_accepted`). The run recorded 215 policy decisions, 278
+setpoint sends and 173 unique camera files.
+
+This is a simulated-only native host result. It does not establish physical
+validation or photoreal acceptance.
