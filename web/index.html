@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark">
   <title>AeroTrace Lab — Workstation</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="native-replay.css">
   <link rel="stylesheet" href="studio.css">
   <script type="module" src="studio.mjs"></script>
   <script src="workstation.js" defer></script>
@@ -14,6 +15,7 @@
   <script type="module" src="policy-camera.mjs"></script>
   <script type="module" src="telemetry-inspector.mjs"></script>
   <script type="module" src="playback.mjs"></script>
+  <script type="module" src="native-replay.mjs"></script>
   <script type="module" src="comparison.mjs"></script>
 </head>
 <body>
@@ -173,6 +175,8 @@
         <p><a href="./flow.html">Open synthetic optical flow viewer</a></p>
         <div class="section-heading"><h3>Native captured camera</h3><span class="small-status" id="native-camera-status">Disconnected</span></div>
         <p>Gazebo transport capture · source clock shown below · not asserted as policy input</p>
+        <label class="native-replay-picker">Import verified native replay folder <input id="native-replay-import" type="file" webkitdirectory multiple></label>
+        <p id="native-replay-status" role="status">Choose a local exported replay bundle folder. The browser checks its inventory and SHA-256 files before display.</p>
         <div class="camera-empty"><canvas id="native-camera-image" hidden aria-label="Native captured Gazebo camera frame"></canvas><span id="native-camera-message">No native capture connected</span></div>
         <div class="metadata"><div><span>Topic</span><strong id="native-camera-topic">—</strong></div><div><span>Frame ID</span><strong id="native-camera-id">—</strong></div><div><span>Source time · ns</span><strong id="native-camera-clock">—</strong></div><div><span>Host arrival · UTC</span><strong id="native-camera-arrival">—</strong></div><div><span>Recorder queue accepted</span><strong id="native-camera-recorded">—</strong></div></div>
         <div class="section-heading"><h3>Policy camera</h3><span class="small-status" id="camera-status">Unavailable</span></div>
@@ -199,7 +203,7 @@
       </div>
     </aside>
     <section class="timeline panel" aria-labelledby="timeline-title">
-      <div class="timeline-header"><div><h2 id="timeline-title">Timeline</h2><span>SYNTHETIC FIXTURE</span></div><span class="timeline-state" id="playback-status">Paused synthetic fixture</span></div>
+      <div class="timeline-header"><div><h2 id="timeline-title">Timeline</h2><span id="replay-source-label">SYNTHETIC FIXTURE</span></div><span class="timeline-state" id="playback-status">Paused synthetic fixture</span></div>
       <div class="timeline-body"><div class="transport" role="group" aria-label="Playback controls"><button type="button" id="playback-play">Play</button><button type="button" id="playback-step">Step</button><label>Speed <select id="playback-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div class="timeline-track"><label for="playback-seek">Fixture simulation time · <output id="playback-time">0.00 / 10.00 s</output></label><input id="playback-seek" type="range" min="0" max="10000" step="100" value="0" aria-label="Seek fixture simulation time"><div id="timeline-recorded-views" aria-live="off"></div><div class="timeline-plot-label">Down position · local NED (m), simulation time (s)</div><svg id="timeline-plot" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Synthetic down position samples. Missing sample at 4 seconds; gaps are not interpolated. Amber ticks mark events."><line id="timeline-cursor" y1="0" y2="100" class="plot-cursor" /></svg><div class="plot-axis"><span>0 s</span><span>10 s</span></div><div id="timeline-selected" aria-live="off"></div><div id="timeline-choices" class="timeline-choices" aria-label="Select synthetic samples and events"></div><h3>Events · synthetic fixture</h3><p class="timeline-help">Failure bookmarks are illustrative labels only. They are not detected outcomes and have no linked cause or run data.</p><div class="event-filters" role="group" aria-label="Filter replay events"><label><input type="checkbox" data-event-filter value="failure" checked> Failures</label><label><input type="checkbox" data-event-filter value="drop" checked> Drops</label><label><input type="checkbox" data-event-filter value="decision" checked> Policy decisions</label></div><div class="transport" role="group" aria-label="Replay event navigation"><button type="button" id="event-previous">Previous event</button><button type="button" id="event-next">Next event</button></div><div id="failure-bookmarks" class="timeline-choices" aria-label="Filtered replay events"></div></div></div>
       <p class="timeline-help">Synthetic timeline only; observer, camera and inspector telemetry do not follow it. Select a sample or event to seek. No interpolation between samples. Space: play/pause · Right arrow: step 0.1 s · Home/End: seek bounds.</p>
     </section>

@@ -294,7 +294,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "c308387647dd01f8b64836be7dd62f3af3deaa55a5b352a73cdb4697265bea4b"
+      "sha256": "81e69ec5d90eed3829be09b77c0e97f5d05ba42ea8a2ed8780d356072c74a19e"
     },
     {
       "path": "web/investigation.mjs",
@@ -313,12 +313,28 @@
       "sha256": "66c014a46bf9cd602e4d5f70d5c63d3d312e5b5697ea81f84205cea5998a578b"
     },
     {
+      "path": "web/native-replay.css",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "1631c220e288a5b85c584f182f5ede04d22c567801db97de2484010e35f07fa2"
+    },
+    {
+      "path": "web/native-replay.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "e9c1e1b0c16c05f533f42463da3419ad23d584999fa3d5cab3150b4c2330b49e"
+    },
+    {
       "path": "web/native-workstation.mjs",
       "origin": "repository-authored",
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "b99fc1cf8a94009c3e96ee717a5922774944eb56e44e6f0ec88d9cfe2cc78780"
+      "sha256": "0ce6ead56a63faff6a3711eed458d5f942a9e558f16e96568882743f7bf2883a"
     },
     {
       "path": "web/observer-quality.mjs",
@@ -358,7 +374,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "1521cc2928a957926dddab537f0ebe98bd37349ae7ecbb32259684a3a5c10c69"
+      "sha256": "f3d22b4d71f338f95bb70537ffa1e2fb243bfbe9a3787f241f383cf4d49bac76"
     },
     {
       "path": "web/policy-camera.mjs",
@@ -446,7 +462,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "53b9de9925b6847585e2a460cbb9aa9283da39cd0abbef0f6014c33f87063b8d"
+      "sha256": "4956fa362ef0c52324800c2637504feb09cc87371ce4514dda2fecdd5e14c3d4"
     },
     {
       "path": "web/ulog-inspector.mjs",

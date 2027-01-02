@@ -38,7 +38,10 @@ shows the latest native image and position, their source clocks, freshness and
 whether the recorder accepted each sample. The request can omit an unchanged
 camera payload using `after_camera_generation`. This endpoint is transient
 status: it does not stream recorded files or drive the browser's replay
-timeline.
+timeline. Separately, the workstation supports a local folder import of a
+verified native replay export. Its camera frames follow timeline seeks, while
+telemetry and the position plot are still unavailable or fixture-backed; see
+[native browser replay](native-browser-replay.md).
 
 ## Policy and browser boundaries
 

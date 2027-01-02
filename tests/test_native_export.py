@@ -52,6 +52,7 @@ class NativeExportTests(unittest.TestCase):
             self.assertEqual(frame, b"frame-one")
             self.assertEqual(hashlib.sha256(frame).hexdigest(),
                              json.loads(artifacts["camera-index.json"])[0]["sha256"])
+            self.assertEqual(json.loads(artifacts["camera-index.json"])[0]["step_bytes"], 3)
             self.assertIn("policy-events.jsonl", artifacts)
             self.assertEqual(artifacts["native-source-manifest.json"],
                              (recording / "manifest.json").read_bytes())

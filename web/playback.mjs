@@ -2,26 +2,27 @@ import { mountTimeline } from './timeline.mjs';
 import { mountInvestigation } from './investigation.mjs';
 import { mountUlogImport } from './ulog-inspector.mjs';
 
-// Synthetic transport clock. Times are milliseconds relative to the fixture start.
+// Playback cursor in milliseconds relative to the loaded timeline start.
 export function createPlayback({ durationMs = 10000, stepMs = 100, nowMs = () => performance.now() } = {}) {
   if (!Number.isFinite(durationMs) || durationMs < 0 || !Number.isFinite(stepMs) || stepMs <= 0) throw new RangeError('Invalid playback bounds');
-  let cursor = 0, playing = false, speed = 1, last = 0;
-  const clamp = value => Math.max(0, Math.min(durationMs, value));
+  let cursor = 0, playing = false, speed = 1, last = 0, duration = durationMs;
+  const clamp = value => Math.max(0, Math.min(duration, value));
   function update() {
     if (playing) {
       const current = nowMs();
       cursor = clamp(cursor + Math.max(0, current - last) * speed);
       last = current;
-      if (cursor >= durationMs) playing = false;
+      if (cursor >= duration) playing = false;
     }
     return state();
   }
-  function state() { return { cursorMs: cursor, durationMs, playing, speed }; }
+  function state() { return { cursorMs: cursor, durationMs: duration, playing, speed }; }
   return {
     state, update,
-    play() { update(); if (cursor < durationMs) { playing = true; last = nowMs(); } return state(); },
+    setDuration(value) { if (!Number.isFinite(value) || value < 0) throw new RangeError('Invalid playback duration'); duration = value; cursor = clamp(cursor); return state(); },
+    play() { update(); if (cursor < duration) { playing = true; last = nowMs(); } return state(); },
     pause() { update(); playing = false; return state(); },
-    seek(valueMs) { if (!Number.isFinite(valueMs)) throw new RangeError('Invalid cursor'); update(); cursor = clamp(valueMs); if (cursor >= durationMs) playing = false; return state(); },
+    seek(valueMs) { if (!Number.isFinite(valueMs)) throw new RangeError('Invalid cursor'); update(); cursor = clamp(valueMs); if (cursor >= duration) playing = false; return state(); },
     step() { update(); playing = false; cursor = clamp(cursor + stepMs); return state(); },
     setSpeed(value) { if (![0.5, 1, 2, 4].includes(value)) throw new RangeError('Invalid speed'); update(); speed = value; return state(); },
   };
@@ -36,7 +37,9 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null, s
   const play = doc.getElementById('playback-play'), step = doc.getElementById('playback-step');
   const seek = doc.getElementById('playback-seek'), speed = doc.getElementById('playback-speed');
   const status = doc.getElementById('playback-status'), time = doc.getElementById('playback-time');
+  let playbackSource = source;
   let renderTimeline = () => {};
+  const refresh = state => render(state);
   const renderInvestigation = doc.getElementById('investigation-time') ? mountInvestigation(doc) : () => {};
   function render(state) {
     play.textContent = state.playing ? 'Pause' : 'Play';
@@ -46,17 +49,18 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null, s
     seek.max = state.durationMs; seek.value = state.cursorMs;
     seek.setAttribute('aria-valuetext', `${(state.cursorMs / 1000).toFixed(2)} seconds of ${(state.durationMs / 1000).toFixed(2)} seconds`);
     time.textContent = `${(state.cursorMs / 1000).toFixed(2)} / ${(state.durationMs / 1000).toFixed(2)} s`;
-    status.textContent = source === 'recorded'
+    status.textContent = playbackSource === 'recorded'
       ? (state.cursorMs >= state.durationMs ? 'End of recorded run · seek back to play or step' : state.playing ? 'Playing recorded run' : 'Paused recorded run')
       : (state.cursorMs >= state.durationMs ? 'End of fixture · seek back to play or step' : state.playing ? 'Playing synthetic fixture' : 'Paused synthetic fixture');
     renderTimeline(state);
     renderInvestigation(state);
+    if (typeof window !== 'undefined') window.aerotracePlayback?.onCursor?.(state.cursorMs);
   }
   play.addEventListener('click', () => render(clock.state().playing ? clock.pause() : clock.play()));
   step.addEventListener('click', () => render(clock.step()));
   seek.addEventListener('input', () => render(clock.seek(Number(seek.value))));
   doc.addEventListener('investigation-bookmark-seek', event => {
-    if (source === 'synthetic' && Number.isSafeInteger(event.detail?.cursorMs) && event.detail.cursorMs >= 0 && event.detail.cursorMs <= clock.state().durationMs) render(clock.seek(event.detail.cursorMs));
+    if (playbackSource === 'synthetic' && Number.isSafeInteger(event.detail?.cursorMs) && event.detail.cursorMs >= 0 && event.detail.cursorMs <= clock.state().durationMs) render(clock.seek(event.detail.cursorMs));
   });
   speed.addEventListener('change', () => render(clock.setSpeed(Number(speed.value))));
   // Shortcuts only apply outside editable controls; native range and button keys remain intact.
@@ -69,6 +73,13 @@ export function mountPlayback(doc, clock = createPlayback(), recording = null, s
   });
   if (doc.getElementById('timeline-plot')) renderTimeline = mountTimeline(doc, value => render(clock.seek(value)), recording);
   render(clock.state());
+  if (typeof window !== 'undefined') window.aerotracePlayback = {clock, render: refresh, setRecordedDuration(value) {
+    playbackSource = 'recorded';
+    clock.setDuration(value);
+    const badge = doc.getElementById('replay-source-label');
+    if (badge) badge.textContent = 'VERIFIED NATIVE BUNDLE';
+    render(clock.seek(0));
+  }};
   function tick() { render(clock.update()); requestAnimationFrame(tick); }
   requestAnimationFrame(tick);
 }

@@ -105,7 +105,7 @@ export function mountTimeline(doc, seek, recording = null) {
   paintEvents();
   return state => {
     lastCursor = state.cursorMs;
-    const pos = x(state.cursorMs); cursor.setAttribute('x1', pos); cursor.setAttribute('x2', pos);
+    const pos = 20 + (state.durationMs > 0 ? state.cursorMs / state.durationMs : 0) * 960; cursor.setAttribute('x1', pos); cursor.setAttribute('x2', pos);
     if (recording) {
       const views = recordedViewAt(state.cursorMs, recording.streams, recording.maxAge ?? Infinity);
       recording.onViews?.(views, state.cursorMs);

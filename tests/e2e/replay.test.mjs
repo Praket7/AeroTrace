@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 
 const root = resolve('dist/public');
@@ -89,11 +92,37 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     assert.equal(await page.locator('#comparison-perturbed-time').isDisabled(), true);
     assert.match(await page.locator('#comparison-perturbed-position').innerText(), /2\.0 s.*1\.2, 1\.0, -3\.0 m/);
     await screenshot('comparison');
+
+    const localBundle = await mkdtemp(`${tmpdir()}/aerotrace-native-replay-`);
+    try {
+      const put = async (path, data) => { const target = `${localBundle}/${path}`; await mkdir(target.slice(0, target.lastIndexOf('/')), {recursive:true}); await writeFile(target, data); return {path, sha256:createHash('sha256').update(data).digest('hex')}; };
+      const first = Buffer.from([255,0,0,17,0,255,0,17]);
+      const second = Buffer.from([0,0,255,17,255,255,0,17]);
+      const frameHash = data => createHash('sha256').update(data).digest('hex');
+      const firstPath = 'camera/first.bin', secondPath = 'camera/second.bin';
+      const index = Buffer.from(JSON.stringify([
+        {path:firstPath,clock:'gazebo_sim_time_ns',source_time_ns:1000000000,encoding:'rgb8',width_px:1,height_px:2,step_bytes:4,frame_id:'native-cam-a',sha256:frameHash(first)},
+        {path:secondPath,clock:'gazebo_sim_time_ns',source_time_ns:2000000000,encoding:'rgb8',width_px:1,height_px:2,step_bytes:4,frame_id:'native-cam-b',sha256:frameHash(second)}
+      ]));
+      const inventory = [await put(firstPath,first), await put(secondPath,second), await put('camera-index.json',index)];
+      inventory.push(await put('native-telemetry.jsonl', Buffer.from(`${JSON.stringify({source_clock:'px4_boot_ms',source_time_ms:1000,position_m:[1,2,3],velocity_m_s:[0,0,0],frame:'NED',simulation_time_mapping:{status:'unavailable',reason:'no verified mapping'}})}\n`)));
+      await writeFile(`${localBundle}/bundle.json`, JSON.stringify({schema_version:1,artifacts:inventory}));
+      await page.locator('#native-replay-import').setInputFiles(localBundle);
+      await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
+      assert.match(await page.locator('#native-camera-id').innerText(), /native-cam-a/);
+      await seek('1000');
+      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-b');
+      assert.deepEqual(await page.locator('#native-camera-image').evaluate(canvas => [...canvas.getContext('2d').getImageData(0,0,1,1).data]), [0,0,255,255]);
+      assert.match(await page.locator('#native-telemetry-clock').innerText(), /px4_boot_ms → gazebo_sim_time_ns has no verified mapping/);
+      assert.equal(await page.locator('#replay-source-label').innerText(), 'NATIVE CAMERA · FIXTURE PLOT');
+      await seek('0');
+      assert.match(await page.locator('#native-camera-id').innerText(), /native-cam-a/);
+      await page.locator('#playback-play').click();
+      await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-b', null, {timeout:3000});
+    } finally { await rm(localBundle,{recursive:true,force:true}); }
     assert.deepEqual(errors, [], `Browser errors: ${errors.join('\n')}`);
   } catch (error) {
     await screenshot('failure').catch(() => {});
     throw error;
   } finally { await page.close(); }
 });
-
-test.todo('select a recorded replay camera and verify the selected frame follows seek: no replay camera selector or recording is connected');

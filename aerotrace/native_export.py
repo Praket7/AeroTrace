@@ -131,6 +131,7 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
             camera_entries.append({"path": target, "clock": source_clock,
                                    "source_time_ns": time_ns, "encoding": row.get("encoding"),
                                    "width_px": row.get("width_px"), "height_px": row.get("height_px"),
+                                   "step_bytes": row.get("step_bytes"),
                                    "frame_id": row.get("frame_id"), "sha256": row["sha256"]})
         elif kind == "telemetry":
             clock = row.get("source_clock")

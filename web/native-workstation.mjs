@@ -87,6 +87,7 @@ async function refresh() {
     else text('native-camera-status', data.camera_status?.status ?? 'waiting');
     showTelemetry(data.telemetry, data.telemetry_status);
   } catch {
+    if (window.aerotraceNativeReplayActive) return;
     showFrame(null, {status: 'disconnected'});
     showTelemetry(null, {status: 'disconnected'});
   }
