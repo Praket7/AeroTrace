@@ -38,7 +38,7 @@ class PanelParser(HTMLParser):
 class FidelityPanelTest(unittest.TestCase):
     def test_boundaries_and_evidence_are_visible(self):
         panel = PanelParser()
-        panel.feed((ROOT / 'web/index.html').read_text())
+        panel.feed((ROOT / 'web/tools.html').read_text())
         text = ' '.join(panel.text)
         for required in ('Fidelity status', 'Scene', 'Sensor', 'Dynamics', 'Physical validation',
                          'rendered motion', 'actual sensor images', 'closed-loop flight',
@@ -49,6 +49,11 @@ class FidelityPanelTest(unittest.TestCase):
         self.assertEqual(len(panel.links), 4)
         for link in panel.links:
             self.assertTrue((ROOT / 'web' / link.split('#')[0]).is_file(), link)
+
+    def test_main_page_links_to_fidelity_status(self):
+        main = (ROOT / 'web/index.html').read_text()
+        self.assertIn('href="./tools.html#fidelity-title"', main)
+        self.assertIn('Evidence status', main)
 
 
 if __name__ == '__main__':

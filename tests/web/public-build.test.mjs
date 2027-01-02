@@ -51,9 +51,12 @@ test('static build serves its local dependencies and reports missing scene data'
     assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="favicon\.svg">/);
     assert.match(demoHtml, /<link rel="icon" type="image\/svg\+xml" href="favicon\.svg">/);
     assert.match(await (await fetch(base + 'web/favicon.svg')).text(), /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    assert.match(html, /SYNTHETIC/);
+    assert.match(html, /synthetic preview/i);
     assert.match(html, /Visual study|studio-scene-status/);
-    assert.match(html, /studio-legacy/);
+    assert.match(html, /<a[^>]*href="\.\/tools\.html"[^>]*>[^<]*<i[^>]*><\/i>\s*Advanced tools<\/a>/i);
+    const toolsHtml = await (await fetch(base + 'web/tools.html')).text();
+    assert.match(toolsHtml, /<h1>Advanced tools<\/h1>/i);
+    assert.match(toolsHtml, /SYNTHETIC FIXTURE/i);
     const presetIndex = JSON.parse(await readFile(resolve(root, 'web/public/scenarios/index.json'), 'utf8'));
     assert.deepEqual(presetIndex.seeds, [42, 43]);
     const status = {textContent: ''};
