@@ -47,6 +47,16 @@ function startHostedLive() {
       el('native-live-frame').textContent = data.image.frame_id || '(not supplied)';
       el('native-live-clock').textContent = `${data.image.source_time_ns} ns · ${data.image.source_clock}`;
       el('native-live-arrival').textContent = data.received_at;
+      const calibration = el('hosted-camera-calibration');
+      const cameraInfo = data.camera_info;
+      if (calibration) {
+        if (cameraInfo && data.camera_info_status?.status === 'live' && cameraInfo.width_px === data.image.width_px && cameraInfo.height_px === data.image.height_px && cameraInfo.frame_id === data.image.frame_id) {
+          const k = cameraInfo.k;
+          calibration.textContent = `Camera intrinsics · fresh matching Gazebo camera_info · ${cameraInfo.width_px} × ${cameraInfo.height_px} px · fx ${k[0].toFixed(2)} px · fy ${k[4].toFixed(2)} px · cx ${k[2].toFixed(2)} px · cy ${k[5].toFixed(2)} px · distortion [${cameraInfo.distortion.join(', ')}] · topic ${cameraInfo.topic} · frame ${cameraInfo.frame_id} · received ${cameraInfo.arrival_utc} UTC · source ${cameraInfo.provenance}`;
+        } else calibration.textContent = `Camera intrinsics unavailable · ${data.camera_info_status?.reason || 'no fresh matching Gazebo camera_info'}`;
+        const registration = el('hosted-world-registration');
+        if (registration) registration.textContent = 'World registration unavailable · camera intrinsics do not register Gazebo world coordinates to PX4 local NED';
+      }
       const t = data.telemetry;
       const validPosition = Array.isArray(t?.position_m) && t.position_m.length === 3 && t.position_m.every(Number.isFinite);
       positionView?.update(validPosition ? t.position_m : null, validPosition ? 'live' : 'unavailable');
@@ -65,6 +75,8 @@ function startHostedLive() {
       message.textContent = 'Hosted live stream offline · no recent simulator snapshot';
       stage.hidden = false; inspector.hidden = false; badge.textContent = 'OFFLINE';
       el('native-telemetry-status').textContent = 'offline';
+      if (el('hosted-camera-calibration')) el('hosted-camera-calibration').textContent = 'Camera intrinsics unavailable · hosted live snapshot is offline';
+      if (el('hosted-world-registration')) el('hosted-world-registration').textContent = 'World registration unavailable · hosted live snapshot is offline';
       positionView?.update(null, 'offline');
       for (const id of ['native-position-main', 'native-velocity-main', 'native-speed-main', 'native-clock-main', 'native-arrival-main']) el(id).textContent = '—';
       if (!showPosition) message.hidden = false;
@@ -75,4 +87,10 @@ function startHostedLive() {
   poll(); setInterval(poll, 2000);
 }
 const mode = new URL(location.href).searchParams.get('live');
+if (mode === 'preview') {
+  const cta = el('studio-preview-cta');
+  const links = el('studio-preview-links');
+  if (cta) cta.hidden = true;
+  if (links) links.hidden = false;
+}
 if (mode === 'enabled' || (mode !== 'preview' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && location.hostname !== '::1' && location.protocol === 'https:')) startHostedLive();

@@ -56,7 +56,9 @@ def encode_jpeg(frame):
     if len(data) > 700_000:
         raise ValueError('encoded JPEG exceeds publisher limit')
     return {'mime': 'image/jpeg', 'base64': base64.b64encode(data).decode('ascii'), 'width_px': image.width, 'height_px': image.height,
-            'frame_id': frame.get('frame_id', ''), 'source_time_ns': frame['source_time_ns'], 'source_clock': frame['source_clock']}
+            'frame_id': frame.get('frame_id', ''), 'topic': frame.get('topic', ''),
+            'coordinate_frame_id': frame.get('coordinate_frame_id', ''),
+            'source_time_ns': frame['source_time_ns'], 'source_clock': frame['source_clock']}
 
 
 def snapshot(native, now=None):
@@ -69,8 +71,44 @@ def snapshot(native, now=None):
         age = now - __import__('datetime').datetime.fromisoformat(item[key].replace('Z', '+00:00')).timestamp()
         if age < -2 or age > 5:
             raise ValueError('native sample is stale')
-    return {'image': encode_jpeg(frame), 'telemetry': {'source_time_ms': telemetry['source_time_ms'], 'source_clock': telemetry['source_clock'],
+    image = encode_jpeg(frame)
+    result = {'image': image, 'telemetry': {'source_time_ms': telemetry['source_time_ms'], 'source_clock': telemetry['source_clock'],
             'position_m': telemetry['position_m'], 'velocity_m_s': telemetry['velocity_m_s'], 'frame': 'LOCAL_NED'}}
+    info = native.get('camera_info')
+    info_status = native.get('camera_info_status', {})
+    frame_topic = native.get('camera_status', {}).get('topic')
+    if info and info_status.get('status') == 'live':
+        try:
+            arrival = __import__('datetime').datetime.fromisoformat(info['arrival_utc'].replace('Z', '+00:00')).timestamp()
+        except (KeyError, TypeError, ValueError, AttributeError):
+            arrival = float('-inf')
+        if now - arrival <= 5 and now - arrival >= -2 and info.get('image_topic') == frame.get('topic') and info.get('frame_id') == frame.get('coordinate_frame_id') and info.get('width_px') == frame['width_px'] and info.get('height_px') == frame['height_px'] and _valid_camera_info(info):
+            source_width, source_height = info['width_px'], info['height_px']
+            sx, sy = image['width_px'] / source_width, image['height_px'] / source_height
+            k = info['k']
+            scaled = [k[0] * sx, k[1] * sx, k[2] * sx, k[3] * sy, k[4] * sy, k[5] * sy, k[6], k[7], k[8]]
+            result['camera_info'] = {**info, 'k': scaled, 'width_px': image['width_px'], 'height_px': image['height_px'],
+                                     'source_width_px': source_width, 'source_height_px': source_height,
+                                     'published_image_topic': frame.get('topic'), 'published_frame_id': frame.get('frame_id'),
+                                     'published_coordinate_frame_id': frame.get('coordinate_frame_id')}
+            result['camera_info_status'] = {'status': 'live'}
+        else:
+            result['camera_info_status'] = {'status': 'unavailable', 'reason': 'camera_info is stale, malformed, or does not match image topic, coordinate frame, or dimensions'}
+    else:
+        result['camera_info_status'] = {'status': 'unavailable', 'reason': 'no fresh matching Gazebo camera_info'}
+    return result
+
+
+def _valid_camera_info(info):
+    try:
+        return (isinstance(info.get('topic'), str) and info['topic'].startswith('/') and
+                isinstance(info.get('k'), list) and len(info['k']) == 9 and
+                all(isinstance(x, (int, float)) and __import__('math').isfinite(x) for x in info['k']) and
+                info['k'][0] > 0 and info['k'][4] > 0 and
+                isinstance(info.get('distortion'), list) and
+                all(isinstance(x, (int, float)) and __import__('math').isfinite(x) for x in info['distortion']))
+    except (AttributeError, TypeError):
+        return False
 
 
 def fetch_json(opener, url, timeout):

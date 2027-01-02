@@ -41,6 +41,20 @@ Regression coverage is in `tests/web/transactional-public-output.test.mjs`.
 
 ## Evidence and limits
 
+### Public landing and hosted calibration follow up (2027-01-02)
+
+The README records the hosted workstation URL and synthetic preview URL.
+Hosted calibration is optional and shown only when fresh Gazebo camera_info
+matches the published image topic, coordinate frame and dimensions. The
+publisher scales the pinhole matrix to the resized JPEG dimensions. Camera
+intrinsics do not register Gazebo world coordinates to PX4 local NED.
+
+The courtyard renderer adds a facade scupper grate, instanced fasteners and
+restrained seeded slab-edge wear. It reuses existing licensed textures and
+keeps dimensions in metres. These details improve local visual density but do
+not establish photorealism or measured site fidelity. No deployment occurred
+in this work block.
+
 ### AT-183 asset provenance repair (2027-01-01)
 
 `scene/manifests/public-assets.json` is the public build inventory and explicit

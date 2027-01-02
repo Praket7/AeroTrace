@@ -12,4 +12,14 @@ test('hosted mode hides preview and synthetic timeline while wiring live positio
   assert.match(source, /'hosted-live-mode'/);
   assert.match(styles, /\.hosted-live-mode #native-preview-toggle,\.hosted-live-mode \.studio-timeline\{display:none\}/);
   assert.match(source, /mode !== 'preview'/, 'local preview query remains available');
+  assert.match(source, /Camera intrinsics unavailable/);
+  assert.match(source, /World registration unavailable/);
+  assert.match(source, /cameraInfo\.width_px === data\.image\.width_px/);
+  const html = await readFile(new URL('../../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="studio-preview-cta" class="studio-demo-cta" href="\.\/index\.html\?live=preview">Try simulation/);
+  assert.match(source, /mode === 'preview'[\s\S]*?cta\.hidden = true[\s\S]*?links\.hidden = false/);
+  assert.match(html, /id="studio-preview-links"[\s\S]*?href="\.\/index\.html">Live view[\s\S]*?href="\.\/demo\.html">Guided comparison/);
+  assert.match(html, /Synthetic mode · authored scene and fixture/);
+  assert.doesNotMatch(html, /native-live-top[^\n]*href="\.\/demo\.html"/);
+  assert.doesNotMatch(html, /native-live-top[^\n]*href="\.\/index\.html\?live=preview"/);
 });

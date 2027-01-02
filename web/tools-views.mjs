@@ -47,6 +47,9 @@ function startHostedToolsStatus() {
   const badge = document.getElementById('hosted-tools-indicator');
   const receipt = document.getElementById('hosted-tools-receipt');
   const position = document.getElementById('hosted-tools-position');
+  const calibrationStatus = document.getElementById('hosted-camera-calibration');
+  const calibrationValues = document.getElementById('hosted-camera-calibration-values');
+  const registration = document.getElementById('hosted-world-registration');
   if (!bar || !badge || !receipt || !position) return;
   bar.hidden = false;
   let active = false;
@@ -62,11 +65,24 @@ function startHostedToolsStatus() {
       badge.dataset.status = 'live';
       receipt.textContent = new Date(data.received_at).toISOString();
       position.textContent = p.map(n => n.toFixed(3)).join(', ');
+      const c = data.camera_info;
+      const image = data.image;
+      const valid = data.camera_info_status?.status === 'live' && c && image && c.image_topic === image.topic &&
+        c.frame_id === image.coordinate_frame_id && c.width_px === image.width_px && c.height_px === image.height_px &&
+        Array.isArray(c.k) && c.k.length === 9 && c.k.every(Number.isFinite) && Array.isArray(c.distortion) && c.distortion.every(Number.isFinite);
+      if (calibrationStatus) calibrationStatus.textContent = valid ? 'Camera intrinsics: fresh hosted Gazebo camera_info · matched' : `Camera intrinsics: unavailable · ${data.camera_info_status?.reason || 'no fresh matching Gazebo camera_info'}`;
+      if (calibrationValues) calibrationValues.textContent = valid
+        ? `Camera info topic ${c.topic} · image topic ${c.image_topic} · coordinate frame ${c.frame_id} · ${c.width_px} × ${c.height_px} px · fx ${c.k[0].toFixed(2)} px · fy ${c.k[4].toFixed(2)} px · cx ${c.k[2].toFixed(2)} px · cy ${c.k[5].toFixed(2)} px · distortion [${c.distortion.join(', ')}] · received ${c.arrival_utc} UTC · Gazebo transport`
+        : 'Hosted camera intrinsics appear only when fresh camera_info matches image topic, coordinate frame and dimensions.';
+      if (registration) registration.textContent = 'World ↔ PX4 registration: unavailable · camera intrinsics do not establish world alignment';
     } catch {
       badge.textContent = 'OFFLINE';
       badge.dataset.status = 'offline';
       receipt.textContent = '—';
       position.textContent = '—';
+      if (calibrationStatus) calibrationStatus.textContent = 'Camera intrinsics: unavailable · hosted live snapshot is offline';
+      if (calibrationValues) calibrationValues.textContent = 'Waiting for a fresh hosted image and matching Gazebo camera_info.';
+      if (registration) registration.textContent = 'World ↔ PX4 registration: unavailable · no hosted registration evidence supplied';
     } finally { active = false; }
   }
   poll();

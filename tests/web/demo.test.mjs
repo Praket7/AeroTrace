@@ -32,6 +32,10 @@ test('public demo walkthrough links to ordered, labeled steps and keyboard contr
   assert.deepEqual(targets.slice(0, 4), ['demo-content', 'demo-start', 'policy-failure', 'replay-evidence']);
   assert.ok(html.indexOf('id="policy-failure"') < html.indexOf('id="replay-evidence"'));
   assert.match(html, /<nav aria-label="Demo walkthrough">/);
+  assert.match(html, /Guided synthetic comparison demo/);
+  assert.match(html, /Return to the live workstation/);
+  assert.match(html, /index\.html\?live=preview/);
+  assert.match(html, /Guided synthetic comparison demo/);
   assert.match(html, /id="comparison-perturbed-config"/);
   assert.match(html, /id="demo-time"[^>]*type="range"/);
   assert.match(html, /id="demo-position" aria-live="polite"/);

@@ -24,6 +24,11 @@
     </nav>
     <a id="native-replay-entry" href="./tools.html#native-replay-import">Import replay</a>
     <span id="workspace-provenance" hidden>Workspace source: synthetic fixture</span>
+    <a id="studio-preview-cta" class="studio-demo-cta" href="./index.html?live=preview">Try simulation</a>
+    <nav id="studio-preview-links" class="studio-preview-links" aria-label="Preview destinations" hidden>
+      <a href="./index.html">Live view</a>
+      <a href="./demo.html">Guided comparison</a>
+    </nav>
   </header>
   <main class="studio-shell" id="studio">
     <section class="studio-view studio-card" aria-labelledby="studio-view-title">
@@ -52,7 +57,7 @@
         </details>
         <span class="studio-separator"></span><span id="studio-time">t = 00:07:28.350</span>
         <label class="studio-speed"> <select id="studio-speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option><option value="4">4.0×</option></select></label>
-        <span class="studio-bar-spacer"></span><span class="studio-preview-label">Synthetic preview · paused</span>
+        <span class="studio-bar-spacer"></span><span class="studio-preview-label">Synthetic mode · authored scene and fixture · paused</span>
       </div>
       <div class="studio-stage" id="studio-stage">
         <section id="native-live-stage" class="native-live-stage" hidden aria-label="Live Gazebo camera">
@@ -60,6 +65,7 @@
           <div class="native-live-image-wrap"><canvas id="native-live-image" hidden aria-label="Live Gazebo camera image"></canvas><img id="hosted-live-image" hidden alt="Published Gazebo camera snapshot"><p id="native-live-message" role="status">Waiting for native Gazebo camera frame</p></div>
           <div id="native-position-wrap" class="native-position-wrap" hidden aria-label="PX4 local frame · unregistered"><canvas id="native-position-canvas" aria-label="3D PX4 local NED position view"></canvas><p id="native-position-message" role="status">Waiting for live PX4 local position</p><span class="native-position-frame" id="native-position-frame-label">PX4 local frame · unregistered</span><span class="native-position-axes">N ↑ · E → · Up ↑ · local origin</span></div>
           <details class="native-live-details"><summary>Camera technical details</summary><div class="native-live-meta"><span>Topic <b id="native-live-topic">—</b></span><span>Frame <b id="native-live-frame">—</b></span><span>Source time <b id="native-live-clock">—</b></span><span id="hosted-live-arrival-label">Browser receive time · UTC <b id="native-live-arrival">—</b></span></div></details>
+          <p id="hosted-camera-calibration" class="hosted-calibration" aria-live="polite">Camera intrinsics unavailable · waiting for hosted live data</p><p id="hosted-world-registration" class="hosted-calibration">World registration unavailable · camera intrinsics do not establish world alignment</p>
         </section>
         <canvas id="studio-scene" aria-label="Interactive industrial courtyard preview"></canvas>
         <div class="studio-tools" aria-label="Camera controls">
@@ -100,7 +106,7 @@
       </details>
     </aside>
     <section class="studio-timeline studio-card" aria-label="Example flight over time">
-      <div class="studio-bar"><strong><i data-icon="activity"></i> Flight timeline</strong><span>Example run · 12 minutes</span><span class="studio-bar-spacer"></span><span id="studio-timeline-source">Synthetic preview</span></div>
+      <div class="studio-bar"><strong><i data-icon="activity"></i> Flight timeline</strong><span>Example run · 12 minutes</span><span class="studio-bar-spacer"></span><span id="studio-timeline-source">Synthetic mode · authored fixture</span></div>
       <div class="studio-chart-row">
         <div class="studio-tracks">
           <label><input type="checkbox" data-track="alt" checked> Height [m]</label>

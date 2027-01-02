@@ -123,6 +123,18 @@ export function buildReferenceCourtyard() {
     box(x-.72,4.397,2.16,.018,.012,3.95,dark);
     for(const z of [.38,3.92]) cylinder([x-.63,4.392,z],[x-.63,4.375,z],.019,dark,world,8);
   }
+  // Restrained exposed-aggregate wear at slab edges, varied with a fixed seed.
+  const edgeWear=standard(0x96958a,.98), edgeDark=standard(0x696a63,1);
+  let wearSeed=19431;const wearRand=()=>((wearSeed=(wearSeed*1664525+1013904223)>>>0)/4294967296);
+  const chips=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),edgeWear,96);
+  const chipMatrix=new THREE.Matrix4(), chipScale=new THREE.Vector3(), chipQuat=new THREE.Quaternion();
+  for(let i=0;i<96;i++){
+    const side=i%4, t=wearRand()*30-15, x=side<2?(side===0?-17.92:17.92):t, y=side<2?t:(side===2?-11.92:17.92);
+    chipScale.set(.025+wearRand()*.11,.018+wearRand()*.07,.004+wearRand()*.006);
+    chipMatrix.compose(new THREE.Vector3(x,y,.011+chipScale.z/2),chipQuat,chipScale);chips.setMatrixAt(i,chipMatrix);
+  }
+  chips.castShadow=false;chips.receiveShadow=true;world.add(chips);
+  const stain=mesh(new THREE.PlaneGeometry(1.2,.12),edgeDark,-17.55,-7,.019);stain.rotation.z=.04;stain.castShadow=false;
   // Perimeter traffic barriers, palletized loads and a compact service rack.
   const barrierConcrete=standard(0xb8ae8a,.94), barrierStripe=standard(0xc64e1c,.82);
   for(const x of [-12,-9.8,-7.6]) {
@@ -316,6 +328,19 @@ export function buildReferenceCourtyard() {
   const matrix=new THREE.Matrix4();
   for(let i=0;i<100;i++){matrix.makeTranslation(-3.7,-3.65+i*.075,.048);bars.setMatrixAt(i,matrix);}
   bars.castShadow=true;bars.receiveShadow=true;world.add(bars);
+  // Small facade scupper grate with a bolted steel frame. Kept distinct from the long trench drain.
+  box(9.62,4.05,.046,.34,.72,.025,dark);
+  for(const x of [9.47,9.77])box(x,4.05,.065,.025,.76,.035,zinc);
+  const scupperSlats=new THREE.InstancedMesh(new THREE.BoxGeometry(.27,.018,.018),steel,18);
+  const slatMatrix=new THREE.Matrix4();
+  for(let i=0;i<18;i++){slatMatrix.makeTranslation(9.62,3.70+i*.041,.082);scupperSlats.setMatrixAt(i,slatMatrix);}
+  scupperSlats.castShadow=true;scupperSlats.receiveShadow=true;world.add(scupperSlats);
+  const fasteners=new THREE.InstancedMesh(new THREE.CylinderGeometry(.022,.022,.012,8),zinc,4);
+  for(let i=0;i<4;i++){
+    const mx=new THREE.Matrix4().makeTranslation(i%2?9.77:9.47, i<2?3.72:4.38,.087);
+    fasteners.setMatrixAt(i,mx);
+  }
+  fasteners.castShadow=true;fasteners.receiveShadow=true;world.add(fasteners);
   // Foreground guard rail, with foot plates and elbow joints.
   for(const x of [-7,-5,-3]) {
     box(x,-6.1,.04,.24,.24,.08,steel);
