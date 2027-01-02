@@ -2,6 +2,12 @@
 
 This work block fixes the current tools-page browser paths and records the checks run on 2027-01-02.
 
+## Hosted browser runner follow-up
+
+- GitHub Actions run `53341685580` failed in the browser job at `npx playwright install --with-deps chromium`. The hosted `ubuntu-latest` image resolved to Ubuntu 26.04, which is not supported by the installed Playwright 1.58.2 native dependency installer.
+- Pinned only the browser job in `.github/workflows/checks.yml` to `ubuntu-24.04`, a supported target for Playwright 1.58.2 native dependencies. Other jobs are unchanged.
+- The hosted failure is recorded evidence; this runner pin has not yet been verified by a subsequent hosted run.
+
 ## Changes
 
 - The advanced tools entrypoint now starts the observer module, so the observer scene and its measured frame-cost control work from `tools.html`.
