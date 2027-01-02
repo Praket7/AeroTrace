@@ -8,6 +8,14 @@ const get = id => document.getElementById(id);
 const time = get('demo-time'), play = get('demo-play');
 let timer;
 let samples = comparisonFixture.baseline.samples;
+const fallbackSamples = samples;
+let activeSource = 'Synthetic fallback';
+let importSelection = 0;
+function stopPlayback() {
+  if (timer) clearInterval(timer);
+  timer = undefined;
+  play.textContent = 'Play';
+}
 function renderSample() {
   const sample = baselineSample(samples, samples[Number(time.value)]?.[0]);
   if (!sample) return;
@@ -19,7 +27,7 @@ function renderSample() {
 let vehicle, draw = () => {};
 time.addEventListener('input', renderSample);
 play.addEventListener('click', () => {
-  if (timer) { clearInterval(timer); timer = undefined; play.textContent = 'Play'; return; }
+  if (timer) { stopPlayback(); return; }
   if (Number(time.value) >= Number(time.max)) time.value = time.min;
   renderSample(); play.textContent = 'Pause';
   timer = setInterval(() => { if (Number(time.value) >= Number(time.max)) { clearInterval(timer); timer = undefined; play.textContent = 'Play'; return; } time.value = String(Number(time.value) + 1); renderSample(); }, 1000);
@@ -27,14 +35,29 @@ play.addEventListener('click', () => {
 renderSample();
 get('demo-bundle').addEventListener('change', async event => {
   const file = event.target.files?.[0]; if (!file) return;
+  const selection = ++importSelection;
+  stopPlayback();
+  const fileLimit = 8 * 1024 * 1024;
   try {
-    const bundle = validatePublicDemoBundle(JSON.parse(await file.text()));
+    if (file.size > fileLimit) throw new Error('file exceeds 8 MiB local demo limit');
+    const sourceText = await file.text();
+    if (selection !== importSelection) return;
+    if (sourceText.length > fileLimit) throw new Error('file exceeds 8 MiB local demo limit');
+    const bundle = validatePublicDemoBundle(JSON.parse(sourceText));
+    if (selection !== importSelection) return;
     samples = bundle.samples; time.min = '0'; time.max = String(samples.length - 1); time.step = '1'; time.value = '0';
+    activeSource = `Recorded bundle ${bundle.recordingId}`;
     get('demo-output').textContent = '';
     renderSample();
     get('demo-status').textContent = `Recorded input loaded: ${bundle.recordingId} · ${bundle.license} · source ${bundle.sourceUrl} · redistribution ${bundle.redistribution}. Browser-local file; source and rights declarations are not independently authenticated.`;
     get('demo-provenance').textContent = `Recorded bundle ${bundle.recordingId}; ${bundle.samples.length} local-NED samples. Observer geometry and camera illustration below remain synthetic and are not recorded artifacts.`;
-  } catch (error) { get('demo-status').textContent = `Recorded bundle rejected: ${error.message}. Synthetic fallback remains available.`; }
+  } catch (error) {
+    if (selection !== importSelection) return;
+    samples = fallbackSamples; activeSource = 'Synthetic fallback';
+    time.min = '0'; time.max = String(samples.length - 1); time.step = '1'; time.value = '0'; renderSample();
+    get('demo-status').textContent = `Recorded bundle rejected: ${error.message}. Active data: synthetic fallback.`;
+    get('demo-provenance').textContent = 'Synthetic fallback selected. Hand-authored positions are not recorded flight data.';
+  }
 });
 try {
   const [sceneResponse, cameraResponse] = await Promise.all([fetch('./public/scenes/courtyard.json'), fetch('../fixtures/policy-camera-delivered.json')]);
@@ -50,5 +73,6 @@ try {
   controls.addEventListener('change', draw); new ResizeObserver(draw).observe(host);
   const ctx = get('demo-camera').getContext('2d'), pixels = ctx.createImageData(4,3);
   for (let i=0;i<12;i++) pixels.data.set([...image.frame.rgb.slice(i*3,i*3+3),255],i*4);
-  ctx.putImageData(pixels,0,0); renderSample(); get('demo-status').textContent = 'Synthetic observer ready · no simulator connected';
+  ctx.putImageData(pixels,0,0); renderSample();
+  if (activeSource === 'Synthetic fallback') get('demo-status').textContent = 'Synthetic observer ready · no simulator connected';
 } catch (error) { get('demo-status').textContent = `Demo unavailable: ${error.message}. Check deployment assets and reload.`; }

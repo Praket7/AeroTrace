@@ -15,6 +15,11 @@ test('public recorded bundle requires provenance, rights and ordered local-NED s
     {...recorded, rights: {...recorded.rights, license: ''}},
     {...recorded, samples: [[200, [1, 2, 3]], [200, [2, 3, 4]]]},
     {...recorded, samples: [[100, [1, 2, NaN]]]},
+    {...recorded, samples: [[-1, [1, 2, 3]]]},
+    {...recorded, provenance: {...recorded.provenance, source_url: 'https://user:pass@example.org/flight'}},
+    {...recorded, provenance: {...recorded.provenance, recording_id: 'x'.repeat(201)}},
+    {...recorded, rights: {...recorded.rights, redistribution: 'x'.repeat(1001)}},
+    {...recorded, samples: Array(100001).fill([0, [0, 0, 0]])},
   ]) assert.throws(() => validatePublicDemoBundle(changed));
 });
 
@@ -31,4 +36,15 @@ test('public demo walkthrough links to ordered, labeled steps and keyboard contr
   assert.match(html, /id="demo-time"[^>]*type="range"/);
   assert.match(html, /id="demo-position" aria-live="polite"/);
   assert.match(styles, /:focus-visible\{outline:3px solid #[0-9a-f]{6};outline-offset:3px\}/i);
+});
+
+test('local importer has bounded reads, latest-selection-wins and truthful rejection recovery', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../../web/demo.mjs', import.meta.url), 'utf8');
+  assert.match(source, /file\.size > fileLimit/);
+  assert.match(source, /selection !== importSelection/);
+  assert.match(source, /stopPlayback\(\)/);
+  assert.match(source, /samples = fallbackSamples; activeSource = 'Synthetic fallback'/);
+  assert.match(source, /Active data: synthetic fallback/);
+  assert.match(source, /Browser-local file/);
 });
