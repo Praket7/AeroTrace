@@ -60,4 +60,3 @@ export function mountComparison(doc, data = comparisonFixture) {
   perturbed.addEventListener('input', render);
   render();
 }
-if (typeof document !== 'undefined') mountComparison(document);

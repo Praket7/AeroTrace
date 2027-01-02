@@ -289,3 +289,27 @@ conditions. The earlier failure [53206630016](https://github.com/Praket7/AeroTra
 was for the preceding commit and is historical. This verifies CI and build
 input provenance; it does not establish browser rendering, deployment, or
 physical validation.
+
+### FIX-PUBLIC-DEMO-MODULE-SIDE-EFFECT (2027-01-01)
+
+`web/comparison.mjs` now exports comparison fixture and mount functions without
+mounting on import. The workstation entrypoint explicitly mounts comparisons;
+the public demo can import the fixture without looking for workstation-only
+controls. Updated public asset hashes for `web/comparison.mjs` and
+`web/index.html`.
+
+Added a Playwright regression for `/web/demo.html` that imports a local labeled
+synthetic recording, selects its second local-NED sample, rejects malformed
+JSON and checks browser errors. `node --test tests/web/demo.test.mjs` passed
+(4 tests); `python3 scripts/validate_assets.py` passed (0 issues);
+`npm run build` passed; `node --test tests/web/*.test.mjs` passed (33 tests),
+and `python3 -m unittest -q tests.test_asset_provenance` passed (6 tests).
+`python3 -m unittest discover -s tests -q` was attempted but an existing test
+child process failed importing `test_run_manifest`; the broader suite was
+stopped and is not counted as passing.
+The browser regression could not run in this environment: Playwright's default
+Chromium revision was absent, and the available local Chromium headless shell
+exited before launch with macOS `MachPortRendezvousServer` permission denied.
+No browser interaction result is claimed. Hosted GitHub Checks run
+[53245543748](https://github.com/Praket7/AeroTrace/actions/runs/53245543748)
+remained queued at the final check and are not yet verified.

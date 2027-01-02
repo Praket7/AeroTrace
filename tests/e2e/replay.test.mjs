@@ -161,3 +161,40 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     throw error;
   } finally { await page.close(); }
 });
+
+test('public demo loads a labeled local recording, selects samples and rejects invalid input without page errors', async () => {
+  if (!browser) browser = await chromium.launch({headless:true,
+    ...(process.env.REPLAY_BROWSER_EXECUTABLE ? {executablePath:process.env.REPLAY_BROWSER_EXECUTABLE} : {}),
+    ...(process.env.REPLAY_BROWSER_CHANNEL ? {channel:process.env.REPLAY_BROWSER_CHANNEL} : {}),
+    args:['--use-gl=angle','--use-angle=swiftshader']});
+  const page = await browser.newPage({viewport: {width: 1280, height: 900}});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(`console: ${message.text()}`); });
+  page.on('requestfailed', request => errors.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText}`));
+  page.on('response', response => { if (response.status() >= 400) errors.push(`HTTP ${response.status()} ${response.url()}`); });
+  const inputDir = await mkdtemp(`${tmpdir()}/aerotrace-public-demo-`);
+  const recording = resolve(inputDir, 'synthetic-recording.json');
+  const invalid = resolve(inputDir, 'invalid-recording.json');
+  try {
+    await writeFile(recording, JSON.stringify({schema_version:1, evidence_kind:'recorded',
+      provenance:{recording_id:'chromium-local-synthetic-01',source_url:'https://example.org/fixture'},
+      rights:{license:'CC BY 4.0',redistribution:'Fixture only; synthetic test data'},
+      samples:[[0,[0,0,-3]],[1250,[4,2,-5]]]}));
+    await writeFile(invalid, '{ invalid json');
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/demo.html`, {waitUntil:'domcontentloaded',timeout:10000});
+    await page.waitForFunction(() => document.querySelector('#demo-status')?.textContent.includes('Synthetic observer ready'), null, {timeout:10000});
+    await page.locator('#demo-bundle').setInputFiles(recording);
+    await page.waitForFunction(() => document.querySelector('#demo-status')?.textContent.includes('chromium-local-synthetic-01'));
+    assert.match(await page.locator('#demo-provenance').innerText(), /2 local-NED samples/);
+    await page.locator('#demo-time').evaluate(el => { el.value='1'; el.dispatchEvent(new Event('input',{bubbles:true})); });
+    assert.match(await page.locator('#demo-position').innerText(), /4, 2, -5 m local NED/);
+    await page.locator('#demo-bundle').setInputFiles(invalid);
+    await page.waitForFunction(() => document.querySelector('#demo-status')?.textContent.includes('Recorded bundle rejected'));
+    assert.match(await page.locator('#demo-status').innerText(), /Active data: synthetic fallback/);
+    assert.deepEqual(errors, [], `Browser errors: ${errors.join('\n')}`);
+  } finally {
+    await page.close();
+    await rm(inputDir,{recursive:true,force:true});
+  }
+});

@@ -16,7 +16,7 @@
   <script type="module" src="telemetry-inspector.mjs"></script>
   <script type="module" src="playback.mjs"></script>
   <script type="module" src="native-replay.mjs"></script>
-  <script type="module" src="comparison.mjs"></script>
+  <script type="module">import { mountComparison } from './comparison.mjs'; mountComparison(document);</script>
 </head>
 <body>
   <header class="studio-top">
