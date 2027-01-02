@@ -5,7 +5,14 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import tempfile
+
+# Direct script execution puts scripts/ on sys.path, not the repository root.
+# Resolve imports from this file so the documented CLI also works from elsewhere.
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from scripts.build_scene import MANIFEST
 from scripts.scenario_preset import LAYOUT, build

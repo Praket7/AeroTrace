@@ -1,5 +1,8 @@
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -12,6 +15,19 @@ from scripts.build_scene import MANIFEST
 
 
 class DeclaredPresetBuildTests(unittest.TestCase):
+    def test_cli_runs_from_external_directory_without_pythonpath(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output = root / 'generated' / 'scenarios'
+            env = os.environ.copy()
+            env.pop('PYTHONPATH', None)
+            result = subprocess.run(
+                [sys.executable, str(Path(builder.__file__).resolve()), '--output', str(output)],
+                cwd=root, env=env, capture_output=True, text=True, check=True)
+            self.assertIn('42, 43', result.stdout)
+            self.assertEqual(json.loads((output / 'index.json').read_text())['seeds'], [42, 43])
+            self.assertEqual(len(list(output.rglob('scene.sdf'))), 2)
+
     def test_two_seeds_repeatable_and_indexed(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / 'scenarios'

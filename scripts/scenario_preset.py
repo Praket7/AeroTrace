@@ -5,6 +5,12 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import sys
+
+# Keep the CLI independent of the caller's working directory and PYTHONPATH.
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from scripts.build_scene import MANIFEST, generate, generate_browser
 
