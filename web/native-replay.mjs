@@ -116,6 +116,7 @@ if (typeof document !== 'undefined') {
   const canvas = document.getElementById('native-camera-image');
   const seek = document.getElementById('playback-seek');
   let frames = [], generation = 0, lastSelectedFrame = null;
+  const frameReads = new WeakMap();
   let importController = null;
   const selectAtTimeline = async () => {
     if (!frames.length) return;
@@ -136,7 +137,13 @@ if (typeof document !== 'undefined') {
     status.textContent = `Verified ${frames.length} native camera frames · loading selected frame ${low}`;
     document.getElementById('native-camera-status').textContent = 'Loading verified replay frame';
     try {
-      const payload = new Uint8Array(await frame.file.arrayBuffer());
+      let read = frameReads.get(frame);
+      if (!read) {
+        read = frame.file.arrayBuffer().then(bytes => new Uint8Array(bytes));
+        frameReads.set(frame, read);
+        read.catch(() => { if (frameReads.get(frame) === read) frameReads.delete(frame); });
+      }
+      const payload = await read;
       if (selectedGeneration !== generation) return;
       drawRgb8(canvas, {...frame, file: payload});
       lastSelectedFrame = frame;

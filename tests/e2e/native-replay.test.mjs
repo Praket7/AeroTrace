@@ -22,15 +22,17 @@ test('native folder replay UI works without WebGL',async()=>{
   page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>errors.push(`${r.url()} ${r.failure()?.errorText}`));
   await page.addInitScript(()=>{
     const digest=crypto.subtle.digest.bind(crypto.subtle);let held=false,release;
-    const read=Blob.prototype.arrayBuffer;let aReads=0,holdFrame=false,releaseFrame;
+    const read=Blob.prototype.arrayBuffer;let aReads=0,holdFrame=false,releaseFrame,measureFrameReads=false;
     window.__digestStarted=new Promise(resolve=>{window.__digestStartedResolve=resolve;});
     window.__releaseDigest=()=>release?.();
     window.__frameReadStarted=new Promise(resolve=>{window.__frameReadStartedResolve=resolve;});
     window.__frameReadFinished=new Promise(resolve=>{window.__frameReadFinishedResolve=resolve;});
-    window.__armFrameDecode=()=>{aReads=0;holdFrame=true;};
+    window.__armFrameDecode=()=>{aReads=0;holdFrame=true;measureFrameReads=true;};
+    window.__frameReadCount=()=>aReads;
     window.__releaseFrameDecode=()=>releaseFrame?.();
     Blob.prototype.arrayBuffer=function(){
-      if(holdFrame&&this.name==='a.bin'&&++aReads===2){holdFrame=false;window.__frameReadStartedResolve();return new Promise((resolve,reject)=>{releaseFrame=()=>read.call(this).then(value=>{window.__frameReadFinishedResolve();resolve(value);},reject);});}
+      if(measureFrameReads&&this.name==='a.bin')aReads++;
+      if(holdFrame&&this.name==='a.bin'&&aReads===2){holdFrame=false;window.__frameReadStartedResolve();return new Promise((resolve,reject)=>{releaseFrame=()=>read.call(this).then(value=>{window.__frameReadFinishedResolve();resolve(value);},reject);});}
       return read.call(this);
     };
     crypto.subtle.digest=(...args)=>{
@@ -65,13 +67,15 @@ test('native folder replay UI works without WebGL',async()=>{
     assert.equal(await page.locator('#native-replay-cancel').isEnabled(),true,'cancel is actionable while verification is in progress');
     await page.locator('#native-replay-cancel').click();
     assert.equal(await page.locator('#native-replay-status').innerText(),'Import cancelled.');
-    await page.evaluate(()=>window.__armFrameDecode());
+    await page.evaluate(()=>{window.__armFrameDecode();});
     await page.locator('#native-replay-import').setInputFiles(bundle);
     await page.evaluate(()=>window.__frameReadStarted);
     await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
     assert.equal(await page.locator('#native-camera-status').innerText(),'Loading verified replay frame','verification is distinct from first frame display');
     assert.equal(await page.locator('#native-camera-image').isHidden(),true,'first frame read barrier holds the image before display');
     assert.equal(await page.locator('#native-camera-id').innerText(),'—','frame identity is unavailable until decode completes');
+    await page.locator('#playback-seek').evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));});
+    assert.equal(await page.evaluate(()=>window.__frameReadCount()),2,'reselecting the pending frame reuses its in-flight read');
     await page.locator('#playback-seek').evaluate(e=>{e.value='1000';e.dispatchEvent(new Event('input',{bubbles:true}));});
     await waitForFrame('native-b',[0,0,255,255]);
     await page.evaluate(()=>window.__releaseFrameDecode());
