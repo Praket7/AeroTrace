@@ -5,9 +5,13 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
+ROOT = Path(__file__).resolve().parents[1]
+
 from scripts.build_scene import (BROWSER_OUTPUT, LOW_SUN_BROWSER_OUTPUT, MANIFEST, OUTPUT,
                                  asset_provenance_hash, debug_report, generate, generate_browser,
-                                 low_sun_variant, seeded_variant, validate, _canonicalize_numbers)
+                                 material_map_paths, resolve_material_uri, low_sun_variant,
+                                 resolve_sdf_texture_uri, seeded_variant, validate,
+                                 _canonicalize_numbers)
 from scripts.project_scene_landmarks import project
 
 class SceneTests(unittest.TestCase):
@@ -44,6 +48,10 @@ class SceneTests(unittest.TestCase):
             'gz::sim::systems::UserCommands': 'gz-sim-user-commands-system',
             'gz::sim::systems::SceneBroadcaster': 'gz-sim-scene-broadcaster-system',
             'gz::sim::systems::Sensors': 'gz-sim-sensors-system',
+            'gz::sim::systems::Imu': 'gz-sim-imu-system',
+            'gz::sim::systems::AirPressure': 'gz-sim-air-pressure-system',
+            'gz::sim::systems::NavSat': 'gz-sim-navsat-system',
+            'gz::sim::systems::Magnetometer': 'gz-sim-magnetometer-system',
         })
         plugin = root.find("./world/plugin[@name='gz::sim::systems::Sensors']")
         self.assertEqual(plugin.findtext('render_engine'), 'ogre2')
@@ -56,6 +64,32 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(sensor.findtext('./camera/image/format'), 'R8G8B8')
         self.assertEqual(int(sensor.findtext('./camera/image/width')), camera['width_px'])
         self.assertEqual(int(sensor.findtext('./camera/image/height')), camera['height_px'])
+
+    def test_major_perimeter_obstacles_have_collision_and_clearance(self):
+        required = {
+            'traffic_barrier_0', 'traffic_barrier_1', 'traffic_barrier_2',
+            'pallet_crate_0', 'pallet_crate_1', 'service_pipe_rack_0',
+        }
+        objects = {obj['id']: obj for obj in self.data['objects']}
+        self.assertTrue(required <= objects.keys())
+        lo, hi = self.data['clearance_fixture']['min_m'], self.data['clearance_fixture']['max_m']
+        sdf = ET.fromstring(generate(self.data))
+        for name in sorted(required):
+            obj = objects[name]
+            self.assertTrue(obj['collision'], name)
+            self.assertEqual(obj['collision_role'], 'obstacle')
+            intersects = all(c + s / 2 >= a and c - s / 2 <= b
+                             for c, s, a, b in zip(obj['center_m'], obj['size_m'], lo, hi))
+            self.assertFalse(intersects, name)
+            model = sdf.find(f"./world/model[@name='{name}']")
+            self.assertIsNotNone(model.find('./link/collision'), name)
+            visual = model.find('./link/visual/geometry/box/size').text
+            collision = model.find('./link/collision/geometry/box/size').text
+            self.assertEqual(visual, collision, name)
+        for obj in self.data['objects']:
+            if obj['id'].endswith('_stripe') or obj['id'].endswith('_top') or obj['id'] in {
+                    'service_pipe_rack_0_pipe_low', 'service_pipe_rack_0_pipe_high'}:
+                self.assertFalse(obj['collision'], obj['id'])
 
     def test_native_camera_rejects_invalid_topic_and_clipping(self):
         for key, value in (('topic', 'camera'), ('near_clip_m', 0),
@@ -98,7 +132,53 @@ class SceneTests(unittest.TestCase):
             else:
                 for before, after in zip(base[obj['id']]['center_m'], obj['center_m']):
                     self.assertLessEqual(abs(after - before), 0.25)
-        self.assertEqual(generate(first), generate(repeated))
+
+    def test_pbr_map_uris_are_stable_for_source_and_seeded_destinations(self):
+        from scripts.scenario_preset import build as build_preset, LAYOUT
+        source = material_map_paths(OUTPUT)
+        repeated = material_map_paths(OUTPUT)
+        seeded = material_map_paths(ROOT / 'web/public/scenarios' / LAYOUT / '42' / 'scene.sdf')
+        self.assertEqual(source, repeated)
+        self.assertEqual(source, seeded)
+        for material in ('concrete', 'asphalt'):
+            for channel in ('albedo_map', 'normal_map', 'roughness_map'):
+                uri = source[material][channel]
+                self.assertTrue(uri.startswith('file://'))
+                self.assertTrue(resolve_material_uri(uri).is_file())
+        files_a, _ = build_preset(MANIFEST.read_bytes(), LAYOUT, 42)
+        files_b, _ = build_preset(MANIFEST.read_bytes(), LAYOUT, 42)
+        self.assertEqual(files_a['scene.sdf'], files_b['scene.sdf'])
+        sdf = ET.fromstring(files_a['scene.sdf'])
+        for name, material in (('courtyard', 'concrete'), ('service_lane', 'asphalt')):
+            pbr = sdf.find(f"./world/model[@name='{name}']/link/visual/material/pbr/metal")
+            self.assertIsNotNone(pbr)
+            self.assertEqual(resolve_sdf_texture_uri(pbr.findtext('albedo_map'),
+                ROOT / 'web/public/scenarios' / LAYOUT / '42' / 'scene.sdf'),
+                resolve_material_uri(source[material]['albedo_map']))
+            self.assertEqual(resolve_sdf_texture_uri(pbr.findtext('roughness_map'),
+                ROOT / 'web/public/scenarios' / LAYOUT / '42' / 'scene.sdf'),
+                resolve_material_uri(source[material]['roughness_map']))
+            self.assertEqual(pbr.find('normal_map').attrib, {'type': 'tangent'})
+        self.assertIsNone(sdf.find("./world/model[@name='gravel_border']/link/visual/material/pbr"))
+        for node in sdf.findall('.//pbr/metal/*'):
+            if node.tag.endswith('_map'):
+                self.assertTrue(resolve_sdf_texture_uri(
+                    node.text, ROOT / 'web/public/scenarios' / LAYOUT / '42' / 'scene.sdf').is_file())
+
+    def test_pbr_mapping_preserves_model_ids_and_collision_geometry(self):
+        root = ET.fromstring(generate(self.data))
+        expected = {obj['id']: obj for obj in self.data['objects']}
+        models = {model.get('name'): model for model in root.findall('./world/model')}
+        self.assertEqual(set(expected) | {self.data['gazebo_sensor']['id']}, set(models))
+        for name, obj in expected.items():
+            model = models[name]
+            self.assertEqual(len(model.findall('./link/collision')), int(obj['collision']))
+            if obj['collision']:
+                visual = model.find('./link/visual/geometry/box/size').text
+                collision = model.find('./link/collision/geometry/box/size').text
+                self.assertEqual(visual, collision)
+        self.assertEqual(generate(seeded_variant(self.data, 157)),
+                         generate(seeded_variant(self.data, 157)))
 
     def test_seeded_variant_rejects_invalid_seed_and_clearance_collision(self):
         for seed in (True, 1.5, 2**63):

@@ -49,7 +49,9 @@ export function buildReferenceCourtyard() {
   ground.map=loader.load(new URL('../scene/reference-materials/courtyard_weathering.jpg',import.meta.url).href);
   ground.map.colorSpace=THREE.SRGBColorSpace;ground.map.anisotropy=8;
   ground.map.wrapS=ground.map.wrapT=THREE.ClampToEdgeWrapping;ground.map.repeat.set(1,1);
-  const wall=surface('concrete_floor',.75,1.5,0xf4f4f0);
+  // Licensed concrete at its documented 3.94 m reference repeat.
+  const wall=surface('concrete',15/3.94,7.2/3.94,0xe1e1d9);
+  const trimConcrete=surface('concrete',1.2/3.94,.42/3.94,0xc9cbc4);
   const roof=metricPlaneSurface('asphalt_01',15.25,7.5,2.09,2.09,0xe3e4e2);
   ground.normalScale.set(.42,.42);wall.normalScale.set(.08,.08);roof.normalScale.set(.38,.38);
   const lane=metricPlaneSurface('asphalt_01',4.5,30,2.09,2.09,0xe5e5e2);
@@ -105,11 +107,44 @@ export function buildReferenceCourtyard() {
   const mark=mesh(new THREE.PlaneGeometry(3.6,3.6),paint,0,.1,.035);mark.castShadow=false;
   // Concrete utility building and panelized facade.
   box(2,8.1,2.1,15,7.2,4.2,wall);
+  // Projecting corner pilasters, sill and coping add layered cast-concrete depth
+  // while keeping the 15 × 7.2 × 4.2 m envelope unchanged.
+  for(const x of [-5.43,9.43]){
+    box(x,4.43,2.12,.22,.18,4.04,trimConcrete);
+    box(x,4.32,2.12,.31,.08,4.08,zinc);
+  }
+  box(2,4.39,.24,15.04,.22,.22,trimConcrete);
+  box(2,4.27,.12,15.18,.08,.24,zinc);
   box(2,4.48,.13,15.35,.24,.26,standard(0x737570));
   for(let i=0;i<10;i++) {
     const x=-4.75+i*1.5;
-    box(x,4.475,2.16,1.485,.09,4.04,wall);
-    for(const z of [.38,3.92]) cylinder([x-.63,4.416,z],[x-.63,4.40,z],.019,dark,world,8);
+    // Shallow precast strips leave a distinct shadow gap at each bay.
+    box(x,4.425,2.16,1.425,.045,3.98,trimConcrete);
+    box(x-.72,4.397,2.16,.018,.012,3.95,dark);
+    for(const z of [.38,3.92]) cylinder([x-.63,4.392,z],[x-.63,4.375,z],.019,dark,world,8);
+  }
+  // Perimeter traffic barriers, palletized loads and a compact service rack.
+  const barrierConcrete=standard(0xb8ae8a,.94), barrierStripe=standard(0xc64e1c,.82);
+  for(const x of [-12,-9.8,-7.6]) {
+    box(x,-10.5,.405,2,.45,.81,barrierConcrete);
+    box(x,-10.731,.64,1.7,.008,.12,barrierStripe);
+  }
+  const crate=standard(0x8c663d,.93), crateTop=standard(0x5e452c,.96);
+  for(const x of [14,15.4]) {
+    box(x,10.5,.65,1.2,1,1.1,crate);
+    box(x,10.5,1.22,1.22,1.02,.04,crateTop);
+    for(const dx of [-.39,0,.39])box(x+dx,9.985,.16,.11,.03,.24,crateTop);
+  }
+  const rackSteel=standard(0x626c6c,.43,.57), rackPipe=standard(0xa2aaa8,.34,.68);
+  for(const x of [-17.78,-16.62]) {
+    for(const y of [8.5,12.5])box(x,y,2,.12,.12,4,rackSteel);
+    for(const z of [.35,3.65])box(x,10.5,z,.2,4.15,.14,rackSteel);
+  }
+  for(const z of [1.3,2.7]) {
+    cylinder([-17.2,8.5,z],[-17.2,12.5,z],.08,rackPipe);
+  }
+  for(const y of [8.65,12.35]) {
+    box(-17.2,y,2,.98,.14,3.7,rackSteel);
   }
   box(2,8.1,4.23,15.45,7.65,.22,steel);
   const roofTop=mesh(new THREE.PlaneGeometry(15.25,7.5),roof,2,8.1,4.36);roofTop.castShadow=false;
@@ -177,9 +212,18 @@ export function buildReferenceCourtyard() {
   }
   // Roof air handling units with slatted sides, fans and guards.
   function hvac(x,y) {
+    // Packaged unit on 0.18 m rails with a rain hood, side panels and a service disconnect.
+    for(const dx of [-.72,.72]){
+      box(x+dx,y,4.57,.12,1.18,.24,dark);
+      box(x+dx,y-.50,4.71,.34,.20,.06,zinc);
+    }
     box(x,y,4.75,2.0,1.5,.18,dark);box(x,y,5.24,1.85,1.34,.85,zinc);
     box(x,y-.69,5.23,1.60,.04,.55,dark);
     for(let i=0;i<8;i++)box(x,y-.725,4.99+i*.068,1.57,.045,.018,steel);
+    box(x,y+.69,5.25,1.94,.08,.96,steel);
+    for(const dx of [-.87,.87])box(x+dx,y,5.25,.06,1.35,.78,dark);
+    box(x+.94,y-.42,5.05,.10,.22,.30,door);
+    cylinder([x+.995,y-.45,5.05],[x+1.01,y-.45,4.76],.018,zinc,world,8);
     for(const dx of [-.46,.46]){
       cylinder([x+dx,y,5.67],[x+dx,y,5.74],.35,dark);
       ring([x+dx,y,5.76],[0,0,1],.32,.018,zinc);
@@ -194,9 +238,20 @@ export function buildReferenceCourtyard() {
   }
   hvac(1.6,7.1);hvac(5.0,8.5);
   pipe([[1.6,7.8,4.72],[1.6,9.7,4.72],[5,9.7,4.72],[5,9.2,4.72]],.065,steel);
+  // Roof curbs and a compact exhaust plenum tie equipment into the roof plane.
+  for(const [x,y,w,d] of [[1.6,7.1,2.12,1.62],[5,8.5,2.12,1.62]]){
+    box(x,y,4.50,w,d,.12,trimConcrete);
+    for(const yy of [y-d/2,y+d/2])box(x,yy,4.57,w,.055,.12,zinc);
+  }
+  box(7.55,8.15,4.64,1.35,.62,.52,steel);
+  box(7.55,8.15,4.93,1.48,.72,.08,zinc);
+  for(const yy of [7.93,8.37])box(7.55,yy,4.67,1.20,.045,.38,dark);
   for(let x=-4.8;x<9;x+=1.4)box(x,4.65,4.42,.10,.20,.13,zinc);
   pipe([[-5.4,4.65,4.52],[9.3,4.65,4.52]],.042,steel);
-  for(const x of [-4,-1]) {cylinder([x,9,4.4],[x,9,5.05],.16,steel);cylinder([x,9,5.05],[x,9,5.15],.25,zinc);}
+  for(const x of [-4,-1]) {
+    cylinder([x,9,4.4],[x,9,5.05],.16,steel);cylinder([x,9,5.05],[x,9,5.15],.25,zinc);
+    box(x,9,4.54,.40,.40,.14,trimConcrete);box(x,9,5.16,.36,.36,.045,dark);
+  }
   // Distant service buildings close the industrial courtyard beyond the roofline.
   const background=standard(0x92958d,.92);
   box(-1,20,3.7,39,4,7.4,background);
@@ -273,9 +328,10 @@ export function buildReferenceCourtyard() {
   // Soft contact staining below fixtures anchors them to the paving.
   const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=128;
   const contactCtx=contactCanvas.getContext('2d');
-  const contactGradient=contactCtx.createRadialGradient(64,64,15,64,64,64);
-  contactGradient.addColorStop(0,'rgba(30,27,22,.42)');
-  contactGradient.addColorStop(.55,'rgba(30,27,22,.20)');
+  const contactGradient=contactCtx.createRadialGradient(64,64,9,64,64,64);
+  contactGradient.addColorStop(0,'rgba(25,24,21,.48)');
+  contactGradient.addColorStop(.38,'rgba(30,27,22,.26)');
+  contactGradient.addColorStop(.72,'rgba(45,40,32,.10)');
   contactGradient.addColorStop(1,'rgba(30,27,22,0)');
   contactCtx.fillStyle=contactGradient;contactCtx.fillRect(0,0,128,128);
   const contactMap=new THREE.CanvasTexture(contactCanvas);contactMap.colorSpace=THREE.SRGBColorSpace;

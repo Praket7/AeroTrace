@@ -23,7 +23,7 @@ class ScenarioPresetTests(unittest.TestCase):
         canonical = json.dumps(identity, sort_keys=True, separators=(',', ':')).encode()
         self.assertEqual(report['identity_sha256'], hashlib.sha256(canonical).hexdigest())
         self.assertEqual(report['scene_sha256']['scene.sdf'],
-                         '339ebd3002dfc8ba05e66d154edaa2d9d8be3921c64959888d3f34061a2e19c9')
+                         'f269f0b63fd6f2543aa7b5969b4f6afc68f989c6e5283aa6571c32d981103e0f')
         self.assertGreater(len({build(source, LAYOUT, seed)[1]['scene_sha256']['scene.sdf']
                                 for seed in range(20)}), 1)
         same_geometry = next(seed for seed in range(43, 100)

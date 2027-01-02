@@ -41,7 +41,7 @@ def build(base_bytes, layout, seed):
     data = create(json.loads(base_bytes), layout, seed)
     files = {
         'scene.json': (json.dumps(data, indent=2, ensure_ascii=False) + '\n').encode('utf-8'),
-        'scene.sdf': generate(data).encode('utf-8'),
+        'scene.sdf': generate(data, ROOT / 'web/public/scenarios' / layout / str(seed) / 'scene.sdf').encode('utf-8'),
         'browser-scene.json': generate_browser(data).encode('utf-8'),
     }
     sha = lambda b: hashlib.sha256(b).hexdigest()

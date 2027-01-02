@@ -6,8 +6,9 @@ import json
 import math
 import html
 import hashlib
+import os
 import random
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -182,8 +183,66 @@ def low_sun_variant(data):
     variant['lighting']['direction_world_enu'] = LOW_SUN_DIRECTION.copy()
     return variant
 
-def generate(data):
+def material_map_paths(sdf_path):
+    """Return repository-relative file URIs, stable across checkout locations."""
+    sdf_path = Path(sdf_path)
+    if not sdf_path.is_absolute():
+        sdf_path = ROOT / sdf_path
+    textures = ROOT / 'scene/reference-materials'
+    assets = json.loads((textures / 'manifest.json').read_text(encoding='utf-8'))['assets']
+    result = {}
+    for material, asset_name in (('concrete', 'concrete'), ('asphalt', 'asphalt_01')):
+        maps = assets[asset_name]['maps']
+        result[material] = {
+            'albedo_map': 'file://' + PurePosixPath('scene/reference-materials', maps['Diffuse']['file']).as_posix(),
+            'normal_map': 'file://' + PurePosixPath('scene/reference-materials', maps['nor_gl']['file']).as_posix(),
+            'roughness_map': 'file://' + PurePosixPath('scene/reference-materials', maps['Rough']['file']).as_posix(),
+        }
+    return result
+
+
+def resolve_material_uri(uri):
+    """Resolve a repository-relative file URI against this source checkout."""
+    if not isinstance(uri, str) or not uri.startswith('file://'):
+        raise ValueError('unsupported material URI')
+    relative = uri.removeprefix('file://')
+    path = (ROOT / relative).resolve()
+    if not path.is_relative_to(ROOT.resolve()):
+        raise ValueError('material URI escapes repository root')
+    return path
+
+
+def _sdf_texture_uri(uri, sdf_path):
+    """Make a repository-relative logical URI resolvable from any SDF folder."""
+    parsed = uri.removeprefix('file://')
+    sdf_path = Path(sdf_path)
+    if not sdf_path.is_absolute():
+        sdf_path = ROOT / sdf_path
+    output_dir = sdf_path.parent.resolve()
+    relative = Path(parsed)
+    if not relative.is_relative_to(Path('scene/reference-materials')):
+        raise ValueError('unsupported repository texture path')
+    target = resolve_material_uri(uri)
+    return target.relative_to(output_dir).as_posix() if target.is_relative_to(output_dir) else os.path.relpath(target, output_dir)
+
+
+def resolve_sdf_texture_uri(uri, sdf_path):
+    """Resolve a generated SDF-relative texture path from that SDF's folder."""
+    sdf_path = Path(sdf_path)
+    if not sdf_path.is_absolute():
+        sdf_path = ROOT / sdf_path
+    candidate = (sdf_path.parent / uri).resolve()
+    allowed = (ROOT / 'scene/reference-materials').resolve()
+    if not candidate.is_relative_to(allowed):
+        raise ValueError('SDF texture URI escapes repository root')
+    return candidate
+
+
+def generate(data, sdf_path=OUTPUT):
     validate(data)
+    material_maps = material_map_paths(sdf_path)
+    ground_materials = {region['id']: region['material']
+                        for region in data.get('ground_regions', [])}
     sdf = ET.Element('sdf', version='1.8')
     world = ET.SubElement(sdf, 'world', name=data['scene_id'])
     scene = ET.SubElement(world, 'scene')
@@ -205,6 +264,12 @@ def generate(data):
     sensors_plugin = ET.SubElement(world, 'plugin', filename='gz-sim-sensors-system',
                                    name='gz::sim::systems::Sensors')
     ET.SubElement(sensors_plugin, 'render_engine').text = 'ogre2'
+    for filename, name in (
+            ('gz-sim-imu-system', 'gz::sim::systems::Imu'),
+            ('gz-sim-air-pressure-system', 'gz::sim::systems::AirPressure'),
+            ('gz-sim-navsat-system', 'gz::sim::systems::NavSat'),
+            ('gz-sim-magnetometer-system', 'gz::sim::systems::Magnetometer')):
+        ET.SubElement(world, 'plugin', filename=filename, name=name)
     camera = data['gazebo_sensor']
     rig = ET.SubElement(world, 'model', name=camera['id'])
     ET.SubElement(rig, 'static').text = 'true'
@@ -235,6 +300,17 @@ def generate(data):
             if kind == 'visual':
                 material = ET.SubElement(part, 'material')
                 ET.SubElement(material, 'diffuse').text = ' '.join(map(_format_number, obj['color']))
+                surface = ground_materials.get(obj['id'])
+                if surface in material_maps:
+                    pbr = ET.SubElement(material, 'pbr')
+                    metal = ET.SubElement(pbr, 'metal')
+                    maps = {channel: _sdf_texture_uri(uri, sdf_path)
+                            for channel, uri in material_maps[surface].items()}
+                    ET.SubElement(metal, 'albedo_map').text = maps['albedo_map']
+                    ET.SubElement(metal, 'normal_map', type='tangent').text = maps['normal_map']
+                    ET.SubElement(metal, 'roughness_map').text = maps['roughness_map']
+                    ET.SubElement(metal, 'metalness').text = '0'
+                    ET.SubElement(metal, 'roughness').text = '0.85' if surface == 'concrete' else '0.92'
     ET.indent(sdf, space='  ')
     return ET.tostring(sdf, encoding='unicode', xml_declaration=True) + '\n'
 
@@ -287,7 +363,7 @@ def main():
     args = parser.parse_args()
     if args.service_yard:
         data = json.loads((ROOT / 'scene/manifests/service-yard.json').read_text())
-        outputs = [(ROOT / 'scene/worlds/service-yard.sdf', generate(data)),
+        outputs = [(ROOT / 'scene/worlds/service-yard.sdf', generate(data, ROOT / 'scene/worlds/service-yard.sdf')),
                    (ROOT / 'web/public/scenes/service-yard.json', generate_browser(data))]
         for path, content in outputs:
             if args.check:
@@ -299,9 +375,9 @@ def main():
         print('service yard manifest valid; generated outputs ' + ('match' if args.check else 'written'))
         return
     data = json.loads(MANIFEST.read_text())
-    result = generate(data)
+    result = generate(data, OUTPUT)
     browser_result = generate_browser(data)
-    low_sun_result = generate(low_sun_variant(data))
+    low_sun_result = generate(low_sun_variant(data), LOW_SUN_OUTPUT)
     low_sun_browser_result = generate_browser(low_sun_variant(data))
     if args.debug_report:
         args.debug_report.write_text(debug_report(data))

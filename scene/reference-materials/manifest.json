@@ -2,9 +2,9 @@
   "license": "CC0",
   "license_url": "https://polyhaven.com/en/license",
   "license_scope": "The three source texture sets below are Poly Haven assets under its stated CC0 license. Processed maps retain source links and output hashes.",
-  "used_by_courtyard_world": false,
+  "used_by_courtyard_world": true,
   "used_by_courtyard_observer": true,
-  "dimensions_note": "Dimensions are measured from checked-in files. Source sets are the 1K downloads; Poly Haven lists their approximate source texel density and these repeat estimates are derived from 1024 px / (px per cm × 100 cm/m). They are reference scales used for metric PlaneGeometry repeat assignment in the browser observer.",
+  "dimensions_note": "Dimensions are measured from checked-in files. Source sets are the 1K downloads; Poly Haven lists their approximate source texel density and these repeat estimates are derived from 1024 px / (px per cm × 100 cm/m). They are reference scales used for metric PlaneGeometry repeat assignment in the browser observer. Gazebo uses the checked-in albedo, OpenGL tangent normal and roughness maps on the canonical courtyard and service-lane ground boxes. The SDF PBR schema does not expose a portable per-axis metric UV repeat for primitive boxes, so native map scale remains renderer-default and is not asserted to match these observer scales.",
   "assets": {
     "concrete_floor": {
       "source": "https://polyhaven.com/a/concrete_floor",

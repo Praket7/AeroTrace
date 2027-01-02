@@ -17,6 +17,10 @@
     <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
       <render_engine>ogre2</render_engine>
     </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu" />
+    <plugin filename="gz-sim-air-pressure-system" name="gz::sim::systems::AirPressure" />
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat" />
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer" />
     <model name="courtyard_validation_camera">
       <static>true</static>
       <link name="camera_link">
@@ -75,6 +79,15 @@
           </geometry>
           <material>
             <diffuse>0.57 0.57 0.53 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>../reference-materials/concrete_diffuse.jpg</albedo_map>
+                <normal_map type="tangent">../reference-materials/concrete_nor_gl.jpg</normal_map>
+                <roughness_map>../reference-materials/concrete_rough.jpg</roughness_map>
+                <metalness>0</metalness>
+                <roughness>0.85</roughness>
+              </metal>
+            </pbr>
           </material>
         </visual>
       </link>
@@ -91,6 +104,15 @@
           </geometry>
           <material>
             <diffuse>0.25 0.27 0.27 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>../reference-materials/asphalt_01_diffuse.jpg</albedo_map>
+                <normal_map type="tangent">../reference-materials/asphalt_01_nor_gl.jpg</normal_map>
+                <roughness_map>../reference-materials/asphalt_01_rough.jpg</roughness_map>
+                <metalness>0</metalness>
+                <roughness>0.92</roughness>
+              </metal>
+            </pbr>
           </material>
         </visual>
       </link>
@@ -497,6 +519,256 @@
             </box>
           </geometry>
         </collision>
+      </link>
+    </model>
+    <model name="traffic_barrier_0">
+      <static>true</static>
+      <pose>-12 -10.5 0.405 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>2.0 0.45 0.81</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.72 0.67 0.53 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>2.0 0.45 0.81</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="traffic_barrier_1">
+      <static>true</static>
+      <pose>-9.8 -10.5 0.405 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>2.0 0.45 0.81</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.72 0.67 0.53 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>2.0 0.45 0.81</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="traffic_barrier_2">
+      <static>true</static>
+      <pose>-7.6 -10.5 0.405 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>2.0 0.45 0.81</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.72 0.67 0.53 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>2.0 0.45 0.81</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="pallet_crate_0">
+      <static>true</static>
+      <pose>14.0 10.5 0.65 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.2 1.0 1.1</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.4 0.24 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.2 1.0 1.1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="pallet_crate_1">
+      <static>true</static>
+      <pose>15.4 10.5 0.65 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.2 1.0 1.1</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.4 0.24 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.2 1.0 1.1</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="service_pipe_rack_0">
+      <static>true</static>
+      <pose>-17.2 10.5 2.0 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.2 4.0 4.0</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.38 0.43 0.44 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.2 4.0 4.0</size>
+            </box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="traffic_barrier_0_stripe">
+      <static>true</static>
+      <pose>-12 -10.5 0.64 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.7 0.008 0.12</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.88 0.32 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="traffic_barrier_1_stripe">
+      <static>true</static>
+      <pose>-9.8 -10.5 0.64 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.7 0.008 0.12</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.88 0.32 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="traffic_barrier_2_stripe">
+      <static>true</static>
+      <pose>-7.6 -10.5 0.64 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.7 0.008 0.12</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.88 0.32 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pallet_crate_0_top">
+      <static>true</static>
+      <pose>14.0 10.5 1.22 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.22 1.02 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.37 0.27 0.17 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pallet_crate_1_top">
+      <static>true</static>
+      <pose>15.4 10.5 1.22 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.22 1.02 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.37 0.27 0.17 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_pipe_rack_0_pipe_low">
+      <static>true</static>
+      <pose>-17.2 10.5 1.3 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.95 4.0 0.16</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.64 0.68 0.68 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_pipe_rack_0_pipe_high">
+      <static>true</static>
+      <pose>-17.2 10.5 2.7 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.95 4.0 0.16</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.64 0.68 0.68 1</diffuse>
+          </material>
+        </visual>
       </link>
     </model>
     <model name="joint_n12">

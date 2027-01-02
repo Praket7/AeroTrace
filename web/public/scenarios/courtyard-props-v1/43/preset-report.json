@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "generator_version": "scenario-preset-v1",
+  "layout": "courtyard-props-v1",
+  "seed": 43,
+  "source_manifest_sha256": "d9e9995c1d5066ab10d99cf4ce09c37b1064e29a10f21f90361d9abbde9b09c2",
+  "variation": {
+    "object_id": "cabinet_3",
+    "axis": "east",
+    "offset_m": 0.1
+  },
+  "scene_sha256": {
+    "scene.json": "713cf73662e9d8b999baa83b06a0d510b47168569b4c06131e2458f2ab311b23",
+    "scene.sdf": "0af978159defc7513a1565ecb457db87679ed7bbb3dbeab7739f20c010f06236",
+    "browser-scene.json": "aee9edf3e6bad0e330b2295d1ed05087f91fc366562e607f67a9ca738f738188"
+  },
+  "identity_sha256": "1c7d8e0bc6eb93a32fdce1e821de5e7f5bd59bfa4c0e778eeb9caffb58539542"
+}

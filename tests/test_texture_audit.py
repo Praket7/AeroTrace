@@ -17,7 +17,7 @@ class TextureAuditTest(unittest.TestCase):
     def test_reference_material_inventory_matches_files_and_scale_records(self):
         manifest = json.loads((ROOT / 'scene/reference-materials/manifest.json').read_text())
         self.assertEqual('CC0', manifest['license'])
-        self.assertFalse(manifest['used_by_courtyard_world'])
+        self.assertTrue(manifest['used_by_courtyard_world'])
         for asset in manifest['assets'].values():
             for record in asset['maps'].values():
                 path = ROOT / 'scene/reference-materials' / record['file']
