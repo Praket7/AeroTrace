@@ -43,14 +43,26 @@ test('static build serves its local dependencies and reports missing scene data'
     const observer = {textContent: ''};
     globalThis.document = {getElementById: id => id === 'scene-hierarchy-status' ? status : observer};
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = url => originalFetch(base + (url.includes('courtyard.json') ? 'web/public/scenes/missing.json' : 'tests/fixtures/synthetic_run/telemetry.jsonl'));
+    let missingAsset = 'scene';
+    globalThis.fetch = url => {
+      const pathname = new URL(String(url), base).pathname;
+      if (pathname.endsWith('/public/scenes/courtyard.json')) return originalFetch(base + (missingAsset === 'scene' ? 'web/public/scenes/missing.json' : 'web/public/scenes/courtyard.json'));
+      if (pathname.endsWith('/scene/manifests/courtyard.json')) return originalFetch(base + (missingAsset === 'views' ? 'scene/manifests/missing.json' : 'scene/manifests/courtyard.json'));
+      if (pathname.endsWith('/telemetry.jsonl')) return originalFetch(base + 'tests/fixtures/synthetic_run/telemetry.jsonl');
+      throw new Error(`Unexpected observer fetch: ${pathname}`);
+    };
     try {
       await import(pathToFileURL(resolve(root, 'web/scene-hierarchy.mjs')));
       await new Promise(done => setTimeout(done, 100));
       assert.match(status.textContent, /Scene hierarchy unavailable/);
       assert.deepEqual(await readFile(resolve(root, 'web/observer.mjs')), await readFile('web/observer.mjs'));
-      await import(pathToFileURL(resolve('web/observer.mjs')));
-      assert.match(observer.textContent, /Observer unavailable: Scene or fixture could not be loaded/);
+      const observerModule = pathToFileURL(resolve('web/observer.mjs')).href;
+      await import(`${observerModule}?missing-scene`);
+      assert.equal(observer.textContent, 'Observer unavailable: Observer scene could not be loaded. Check the static deployment assets and reload.');
+      missingAsset = 'views';
+      observer.textContent = '';
+      await import(`${observerModule}?missing-authored-views`);
+      assert.equal(observer.textContent, 'Observer unavailable: Authored observer views could not be loaded. Check the static deployment assets and reload.');
     } finally { globalThis.fetch = originalFetch; delete globalThis.document; }
   } finally { await new Promise(done => server.close(done)); }
 });

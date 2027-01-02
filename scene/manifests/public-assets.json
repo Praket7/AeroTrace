@@ -358,7 +358,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "3e276ccacd5eed5e50525d4956276c8122f786edfeb1937f00d60fe59aefe496"
+      "sha256": "6ae559bcb0d943ee4fce8a058c0f8c106af687e2062c28eb9dd4dea8c68748a0"
     },
     {
       "path": "web/optical-flow.mjs",

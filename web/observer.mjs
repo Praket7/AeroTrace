@@ -9,7 +9,9 @@ try {
   const [sceneResponse, poseResponse, viewsResponse] = await Promise.all([
     fetch('./public/scenes/courtyard.json'), fetch('../tests/fixtures/synthetic_run/telemetry.jsonl'), fetch('../scene/manifests/courtyard.json')
   ]);
-  if (!sceneResponse.ok || !poseResponse.ok || !viewsResponse.ok) throw new Error('Scene, fixture or authored camera views could not be loaded');
+  if (!sceneResponse.ok) throw new Error('Observer scene could not be loaded');
+  if (!poseResponse.ok) throw new Error('Synthetic observer fixture could not be loaded');
+  if (!viewsResponse.ok) throw new Error('Authored observer views could not be loaded');
   const description = await sceneResponse.json();
   const authoring = await viewsResponse.json();
   const pose = JSON.parse((await poseResponse.text()).split('\n')[0]);
