@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -39,11 +39,16 @@ for (const file of files) {
 const presetStage = await mkdtemp(join(tmpdir(), 'aerotrace-presets-'));
 try {
   const generated = join(presetStage, 'scenarios');
-  execFileSync('python3', ['scripts/build_declared_presets.py', '--output', generated], {stdio: 'inherit'});
+  execFileSync('python3', ['-m', 'scripts.build_declared_presets', '--output', generated], {stdio: 'inherit'});
   const scenarios = resolve(output, 'web/public/scenarios');
   await rm(scenarios, {recursive: true, force: true});
   await mkdir(dirname(scenarios), {recursive: true});
-  await cp(generated, scenarios, {recursive: true});
+  const index = JSON.parse(await readFile(join(generated, 'index.json'), 'utf8'));
+  await mkdir(join(scenarios, index.layout), {recursive: true});
+  await cp(join(generated, 'index.json'), join(scenarios, 'index.json'));
+  for (const seed of index.seeds) {
+    await cp(join(generated, String(seed)), join(scenarios, index.layout, String(seed)), {recursive: true});
+  }
 } finally {
   await rm(presetStage, {recursive: true, force: true});
 }

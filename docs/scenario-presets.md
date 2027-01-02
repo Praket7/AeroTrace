@@ -34,3 +34,13 @@ digest, discrete variation record and hashes for every generated artifact.
 SHA-256 is used through Python `hashlib` and the browser Web Crypto API
 ([Python documentation](https://docs.python.org/3/library/hashlib.html),
 [W3C Web Crypto API specification](https://www.w3.org/TR/WebCryptoAPI/#SubtleCrypto-method-digest).
+
+`scripts/build_declared_presets.py --output PATH` creates a unique staging
+directory beside `PATH`, verifies its generated files, then renames it into
+place. It rejects traversal components and symlinks in the destination path.
+An existing destination is replaced only when it is a directory carrying this
+builder's ownership marker; arbitrary existing directories and files are left
+untouched. Concurrent builds targeting the same path are rejected. If
+generation or installation fails before the swap completes, the previous
+owned output is retained or restored and staging is removed. Remove an owned
+directory yourself before adopting a path that contains unrelated user data.

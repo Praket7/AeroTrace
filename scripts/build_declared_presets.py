@@ -1,15 +1,18 @@
 """Build and verify only the scenario seeds declared by the repository."""
+import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
-import argparse
+import tempfile
 
 from scripts.build_scene import MANIFEST
 from scripts.scenario_preset import LAYOUT, build
 
 DECLARATION = Path(__file__).resolve().parents[1] / 'scene/manifests/courtyard-presets.json'
 FILES = ('scene.json', 'scene.sdf', 'browser-scene.json', 'preset-report.json')
+OWNER_FILE = '.aerotrace-declared-presets.json'
 
 
 def declared_seeds(path=DECLARATION):
@@ -42,14 +45,42 @@ def verify_preset_directory(folder, seed, source_bytes):
 
 
 def build_declared(output, declaration=DECLARATION, source=MANIFEST):
-    output = Path(output)
+    requested_output = Path(output).absolute()
+    if '..' in requested_output.parts:
+        raise ValueError('output path must not contain traversal components')
+    if requested_output.is_symlink():
+        raise ValueError('refusing symlink output destination')
+    for component in requested_output.parents:
+        if component.is_symlink() and not (
+                str(component) == '/var' and str(component.resolve()) == '/private/var'):
+            raise ValueError(f'refusing symlink in output path: {component}')
+    output = requested_output.parent.resolve() / requested_output.name
+    if output == Path(output.anchor) or output == Path.cwd().absolute():
+        raise ValueError('refusing unsafe preset output destination')
     seeds = declared_seeds(declaration)
     source_bytes = Path(source).read_bytes()
-    staging = output.with_name(output.name + '.staging')
-    if staging.exists():
-        shutil.rmtree(staging)
-    staging.mkdir(parents=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    lock = output.with_name(output.name + '.lock')
     try:
+        lock_fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError as exc:
+        raise ValueError('another preset build is using this destination') from exc
+    staging = None
+    backup = None
+    try:
+        staging = Path(tempfile.mkdtemp(prefix=f'.{output.name}.staging-', dir=output.parent))
+        if output.is_symlink():
+            raise ValueError('refusing symlink output destination')
+        if output.exists():
+            marker = output / OWNER_FILE
+            if not output.is_dir() or marker.is_symlink() or not marker.is_file():
+                raise ValueError('refusing to replace an existing unowned preset output')
+            try:
+                owner = json.loads((output / OWNER_FILE).read_text(encoding='utf-8'))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise ValueError('existing preset output has an invalid ownership marker') from exc
+            if owner != {'schema_version': 1, 'builder': 'aerotrace-declared-presets'}:
+                raise ValueError('existing preset output has an invalid ownership marker')
         for seed in seeds:
             generated, report = build(source_bytes, LAYOUT, seed)
             folder = staging / str(seed)
@@ -60,12 +91,24 @@ def build_declared(output, declaration=DECLARATION, source=MANIFEST):
             verify_preset_directory(folder, seed, source_bytes)
         (staging / 'index.json').write_text(json.dumps({'schema_version': 1, 'layout': LAYOUT,
             'seeds': seeds}, indent=2) + '\n', encoding='utf-8')
+        (staging / OWNER_FILE).write_text(json.dumps({'schema_version': 1,
+            'builder': 'aerotrace-declared-presets'}) + '\n', encoding='utf-8')
         if output.exists():
-            shutil.rmtree(output)
+            backup = Path(tempfile.mkdtemp(prefix=f'.{output.name}.backup-', dir=output.parent))
+            backup.rmdir()
+            output.rename(backup)
         staging.rename(output)
+        if backup is not None:
+            shutil.rmtree(backup)
     except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
+        if backup is not None and backup.exists() and not output.exists():
+            backup.rename(output)
         raise
+    finally:
+        os.close(lock_fd)
+        lock.unlink(missing_ok=True)
     return seeds
 
 

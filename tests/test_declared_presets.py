@@ -1,8 +1,12 @@
 import json
 from pathlib import Path
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
+import scripts.build_declared_presets as builder
 from scripts.build_declared_presets import build_declared, verify_preset_directory
 from scripts.build_scene import MANIFEST
 
@@ -47,9 +51,71 @@ class DeclaredPresetBuildTests(unittest.TestCase):
                 build_declared(output, source=tmp / 'missing.json')
             output.mkdir()
             (output / 'stale').write_text('stale')
+            with self.assertRaisesRegex(ValueError, 'unowned'):
+                build_declared(output)
+            self.assertEqual((output / 'stale').read_text(), 'stale')
+            (output / 'stale').unlink()
+            output.rmdir()
             build_declared(output)
             self.assertFalse((output / 'stale').exists())
             self.assertEqual(sibling.read_text(), 'preserve')
+
+    def test_refuses_existing_user_files_symlinks_and_traversal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            user_dir = root / 'user-data'
+            user_dir.mkdir()
+            user_file = user_dir / 'keep.txt'
+            user_file.write_text('precious')
+            with self.assertRaisesRegex(ValueError, 'unowned'):
+                build_declared(user_dir)
+            self.assertEqual(user_file.read_text(), 'precious')
+            link = root / 'linked-output'
+            link.symlink_to(user_dir, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, 'symlink'):
+                build_declared(link)
+            parent_link = root / 'linked-parent'
+            parent_link.symlink_to(root, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, 'symlink'):
+                build_declared(parent_link / 'new-output')
+            with self.assertRaisesRegex(ValueError, 'traversal'):
+                build_declared(root / 'nested' / '..' / 'escaped')
+            self.assertEqual(user_file.read_text(), 'precious')
+
+    def test_generation_failure_preserves_previous_output_and_cleans_stage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'scenarios'
+            build_declared(output)
+            before = {p.relative_to(output): p.read_bytes() for p in output.rglob('*') if p.is_file()}
+            with patch.object(builder, 'build', side_effect=RuntimeError('fixture failure')):
+                with self.assertRaisesRegex(RuntimeError, 'fixture failure'):
+                    build_declared(output)
+            after = {p.relative_to(output): p.read_bytes() for p in output.rglob('*') if p.is_file()}
+            self.assertEqual(before, after)
+            self.assertEqual(list(output.parent.glob('.scenarios.staging-*')), [])
+            self.assertEqual(list(output.parent.glob('.scenarios.backup-*')), [])
+
+    def test_concurrent_build_is_rejected_without_sharing_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'scenarios'
+            entered, release = threading.Event(), threading.Event()
+            original_build = builder.build
+
+            def slow_build(*args):
+                entered.set()
+                release.wait(timeout=5)
+                return original_build(*args)
+
+            with patch.object(builder, 'build', side_effect=slow_build):
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    running = pool.submit(build_declared, output)
+                    self.assertTrue(entered.wait(timeout=5))
+                    self.assertEqual(len(list(output.parent.glob('.scenarios.staging-*'))), 1)
+                    with self.assertRaisesRegex(ValueError, 'another preset build'):
+                        build_declared(output)
+                    release.set()
+                    self.assertEqual(running.result(timeout=10), [42, 43])
+            self.assertEqual(list(output.parent.glob('.scenarios.staging-*')), [])
 
 
 if __name__ == '__main__':
