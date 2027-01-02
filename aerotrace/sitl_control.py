@@ -373,6 +373,64 @@ class MissionLauncher:
                 raise RuntimeError(f'PX4 rejected set-mode command: result {packet.result}')
             return 'offboard_requested'
 
+    def request_land(self):
+        """Request PX4's autonomous Land mode and require its matching ACK."""
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        from pymavlink.dialects.v20 import common as mavlink
+        command = mavlink.MAV_CMD_NAV_LAND
+        encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
+        # PX4 Land mode lands at the position where this command is accepted.
+        message = mavlink.MAVLink_command_long_message(
+            1, 1, command, 0, 0, 0, 0, 0, 0, 0, 0)
+        self._send(message.pack(encoder))
+        deadline = self._clock() + self.ack_timeout
+        while True:
+            packet = self._next_packet(deadline, lambda item: (
+                self._is_px4(item) and (item.get_type() == 'STATUSTEXT'
+                or (item.get_type() == 'COMMAND_ACK' and item.command == command))))
+            if packet is None:
+                raise TimeoutError('timed out waiting for PX4 NAV_LAND acknowledgment')
+            if packet.get_type() == 'STATUSTEXT':
+                self.last_status_text.append(str(packet.text).rstrip('\x00'))
+                self.last_status_text = self.last_status_text[-20:]
+                continue
+            if packet.result != mavlink.MAV_RESULT_ACCEPTED:
+                reason = getattr(packet, 'result_param2', 0)
+                status = self.last_status_text[-1] if self.last_status_text else 'no STATUSTEXT received'
+                raise RuntimeError(f'PX4 rejected NAV_LAND command: result {packet.result}, '
+                                   f'extended result {reason}; {status}')
+            return 'land_accepted'
+
+    def poll_reported_land(self, timeout=0.01):
+        """Independently observe PX4 AUTO_LAND in a fresh PX4 heartbeat."""
+        if self._closed:
+            raise RuntimeError('launcher is closed')
+        if type(timeout) not in (int, float) or not 0 <= timeout <= 1:
+            raise ValueError('land-mode observation poll must be in [0, 1] seconds')
+        from pymavlink.dialects.v20 import common as mavlink
+        deadline = self._clock() + timeout
+        packet = self._next_packet(deadline, lambda item: (
+            self._is_px4(item) and item.get_type() in ('HEARTBEAT', 'STATUSTEXT')))
+        while packet is not None and packet.get_type() == 'STATUSTEXT':
+            status = str(packet.text).rstrip('\x00')
+            self.last_status_text.append(status)
+            self.last_status_text = self.last_status_text[-20:]
+            if 'failsafe' in status.lower():
+                raise RuntimeError(f'PX4 failsafe during Land handoff: {status}')
+            packet = self._next_packet(deadline, lambda item: (
+                self._is_px4(item) and item.get_type() in ('HEARTBEAT', 'STATUSTEXT')))
+        if packet is None or packet.autopilot != mavlink.MAV_AUTOPILOT_PX4:
+            return None
+        custom_mode = int(packet.custom_mode)
+        main_mode = (custom_mode >> 16) & 0xff
+        sub_mode = (custom_mode >> 24) & 0xff
+        # PX4 custom main mode AUTO (4), submode LAND (6).
+        if main_mode == 4 and sub_mode == 6:
+            return {'mode': 'auto_land', 'main_mode': main_mode,
+                    'sub_mode': sub_mode, 'received_monotonic_s': self._clock()}
+        return None
+
     def arm_simulation(self, *, simulation_opt_in=False, arm=True):
         """Arm/disarm the explicitly local SITL vehicle and require its ACK.
 
@@ -717,6 +775,13 @@ class SITLMissionRunner:
         self._stop.set()
 
     def close(self):
+        try:
+            self.stop_setpoints()
+        finally:
+            self.launcher.close()
+
+    def stop_setpoints(self):
+        """Stop the offboard sender without closing the GCS heartbeat transport."""
         self._stop.set()
         sender_error = self._sender_error
         if self._thread is not None:
@@ -726,7 +791,6 @@ class SITLMissionRunner:
             self._thread = None
         sender_error = self._sender_error or sender_error
         self._zero()
-        self.launcher.close()
         if sender_error is not None:
             raise RuntimeError('setpoint sender failed') from sender_error
 

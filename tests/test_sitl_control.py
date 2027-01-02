@@ -129,6 +129,52 @@ class MissionLauncherTests(unittest.TestCase):
             self.assertEqual(launcher.transition(MissionEvent.TARGET_ACQUIRED), MissionState.APPROACH)
         self.assertTrue(transport.closed)
 
+    def test_land_handoff_requires_matching_ack_and_observes_auto_land(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        auto_land = mavlink.MAVLink_heartbeat_message(
+            mavlink.MAV_TYPE_QUADROTOR, mavlink.MAV_AUTOPILOT_PX4, 0, (6 << 24) | (4 << 16),
+            mavlink.MAV_STATE_ACTIVE, 3)
+        transport = self.FakeTransport((self.ack(mavlink.MAV_CMD_NAV_LAND, 0),
+                                        auto_land.pack(encoder)))
+        with MissionLauncher(transport) as launcher:
+            self.assertEqual(launcher.request_land(), 'land_accepted')
+            command = mavlink.MAVLink(None).parse_buffer(transport.sent[0])[0]
+            self.assertEqual(command.command, mavlink.MAV_CMD_NAV_LAND)
+            self.assertEqual(launcher.poll_reported_land()['mode'], 'auto_land')
+
+        denied = self.FakeTransport((self.ack(mavlink.MAV_CMD_NAV_LAND,
+                                              mavlink.MAV_RESULT_DENIED),))
+        with MissionLauncher(denied) as launcher:
+            with self.assertRaisesRegex(RuntimeError, 'rejected NAV_LAND'):
+                launcher.request_land()
+
+    def test_land_mode_observation_ignores_other_mode(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        heartbeat = mavlink.MAVLink_heartbeat_message(
+            mavlink.MAV_TYPE_QUADROTOR, mavlink.MAV_AUTOPILOT_PX4, 0, 6 << 16,
+            mavlink.MAV_STATE_ACTIVE, 3)
+        with MissionLauncher(self.FakeTransport((heartbeat.pack(encoder),))) as launcher:
+            self.assertIsNone(launcher.poll_reported_land())
+
+    def test_lost_land_mode_heartbeat_is_bounded(self):
+        from aerotrace.sitl_control import MissionLauncher
+        with MissionLauncher(self.FakeTransport()) as launcher:
+            self.assertIsNone(launcher.poll_reported_land(timeout=0.01))
+
+    def test_failsafe_status_during_land_handoff_is_reported(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from pymavlink.dialects.v20 import common as mavlink
+        encoder = mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+        status = mavlink.MAVLink_statustext_message(mavlink.MAV_SEVERITY_WARNING,
+                                                     b'Failsafe activated')
+        with MissionLauncher(self.FakeTransport((status.pack(encoder),))) as launcher:
+            with self.assertRaisesRegex(RuntimeError, 'failsafe during Land handoff'):
+                launcher.poll_reported_land()
+
     def test_sustained_unrelated_traffic_does_not_block_matching_ack_or_estimator(self):
         from aerotrace.sitl_control import MissionLauncher
         from pymavlink.dialects.v20 import common as mavlink
@@ -582,6 +628,14 @@ class SITLMissionRunnerTests(unittest.TestCase):
             runner.close()
         self.assertIsInstance(raised.exception.__cause__, OSError)
         self.assertIn('dropped send', str(raised.exception.__cause__))
+        self.assertTrue(launcher.closed)
+
+    def test_stop_setpoints_keeps_launcher_alive_for_autonomous_landing(self):
+        runner, launcher, _ = self.setup_runner()
+        runner.start()
+        runner.stop_setpoints()
+        self.assertFalse(launcher.closed)
+        runner.close()
         self.assertTrue(launcher.closed)
 
 

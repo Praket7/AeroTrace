@@ -156,6 +156,12 @@ class NativeCliLifecycleTests(unittest.TestCase):
             def send_velocity_setpoint(self, *velocity): events.append(('setpoint', velocity))
             def enter_offboard(self): events.append('offboard_ack'); return 'offboard_requested'
             def wait_reported_offboard(self): events.append('offboard_observed'); return 'offboard_reported'
+            def request_land(self): events.append('land_ack'); return 'land_accepted'
+            def poll_reported_land(self, timeout=0.01):
+                events.append('land_mode_poll')
+                return ({'mode': 'auto_land', 'main_mode': 4, 'sub_mode': 6,
+                         'received_monotonic_s': time.monotonic()}
+                        if events.count('land_mode_poll') >= 2 else None)
             def wait_prearm_readiness(self, position_m, timeout=15):
                 events.append('prearm_ready'); return {'position_m': list(position_m), 'estimator_flags': 79}
             def request_landed_state(self, timeout=2): events.append('landed_interval_ack')
@@ -181,8 +187,8 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertEqual(result['arm_ack'], 'arm_accepted')
         self.assertEqual(result['disarm_ack'], 'disarm_accepted')
         transitions = [item['transition'] for item in result['observed_transitions']]
-        self.assertIn('landing_altitude_threshold_reached', transitions)
         self.assertIn('px4_on_ground', transitions)
+        self.assertIn('px4_auto_land_reported', transitions)
         self.assertGreaterEqual(events.count('landed_state_poll'), 2)
         self.assertTrue(result['manifest_verified'])
         evidence_path = next((self.root / 'mission-out').glob('*/native-mission-evidence.json'))
@@ -195,6 +201,9 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertLess(events.index('offboard_ack'), events.index('arm_accepted'))
         self.assertLess(events.index('prearm_ready'), events.index('arm_accepted'))
         self.assertLess(events.index('landed_interval_ack'), events.index('disarm_accepted'))
+        self.assertLess(events.index('land_ack'), events.index('land_mode_poll'))
+        self.assertLess(events.index('land_mode_poll'), events.index('landed_state_poll'))
+        self.assertTrue(any(e == ('setpoint', (0.0, 0.0, 0.0)) for e in events))
         self.assertLess(events.index('heartbeat'), events.index('gcs_heartbeat_start'))
         self.assertLess(events.index('gcs_heartbeat_recent'), events.index('arm_accepted'))
         self.assertLess(events.index('heartbeat'), next(i for i, e in enumerate(events)
