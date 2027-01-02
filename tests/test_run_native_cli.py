@@ -150,6 +150,8 @@ class NativeCliLifecycleTests(unittest.TestCase):
             def __init__(self): self.closed = False
             def start_gcs_heartbeat(self): events.append('gcs_heartbeat_start')
             def wait_valid_heartbeat(self, timeout=10): events.append('heartbeat'); return 'px4_heartbeat_valid'
+            def require_recent_gcs_heartbeat(self):
+                events.append('gcs_heartbeat_recent'); return {'status': 'recent_local_send', 'age_s': 0.0}
             def send_velocity_setpoint(self, *velocity): events.append(('setpoint', velocity))
             def enter_offboard(self): events.append('offboard_ack'); return 'offboard_requested'
             def wait_reported_offboard(self): events.append('offboard_observed'); return 'offboard_reported'
@@ -182,6 +184,8 @@ class NativeCliLifecycleTests(unittest.TestCase):
         self.assertTrue(all(row['mapped_sim_time_ns'] >= 2 for row in result['decisions']))
         self.assertLess(events.index('offboard_ack'), events.index('arm_accepted'))
         self.assertLess(events.index('prearm_ready'), events.index('arm_accepted'))
+        self.assertLess(events.index('heartbeat'), events.index('gcs_heartbeat_start'))
+        self.assertLess(events.index('gcs_heartbeat_recent'), events.index('arm_accepted'))
         self.assertLess(events.index('heartbeat'), next(i for i, e in enumerate(events)
             if isinstance(e, tuple) and e[0] == 'setpoint'))
         takeoff_sends = [i for i, e in enumerate(events)

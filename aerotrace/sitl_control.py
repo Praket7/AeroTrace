@@ -60,6 +60,9 @@ class MissionLauncher:
         self._machine = None
         self._heartbeat_stop = threading.Event()
         self._heartbeat_thread = None
+        self._heartbeat_error = None
+        self._heartbeat_last_send = None
+        self._heartbeat_interval_s = None
         self._send_lock = threading.Lock()
         self._receive_lock = threading.Lock()
         self.last_status_text = []
@@ -152,31 +155,61 @@ class MissionLauncher:
                                        f'result {packet.result}, extended result {reason}; {status}')
                 return
 
-    def start_gcs_heartbeat(self, interval_s=1.0):
-        """Send a standard GCS heartbeat for this local mission client's lifetime."""
+    def start_gcs_heartbeat(self, interval_s=1.0, startup_timeout_s=2.0):
+        """Start periodic GCS heartbeats after a bounded successful initial send."""
         if self._closed:
             raise RuntimeError('launcher is closed')
         if self._heartbeat_thread is not None:
             return
         if type(interval_s) not in (int, float) or not 0.2 <= interval_s <= 5:
             raise ValueError('heartbeat interval must be in [0.2, 5] seconds')
+        if type(startup_timeout_s) not in (int, float) or not 0 < startup_timeout_s <= 10:
+            raise ValueError('heartbeat startup timeout must be in (0, 10] seconds')
         from pymavlink.dialects.v20 import common as mavlink
         encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)
         payload = mavlink.MAVLink_heartbeat_message(
             mavlink.MAV_TYPE_GCS, mavlink.MAV_AUTOPILOT_INVALID, 0, 0,
             mavlink.MAV_STATE_ACTIVE, 3).pack(encoder)
+        deadline = time.monotonic() + startup_timeout_s
+        while True:
+            try:
+                self._send(payload)
+                self._heartbeat_last_send = self._clock()
+                self._heartbeat_interval_s = float(interval_s)
+                break
+            except OSError as exc:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise RuntimeError('GCS heartbeat startup failed after bounded retries') from exc
+                time.sleep(min(0.05, remaining))
+
         def run():
             while not self._heartbeat_stop.is_set():
-                try:
-                    try:
-                        self._send(payload)
-                    except RuntimeError:
-                        return
-                except OSError:
+                if self._heartbeat_stop.wait(interval_s):
                     return
-                self._heartbeat_stop.wait(interval_s)
+                try:
+                    self._send(payload)
+                    self._heartbeat_last_send = self._clock()
+                except (OSError, RuntimeError) as exc:
+                    self._heartbeat_error = exc
+                    self._heartbeat_stop.set()
+                    return
         self._heartbeat_thread = threading.Thread(target=run, name='aerotrace-gcs-heartbeat', daemon=True)
         self._heartbeat_thread.start()
+
+    def require_recent_gcs_heartbeat(self, max_age_s=3.0):
+        """Fail closed when the periodic GCS sender is absent, failed or stale."""
+        if type(max_age_s) not in (int, float) or not 0 < max_age_s <= 10:
+            raise ValueError('GCS heartbeat freshness bound must be in (0, 10] seconds')
+        if self._heartbeat_error is not None:
+            raise RuntimeError(f'GCS heartbeat thread failed: {self._heartbeat_error}') from self._heartbeat_error
+        if self._heartbeat_thread is None or self._heartbeat_stop.is_set():
+            raise RuntimeError('GCS heartbeat sender is not running')
+        age = self._clock() - self._heartbeat_last_send
+        if age < 0 or age > max_age_s:
+            raise RuntimeError(f'GCS heartbeat send is stale ({age:.3f}s old)')
+        return {'status': 'recent_local_send', 'age_s': age,
+                'interval_s': self._heartbeat_interval_s}
 
     def wait_prearm_readiness(self, position_m, timeout=15.0):
         """Require finite local position and PX4 estimator health flags before arm."""
@@ -319,6 +352,8 @@ class MissionLauncher:
             raise RuntimeError('launcher is closed')
         if type(simulation_opt_in) is not bool or not simulation_opt_in:
             raise PermissionError('arming requires explicit simulation_opt_in=True')
+        if arm:
+            self.require_recent_gcs_heartbeat()
         from pymavlink.dialects.v20 import common as mavlink
         command = mavlink.MAV_CMD_COMPONENT_ARM_DISARM
         encoder = mavlink.MAVLink(None, srcSystem=255, srcComponent=190)

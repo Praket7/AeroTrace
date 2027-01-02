@@ -269,7 +269,6 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         if camera_state is not None and camera_state.status == 'disconnected':
             raise RuntimeError(f'native camera startup failed: {camera_state.reason}')
         launcher = launcher_factory()
-        launcher.start_gcs_heartbeat()
         deadline = monotonic() + 30.0
         latest_frame = latest_sample = None
         latest_frame_seen = latest_sample_seen = None
@@ -299,6 +298,8 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
         else:
             visual_controller = None
         evidence['heartbeat'] = launcher.wait_valid_heartbeat(timeout=heartbeat_timeout_s)
+        launcher.start_gcs_heartbeat()
+        evidence['gcs_heartbeat'] = launcher.require_recent_gcs_heartbeat()
         runner = SITLMissionRunner(launcher, visual_controller,
             clock_mapper=lambda clock, stamp: calibration.map_time(clock, stamp),
             velocity_transform=calibration.transform,
@@ -323,6 +324,7 @@ def run_native_mission(*, px4_dir, calibration_path, manifest, output_root,
                                'no fresh LOCAL_POSITION_NED sample')
         evidence['prearm_readiness'] = launcher.wait_prearm_readiness(
             latest_sample.position_m, timeout=readiness_timeout_s)
+        evidence['gcs_heartbeat'] = launcher.require_recent_gcs_heartbeat()
         evidence['arm_ack'] = launcher.arm_simulation(simulation_opt_in=True)
         evidence['observed_transitions'].append({'transition': 'armed',
             'evidence': 'PX4 system 1 component 1 accepted COMMAND_ACK'})

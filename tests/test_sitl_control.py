@@ -211,6 +211,39 @@ class MissionLauncherTests(unittest.TestCase):
         self.assertEqual((heartbeat.get_header().srcSystem, heartbeat.get_header().srcComponent), (255, 190))
         self.assertEqual(heartbeat.type, mavlink.MAV_TYPE_GCS)
 
+    def test_gcs_heartbeat_retries_startup_and_persistent_failure_is_bounded(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from unittest.mock import Mock
+        transport = self.FakeTransport()
+        transport.send = Mock(side_effect=[OSError('connection refused'), None])
+        launcher = MissionLauncher(transport)
+        launcher.start_gcs_heartbeat(interval_s=5, startup_timeout_s=.2)
+        self.assertEqual(transport.send.call_count, 2)
+        self.assertEqual(launcher.require_recent_gcs_heartbeat()['status'], 'recent_local_send')
+        launcher.close()
+
+        failed = self.FakeTransport()
+        failed.send = Mock(side_effect=OSError('connection refused'))
+        launcher = MissionLauncher(failed)
+        with self.assertRaisesRegex(RuntimeError, 'startup failed after bounded retries'):
+            launcher.start_gcs_heartbeat(interval_s=5, startup_timeout_s=.02)
+        launcher.close()
+        self.assertTrue(failed.closed)
+
+    def test_gcs_heartbeat_thread_failure_is_surfaced_and_cleanup_stops_it(self):
+        from aerotrace.sitl_control import MissionLauncher
+        from unittest.mock import Mock
+        transport = self.FakeTransport()
+        transport.send = Mock(side_effect=[None, OSError('connection refused')])
+        launcher = MissionLauncher(transport)
+        launcher.start_gcs_heartbeat(interval_s=.2, startup_timeout_s=.1)
+        self.assertTrue(launcher._heartbeat_stop.wait(.5))
+        with self.assertRaisesRegex(RuntimeError, 'heartbeat thread failed'):
+            launcher.require_recent_gcs_heartbeat()
+        launcher.close()
+        self.assertTrue(transport.closed)
+        self.assertFalse(launcher._heartbeat_thread.is_alive())
+
     def test_prearm_readiness_timeout_and_invalid_position_do_not_arm(self):
         from aerotrace.sitl_control import MissionLauncher
         from pymavlink.dialects.v20 import common as mavlink
@@ -395,6 +428,10 @@ class MissionLauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(PermissionError, 'simulation_opt_in=True'):
             launcher.arm_simulation()
         self.assertEqual(transport.sent, [])
+        with self.assertRaisesRegex(RuntimeError, 'sender is not running'):
+            launcher.arm_simulation(simulation_opt_in=True)
+        self.assertEqual(transport.sent, [])
+        launcher.start_gcs_heartbeat()
         self.assertEqual(launcher.arm_simulation(simulation_opt_in=True), 'arm_accepted')
         launcher.close()
 
@@ -408,9 +445,10 @@ class MissionLauncherTests(unittest.TestCase):
                                                      b'Preflight Fail: local position invalid')
         transport = self.FakeTransport((status.pack(encoder), denial.pack(encoder)))
         with MissionLauncher(transport) as launcher:
+            launcher.start_gcs_heartbeat(interval_s=5)
             with self.assertRaisesRegex(RuntimeError, 'Preflight Fail: local position invalid'):
                 launcher.arm_simulation(simulation_opt_in=True)
-            self.assertEqual(len(transport.sent), 1)
+            self.assertEqual(len(transport.sent), 2)
 
     def test_injected_non_loopback_transport_is_rejected(self):
         from aerotrace.sitl_control import MissionLauncher

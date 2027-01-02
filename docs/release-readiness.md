@@ -884,6 +884,34 @@ service describes periodic presence signaling
 PX4 documents preflight and arming-check status separately
 ([PX4 flight readiness](https://docs.px4.io/main/en/flying/pre_flight_checks)).
 
+## GCS heartbeat startup and liveness repair (2027-01-01)
+
+The mission waits for a valid PX4 system 1/component 1 heartbeat on the control
+socket before starting the GCS sender. Startup performs a bounded retry of the
+first UDP send; the periodic thread starts only after that send succeeds. Later
+send failures are retained and surfaced by a fail-closed freshness check before
+arm. PX4's matching `COMMAND_ACK` and existing estimator/prearm checks remain
+authoritative. PX4 v1.16.0 source shows `MAV_TYPE_GCS` updates
+`_heartbeat_type_gcs` in the receiver, Commander clears `gcs_connection_lost`
+from telemetry status, and the arming check reports the GCS-link failure. Its
+vehicle heartbeat has no direct GCS-connected field, so the local gate records
+a recent successful UDP send, not confirmed PX4 receipt. Sources: [v1.16.0
+receiver](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/src/modules/mavlink/mavlink_receiver.cpp),
+[Commander](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/src/modules/commander/Commander.cpp),
+and [arming check](https://github.com/PX4/PX4-Autopilot/blob/v1.16.0/src/modules/commander/HealthAndArmingChecks/checks/rcAndDataLinkCheck.cpp).
+
+Focused verification: `python3 -m unittest tests.test_sitl_control
+tests.test_run_native_cli -q` passed 38 tests, including initial connection
+refusal then success, persistent startup refusal, periodic thread failure,
+cleanup, startup ordering, and the arm gate. Pinned local SITL preflight failed:
+host is Darwin 27.3.1 rather than macOS 15, Ninja is missing, and
+`/Users/pcg/PX4-Autopilot` is not pinned v1.16.0 (it is v1.18.0-alpha1-derived)
+with 28 recursive submodule mismatches. No SITL retry, live ACK, or recorded
+native outcome was possible. Full discovery ran 470 tests, skipped 6, and
+reported 2 unrelated asset-provenance failures because four declared
+`node_modules/three` build inputs are absent. Hosted GitHub status remains
+unverified for this work block.
+
 At 2027-01-01 23:29 UTC, `python -m unittest tests.test_sitl_control
 tests.test_run_native_cli -q` passed 31 tests, including GCS heartbeat
 encoding/source identity, readiness flags and timeout, invalid position, arm
