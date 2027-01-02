@@ -24,6 +24,7 @@ test('native folder replay UI works without WebGL',async()=>{
     const digest=crypto.subtle.digest.bind(crypto.subtle);let held=false,release;
     const read=Blob.prototype.arrayBuffer;let aReads=0,holdFrame=false,releaseFrame,measureFrameReads=false;
     window.__digestStarted=new Promise(resolve=>{window.__digestStartedResolve=resolve;});
+    window.__heldDigestFinished=new Promise(resolve=>{window.__heldDigestFinishedResolve=resolve;});
     window.__releaseDigest=()=>release?.();
     window.__frameReadStarted=new Promise(resolve=>{window.__frameReadStartedResolve=resolve;});
     window.__frameReadFinished=new Promise(resolve=>{window.__frameReadFinishedResolve=resolve;});
@@ -38,7 +39,7 @@ test('native folder replay UI works without WebGL',async()=>{
     crypto.subtle.digest=(...args)=>{
       if(held)return digest(...args);
       held=true;window.__digestStartedResolve();
-      return new Promise((resolve,reject)=>{release=()=>digest(...args).then(resolve,reject);});
+      return new Promise((resolve,reject)=>{release=()=>digest(...args).then(value=>{window.__heldDigestFinishedResolve();resolve(value);},reject);});
     };
   });
   const bundle=await mkdtemp(`${tmpdir()}/aerotrace-native-browser-`);
@@ -67,10 +68,14 @@ test('native folder replay UI works without WebGL',async()=>{
     assert.equal(await page.locator('#native-replay-cancel').isEnabled(),true,'cancel is actionable while verification is in progress');
     await page.locator('#native-replay-cancel').click();
     assert.equal(await page.locator('#native-replay-status').innerText(),'Import cancelled.');
+    assert.equal(await page.locator('#native-replay-import').inputValue(),'','cancel clears the native folder picker so the same folder can be selected again');
     await page.evaluate(()=>{window.__armFrameDecode();});
     await page.locator('#native-replay-import').setInputFiles(bundle);
     await page.evaluate(()=>window.__frameReadStarted);
     await page.waitForFunction(()=>document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
+    await page.evaluate(()=>window.__releaseDigest());
+    await page.evaluate(()=>window.__heldDigestFinished);
+    assert.match(await page.locator('#native-replay-status').innerText(),/^Verified 2 native camera frames/,'the cancelled validation cannot overwrite the later import');
     assert.equal(await page.locator('#native-camera-status').innerText(),'Loading verified replay frame','verification is distinct from first frame display');
     assert.equal(await page.locator('#native-camera-image').isHidden(),true,'first frame read barrier holds the image before display');
     assert.equal(await page.locator('#native-camera-id').innerText(),'—','frame identity is unavailable until decode completes');

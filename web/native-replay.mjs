@@ -241,6 +241,7 @@ if (typeof document !== 'undefined') {
   document.getElementById('native-replay-cancel').addEventListener('click', () => {
     if (!importController || importController.signal.aborted) return;
     importController.abort();
+    picker.value = '';
     status.textContent = 'Import cancelled.';
   });
   seek.addEventListener('input', selectAtTimeline);

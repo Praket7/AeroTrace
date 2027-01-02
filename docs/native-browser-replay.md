@@ -153,6 +153,32 @@ Verification on 2027-01-01:
 - This native canvas replay test does not use WebGL. The separate strict WebGL2
   qualification remains separate and was not run or waived.
 
+## Same-folder reimport after cancel (2027-01-02)
+
+GitHub browser CI run [53342002691](https://github.com/Praket7/AeroTrace/actions/runs/53342002691)
+failed in `native-replay` and `replay` when Playwright selected the same folder
+after cancelling validation. Chromium does not emit another `change` event for
+an unchanged `webkitdirectory` value. The cancel handler now aborts the current
+validation and clears the picker value, allowing a same-folder selection to
+start a fresh import. Existing controller-identity checks still prevent a
+cancelled validation from replacing the result of a newer import. Both E2E
+paths assert that cancel clears the picker before reselecting the same folder;
+the native test also holds an in-flight digest across cancellation.
+
+Verification on 2027-01-02 with Node v24.19.0, npm 11.17.0, Playwright 1.58.2
+and `REPLAY_BROWSER_EXECUTABLE=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`:
+
+- `npm run build:vercel` passed, including the public asset provenance gate.
+- `node --test` passed all 69 discovered Node tests, including the native
+  replay and strict replay Playwright E2E cases in Chrome.
+- `node tests/browser/workstation.cjs` passed at 1440, 1024, 768, 390 and
+  320 px.
+- `git diff --check` passed.
+
+These are local browser and synthetic workstation checks. This records the
+hosted failure and its regression coverage; it is not a claim that the hosted
+run was rerun or that a deployment occurred.
+
 ## Strict workstation replay E2E navigation repair
 
 On 2027-01-01, the strict workstation E2E was repaired to seek to zero before

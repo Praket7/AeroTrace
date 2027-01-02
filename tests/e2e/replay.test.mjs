@@ -125,6 +125,7 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.startsWith('Verifying '), null, {timeout:5000});
       await page.locator('#native-replay-cancel').click();
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Import cancelled'), null, {timeout:5000});
+      assert.equal(await page.locator('#native-replay-import').inputValue(), '', 'cancel clears the selected folder before retry');
       await page.locator('#native-replay-import').setInputFiles(localBundle);
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
       await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-a' &&
