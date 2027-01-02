@@ -77,6 +77,8 @@ Install the observer dependency with `npm ci` (if the default npm cache is unwri
 
 A [static public build and Netlify deployment configuration](docs/public-build.md) package the synthetic workstation and its local assets without PX4 or a live control endpoint. Its browser rendering and recorded-replay release gates remain open.
 
+An opt-in [hosted live snapshot path](docs/hosted-live.md) adds an authenticated Vercel Blob ingest API, stale-safe public reads, and a local JPEG publisher for the existing loopback native recorder. Its unit tests use constructed/fake samples; no production deploy or native simulator publication has been performed. The homepage selects hosted live mode on HTTPS and keeps synthetic preview behind an explicit button. Advanced tools now have separate scene, calibration, replay, analysis, evidence and log views.
+
 A [clean installation check](docs/clean-installation.md) covers the standalone synthetic setup and records the unsupported simulator-host and browser-validation limits.
 
 The [release provenance audit](docs/release-provenance-audit.md) records outstanding asset rights, hash, distribution notice and acceptance-evidence gaps.
@@ -206,7 +208,7 @@ Pinned external test inputs and their cache procedure are documented in [referen
 
 ## Industrial workstation visual study
 
-The browser opens a reference-inspired interactive courtyard preview. The primary page contains one viewport; [Advanced tools](web/tools.html) keeps scene inspection, camera and telemetry provenance, replay, comparisons, bookmarks and ULog review in a dedicated surface. Live camera and telemetry appear only when a local native session is connected. Preview data stays labeled as synthetic. World ENU ↔ PX4 local NED remains uncalibrated until explicit registration evidence is supplied. See [the workstation guide](docs/reference-workstation.md) and [calibration requirements](docs/PRD.md#372-coordinate-calibration-and-tool-navigation).
+The browser opens a reference-inspired courtyard preview. The primary page contains one viewport; [Advanced tools](web/tools.html) keeps scene inspection, camera and telemetry provenance, replay, comparisons, bookmarks and ULog review in focused views. Live camera and telemetry appear only from a fresh local native session or the opt-in hosted publisher described in [hosted live setup](docs/hosted-live.md). Preview data stays labeled as synthetic. World ENU ↔ PX4 local NED remains uncalibrated until explicit registration evidence is supplied. See the [workstation guide](docs/reference-workstation.md) and [calibration requirements](docs/PRD.md#372-coordinate-calibration-and-tool-navigation).
 
 ### Offline world position registration
 

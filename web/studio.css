@@ -161,3 +161,5 @@ body{background:var(--st-bg);color:var(--st-text)}
 @keyframes atelier-panel-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.studio-topnav button,.studio-topnav a,.studio-tools-menu>summary,.studio-tools-popover button,#native-replay-entry,.studio-tools button,.studio-transport button,.studio-tree-content button{transition:none}.studio-tree[open] .studio-tree-content,.studio-policy[open] .studio-policy-body{animation:none}}
 .studio-view-bar h1{font:inherit;font-weight:650;margin:0;display:flex;align-items:center;gap:8px}
+.tools-views{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tools-views a{padding:7px 11px;border:1px solid #3a474a;border-radius:4px;color:#c8d5d7;text-decoration:none}.tools-views a[aria-current=page]{border-color:#65c6ce;color:#a8edf1}.tools-page [hidden]{display:none!important}
+.native-live-image-wrap img{max-width:100%;max-height:100%;object-fit:contain}

@@ -321,12 +321,20 @@
       "sha256": "23c324deeec64d60493c292cdefa9f5a2abe2b3670f03d4ea62dedd535270eec"
     },
     {
+      "path": "web/hosted-live.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "08f8cdd46b3de6347d7a62404d2d0093c34c79f782723b5e85f85fef355cf183"
+    },
+    {
       "path": "web/index.html",
       "origin": "repository-authored",
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "41ec3a9153eef8c3e27ccfdc2c314347668117d68e8790f069d5e0469420d6c5"
+      "sha256": "87c58da8c85180d58842326472c791321993b8b381a0c3dfcb5c08894ca18c62"
     },
     {
       "path": "web/investigation.mjs",
@@ -550,7 +558,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "4b5199c7241a6985f0aa7e528818314e8cc6e5912a46d22fd63f9083e6d11713"
+      "sha256": "1f2248e480003305796cb8c92c67eaafbc40da51f9922f4bee828cdf04acf9f2"
     },
     {
       "path": "web/studio.mjs",
@@ -585,12 +593,20 @@
       "sha256": "4956fa362ef0c52324800c2637504feb09cc87371ce4514dda2fecdd5e14c3d4"
     },
     {
+      "path": "web/tools-views.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "64913ccb55cad03c85a8f16ccabdd02ebf4e6144163da310b387791d2a9bec63"
+    },
+    {
       "path": "web/tools.html",
       "origin": "repository-authored",
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "32f82004bd4e4fed8816f4ab8a8f7d0c0c17f298722d825734c0019947d98906"
+      "sha256": "3983a1c5bb01697678e456739ab02f3b3786f8d021c4580f02c2e77bd4502337"
     },
     {
       "path": "web/ulog-inspector.mjs",

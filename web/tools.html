@@ -10,14 +10,15 @@
   <link rel="stylesheet" href="studio.css">
   <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
   <script type="module" src="workstation-entry.mjs"></script>
+  <script type="module" src="tools-views.mjs"></script>
 </head>
 <body class="tools-page">
   <header class="studio-top">
     <a class="studio-brand" href="./" aria-label="AeroTrace Lab main simulation"><strong>AeroTrace Lab</strong></a>
-    <nav class="studio-topnav" aria-label="Workstation sections"><a href="./">Simulation</a><a class="is-active" href="./tools.html" aria-current="page">Advanced tools</a><a href="#calibration-title">Calibration settings</a></nav>
+    <nav class="studio-topnav" aria-label="Workstation sections"><a href="./">Simulation</a><a class="is-active" href="./tools.html" data-tools-view="home" aria-current="page">Advanced tools</a><a href="./tools.html?view=calibration#calibration-title" data-tools-view="calibration">Calibration settings</a></nav>
     <button type="button" id="native-replay-entry">Import replay</button>
   </header>
-  <header class="tools-intro"><div><a href="./">← Back to simulation</a><h1>Advanced tools</h1><p>Camera and flight data, recorded runs, comparisons, notes, and log review.</p></div><span class="tools-live-note">Live data appears only when a local native session is connected. Other panels are labeled preview or recorded data.</span></header>
+  <header class="tools-intro"><div><a href="./">← Back to simulation</a><h1>Advanced tools</h1><p>Choose one focused workspace.</p><nav class="tools-views" aria-label="Tool views"><a data-tools-view="calibration" href="./tools.html?view=calibration">Calibration</a><a data-tools-view="scene" href="./tools.html?view=scene">Scene</a><a data-tools-view="replay" href="./tools.html?view=replay">Replay</a><a data-tools-view="analysis" href="./tools.html?view=analysis">Analysis</a><a data-tools-view="evidence" href="./tools.html?view=evidence">Evidence</a><a data-tools-view="logs" href="./tools.html?view=logs">Logs</a></nav></div><span class="tools-live-note">Live data appears only when a native or hosted live source is connected. Preview and recorded views stay labeled.</span></header>
   <span id="sim-clock" hidden></span>
   <main class="workspace">
     <div class="mobile-tabs" role="group" aria-label="Workspace panels">

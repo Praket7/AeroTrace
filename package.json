@@ -12,9 +12,12 @@
   },
   "scripts": {
     "build": "node scripts/build-public.mjs",
-    "test:replay-browser": "npm run build && node --test tests/e2e/replay.test.mjs"
+    "test:replay-browser": "npm run build && node --test tests/e2e/replay.test.mjs",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "devDependencies": {
+    "@vercel/blob": "2.3.0",
+    "esbuild": "0.27.2",
     "playwright": "1.58.2"
   }
 }
