@@ -83,6 +83,8 @@ The [release provenance audit](docs/release-provenance-audit.md) records outstan
 
 See the [release readiness report](docs/release-readiness.md) for the P0 acceptance evidence, open gates and reproducible checks.
 
+The [final public workstation acceptance pass](docs/final-public-release-acceptance.md) records current build, suite, privacy, browser and native-runtime results.
+
 ## Planned first release
 
 - One reproducible industrial courtyard scenario. Seeded, versioned prop variants can be generated separately; see [scenario preset instructions](docs/courtyard.md#seeded-scenario-preset-at-080).
