@@ -75,7 +75,8 @@ test('synthetic workstation seek, frame states and comparison', async () => {
     assert.equal(await page.locator('#studio-lighting').inputValue(), 'daylight');
     await page.locator('[aria-label="Close environment settings"]').click();
     await page.locator('[data-camera="reset"]').click();
-    await page.locator('[data-studio-nav="policies"]').first().click();
+    await page.locator('.studio-tools-menu > summary').click();
+    await page.locator('.studio-tools-popover [data-studio-nav="policies"]').click();
     assert.equal(await page.locator('.investigation').isVisible(), true,
       'visible Policies navigation opens the detailed investigation panel');
     assert.equal(await page.locator('.comparison').isVisible(), true,

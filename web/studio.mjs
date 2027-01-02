@@ -183,6 +183,7 @@ update();
 const destinations={overview:'.fidelity',scenes:'#scene-panel',drones:'#telemetry-status',missions:'.investigation',policies:'.investigation',logs:'.ulog-inspector',analysis:'.comparison',settings:'.fidelity'};
 const scrollBehavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 document.querySelectorAll('[data-studio-nav]').forEach(b=>b.addEventListener('click',()=>{
+  const toolsMenu=b.closest('.studio-tools-menu');if(toolsMenu)toolsMenu.open=false;
   const key=b.dataset.studioNav;
   if(key==='settings')return;
   if(key==='simulation'){document.getElementById('studio').scrollIntoView({behavior:scrollBehavior});return;}

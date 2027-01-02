@@ -24,6 +24,7 @@ test('observer performance sample includes frame, geometry and transfer evidence
   const page = await browser.newPage({viewport:{width:1440,height:900}, deviceScaleFactor:1});
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil:'networkidle'});
+    await page.locator('#studio-legacy > summary').click();
     await page.waitForFunction(() => document.querySelector('#observer-message').textContent.includes('courtyard'));
     await page.locator('#observer-benchmark').click();
     await page.waitForFunction(() => localStorage.getItem('aerotrace-observer-frame-cost') !== null);
