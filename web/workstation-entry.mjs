@@ -6,3 +6,4 @@ import './native-replay.mjs';
 import {mountComparison} from './comparison.mjs';
 mountComparison(document);
 import './native-workstation.mjs';
+import './observer.mjs';

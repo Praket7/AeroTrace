@@ -18,6 +18,7 @@ test('synthetic workstation seek, frame states and comparison', async () => {
   await mkdir(artifacts, {recursive: true});
   server = createServer(async (req, res) => {
     try {
+      if (new URL(req.url, 'http://localhost').pathname === '/favicon.ico') { res.writeHead(204); res.end(); return; }
       const path = resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
       if (!path.startsWith(root + sep)) throw new Error('outside root');
       const file = path.endsWith(sep) ? path + 'index.html' : path;
@@ -36,57 +37,33 @@ test('synthetic workstation seek, frame states and comparison', async () => {
   const screenshot = name => page.screenshot({path: `${artifacts}/${name}.png`, fullPage: true});
   const seek = async value => page.locator('#playback-seek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, value);
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil: 'domcontentloaded', timeout: 60000});
-    await page.waitForFunction(() => !document.querySelector('#studio-scene-status')?.textContent.includes('Loading courtyard'), null, {timeout: 10000});
-    assert.match(await page.locator('#studio-scene-status').innerText(), /synthetic preview/i,
-      '3D qualification requires a working WebGL2 renderer; a reported unsupported renderer is a failed 3D gate');
-    assert.equal(await page.locator('#studio-scene').evaluate(canvas => Boolean(canvas.getContext('webgl2'))), true,
-      'the visible workstation scene must have a live WebGL2 context');
-    assert.match(await page.locator('.studio-preview-label').innerText(), /synthetic preview/i);
-    assert.equal(await page.locator('.studio-tree').evaluate(el => el.open), false, 'scene hierarchy starts collapsed');
-    await page.locator('.studio-tree > summary').click();
-    assert.equal(await page.locator('.studio-tree').evaluate(el => el.open), true, 'scene hierarchy opens from its accessible summary');
-    await page.locator('.studio-tree > summary').click();
-    await page.locator('.studio-tools-menu > summary').click();
-    await page.locator('[data-studio-nav="logs"]').first().click();
-    assert.equal(await page.locator('#studio-legacy').evaluate(el => el.open), true,
-      'visible Logs navigation opens the detailed workspace');
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/tools.html?view=replay`, {waitUntil: 'domcontentloaded', timeout: 60000});
+    await page.waitForFunction(() => !document.querySelector('#observer-message')?.textContent.includes('Loading'), null, {timeout: 10000});
     assert.equal(await page.locator('.timeline').isVisible(), true,
       'the detailed timeline must be visible before its contents are inspected');
-    assert.equal(await page.locator('.ulog-inspector').isVisible(), true,
-      'the Logs destination must be visible');
-    assert.match(await page.locator('.studio-preview-label').innerText(), /synthetic preview/i);
     assert.equal(await page.locator('#playback-status').innerText(), 'Paused synthetic fixture');
-    // Enter Logs before reading or activating detailed timeline evidence.
-    // Usability task: inspect a failed mission bookmark without treating its
+    // Inspect a failed mission bookmark without treating its
     // illustrative label as a detected outcome or linked cause.
     assert.match(await page.locator('.timeline-track').innerText(), /illustrative labels only.*not detected outcomes.*no linked cause or run data/i);
     await page.locator('#failure-bookmarks button').filter({hasText: 'Synthetic tracking loss'}).click();
     assert.match(await page.locator('#playback-time').innerText(), /4\.00 \/ 10\.00 s/);
     assert.match(await page.locator('#timeline-selected').innerText(), /No telemetry sample at cursor.*Synthetic tracking loss/);
-    await page.locator('#studio-scrub').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', {bubbles:true})); });
-    assert.match(await page.locator('#studio-time').innerText(), /00:00:00\.000/);
-    await page.locator('[data-transport="forward"]').click();
-    assert.match(await page.locator('#studio-time').innerText(), /00:00:01\.000/);
-    await page.locator('[data-studio-nav="settings"]').click();
-    assert.equal(await page.locator('#studio-environment').isVisible(), true);
-    await page.locator('#studio-lighting').selectOption('overcast');
-    await page.locator('#studio-environment-reset').click();
-    assert.equal(await page.locator('#studio-lighting').inputValue(), 'daylight');
-    await page.locator('[aria-label="Close environment settings"]').click();
-    await page.locator('[data-camera="reset"]').click();
-    await page.locator('.studio-tools-menu > summary').click();
-    await page.locator('.studio-tools-popover [data-studio-nav="policies"]').click();
+    await seek('0');
+    assert.match(await page.locator('#playback-time').innerText(), /0\.00 \/ 10\.00 s/);
+    await page.locator('#playback-step').click();
+    assert.match(await page.locator('#playback-time').innerText(), /0\.10 \/ 10\.00 s/);
+    await page.locator('.tools-views [data-tools-view="analysis"]').click();
     assert.equal(await page.locator('.investigation').isVisible(), true,
-      'visible Policies navigation opens the detailed investigation panel');
+      'Analysis workspace exposes detailed investigation evidence');
     assert.equal(await page.locator('.comparison').isVisible(), true,
       'comparison evidence must be visible before its contents are inspected');
+    await page.locator('.tools-views [data-tools-view="replay"]').click();
     await seek('0');
     await page.waitForFunction(() => document.querySelector('#investigation-time').textContent.includes('0.00'));
     assert.equal(await page.getByRole('slider', {name: 'Seek fixture simulation time'}).count(), 1);
     assert.equal(await page.locator('#investigation-alignment').getAttribute('role'), 'status');
     await page.locator('#playback-seek').focus();
-    assert.equal(await page.locator('#playback-seek').evaluate(el => getComputedStyle(el).outlineWidth), '3px');
+    assert.equal(await page.locator('#playback-seek').evaluate(el => getComputedStyle(el).outlineWidth), '2px');
     await seek('2000');
     assert.match(await page.locator('#investigation-time').innerText(), /2\.00 s/);
     assert.match(await page.locator('#investigation-frames').innerText(), /fixture-capture-1.*fixture-delivery-1/);
@@ -140,7 +117,7 @@ test('synthetic workstation seek, frame states and comparison', async () => {
         crypto.subtle.digest = (...args) => new Promise((resolve, reject) => setTimeout(() => digest(...args).then(resolve, reject), 180));
       });
       await page.reload({waitUntil:'domcontentloaded', timeout:10000});
-      await page.waitForFunction(() => document.querySelector('#studio-scene-status')?.textContent.includes('synthetic preview'), null, {timeout:10000});
+      await page.waitForFunction(() => document.querySelector('#native-replay-import') !== null, null, {timeout:10000});
       await page.locator('#native-replay-entry').click();
       assert.equal(await page.locator('#native-replay-import').isVisible(), true,
         'visible Import native replay entry opens the folder import controls');

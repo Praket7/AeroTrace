@@ -1,7 +1,7 @@
 const groups = {
   calibration: ['.inspector-panel'],
   scene: ['.scene-panel', '.viewport'],
-  replay: ['.timeline'],
+  replay: ['.timeline', '.investigation', '.comparison'],
   analysis: ['.comparison', '.investigation'],
   evidence: ['.fidelity'],
   logs: ['.ulog-inspector'],

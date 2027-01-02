@@ -20,11 +20,10 @@ test('observer performance sample includes frame, geometry and transfer evidence
     } catch { res.writeHead(404); res.end('Not found'); }
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-  browser = await chromium.launch({headless:true, ...(process.env.PERF_BROWSER_CHANNEL ? {channel:process.env.PERF_BROWSER_CHANNEL} : {}), args:['--use-gl=angle', '--use-angle=swiftshader']});
+  browser = await chromium.launch({headless:true, ...(process.env.PERF_BROWSER_CHANNEL ? {channel:process.env.PERF_BROWSER_CHANNEL} : {}), args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']});
   const page = await browser.newPage({viewport:{width:1440,height:900}, deviceScaleFactor:1});
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`, {waitUntil:'networkidle'});
-    await page.locator('#studio-legacy > summary').click();
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/tools.html?view=scene`, {waitUntil:'networkidle'});
     await page.waitForFunction(() => document.querySelector('#observer-message').textContent.includes('courtyard'));
     await page.locator('#observer-benchmark').click();
     await page.waitForFunction(() => localStorage.getItem('aerotrace-observer-frame-cost') !== null);

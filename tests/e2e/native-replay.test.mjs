@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {resolve, extname, sep} from 'node:path';
 
-const root=resolve('dist/public'), artifacts=resolve(process.env.REPLAY_ARTIFACTS ?? '/private/tmp/aerotrace-replay-evidence');
+const root=resolve('dist/public'), artifacts=resolve(process.env.REPLAY_ARTIFACTS ?? `${tmpdir()}/aerotrace-replay-evidence`);
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'};
 let server,browser;
 after(async()=>{await browser?.close();if(server?.listening)await new Promise(r=>server.close(r));});
@@ -49,9 +49,9 @@ test('native folder replay UI works without WebGL',async()=>{
     return [...canvas.getContext('2d').getImageData(0,0,1,1).data].every((channel,index)=>channel===pixel[index]);
   },{frameId,pixel});
   try{
-    await page.goto(`http://127.0.0.1:${server.address().port}/web/index.html`,{waitUntil:'domcontentloaded'});
+    await page.goto(`http://127.0.0.1:${server.address().port}/web/tools.html?view=replay`,{waitUntil:'domcontentloaded'});
     await page.locator('#native-replay-entry').click();
-    assert.equal(await page.locator('.native-replay-picker').isVisible(),true,'primary workstation entry reveals native import at narrow width');
+    assert.equal(await page.locator('.native-replay-picker').isVisible(),true,'Replay workspace exposes native folder import at narrow width');
     assert.equal(await page.locator('#native-replay-cancel').isVisible(),true,'cancel is visible when import opens');
     assert.equal(await page.locator('#native-replay-import').evaluate(e=>document.activeElement===e),true,'native folder picker receives focus');
     await snap('native-import-entry-narrow');
