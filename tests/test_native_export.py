@@ -14,9 +14,10 @@ from test_run_manifest import example
 
 
 class NativeExportTests(unittest.TestCase):
-    def make_recording(self, root, *, clock="sim", close=True):
+    def make_recording(self, root, *, clock="gazebo_sim_time_ns", telemetry_clock="px4_boot_ms", close=True):
         manifest = example()
-        manifest["clock"]["simulation"] = "sim nanoseconds"
+        manifest["clock"]["simulation"] = "Gazebo simulation time, nanoseconds since simulation start"
+        manifest["clock"]["simulation_clock_id"] = "gazebo_sim_time_ns"
         manifest["provenance"] = {"sources": [{"id": "native-fixture", "version": "1"}],
                                   "configuration": {}, "files": {}}
         recorder = LiveRecorder(root, manifest, "2027-01-01T00:00:01Z")
@@ -24,7 +25,7 @@ class NativeExportTests(unittest.TestCase):
                             "2027-01-01T00:00:02Z", "native-camera", "cam-1")
         recorder.record_camera(frame)
         recorder.record_telemetry(SimpleNamespace(
-            source_system=1, source_component=1, source_time_ms=3, source_clock=clock,
+            source_system=1, source_component=1, source_time_ms=3, source_clock=telemetry_clock,
             arrival_utc="2027-01-01T00:00:02Z", provenance="native-fixture",
             frame="px4_local_ned", position_m=(1.0, 2.0, 3.0), velocity_m_s=(0.1, 0.2, 0.3)))
         recorder.record_policy(timestamp_utc="2027-01-01T00:00:03Z",
@@ -56,9 +57,11 @@ class NativeExportTests(unittest.TestCase):
                              (recording / "manifest.json").read_bytes())
             self.assertIn("native-mission-evidence.json", artifacts)
             _, index = open_bundle_replay(first)
-            self.assertEqual([s.sim_time_ns for s in index.ordered()], [10, 3_000_000])
-            telemetry = index.between(3_000_000, 3_000_000)[0]
-            self.assertEqual(telemetry.payload["measurements"]["position"]["value"], [1.0, 2.0, 3.0])
+            self.assertEqual([s.sim_time_ns for s in index.ordered()], [10])
+            native_rows = [json.loads(line) for line in artifacts["native-telemetry.jsonl"].splitlines()]
+            self.assertEqual(native_rows[0]["source_clock"], "px4_boot_ms")
+            self.assertTrue(native_rows[0]["simulation_time_mapping"]["excluded_from_simulation_seeks"])
+            self.assertEqual(index.between(0, 10)[0].stream, "camera")
 
     def test_rejects_corrupt_camera_and_unsafe_path(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -80,7 +83,7 @@ class NativeExportTests(unittest.TestCase):
                 export_native_recording(interrupted, Path(temp) / "out")
             second_root = Path(temp) / "second"
             second_root.mkdir()
-            recording = self.make_recording(second_root, clock="other")
+            recording = self.make_recording(second_root, clock="unknown_camera_clock")
             with self.assertRaisesRegex(BundleError, "does not match"):
                 export_native_recording(recording, Path(temp) / "clock-out")
             existing = Path(temp) / "exists"
@@ -90,6 +93,18 @@ class NativeExportTests(unittest.TestCase):
             valid_recording = self.make_recording(valid_root)
             with self.assertRaises(FileExistsError):
                 export_native_recording(valid_recording, existing)
+
+    def test_rejects_unknown_manifest_clock_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            recording = self.make_recording(temp)
+            manifest_path = recording / "manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["clock"]["simulation"] = "Gazebo-ish time in nanoseconds"
+            manifest["clock"].pop("simulation_clock_id")
+            # Re-sign fixture manifest using the project writer contract.
+            manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+            with self.assertRaisesRegex(BundleError, "recognized machine-readable"):
+                export_native_recording(recording, Path(temp) / "unknown-clock")
 
 
 if __name__ == "__main__":

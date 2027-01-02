@@ -16,7 +16,8 @@
   "clock": {
     "arrival": "not recorded",
     "mapping": "not applicable; single synthetic clock",
-    "simulation": "synthetic_sim nanoseconds since fixture start"
+    "simulation": "synthetic_sim nanoseconds since fixture start",
+    "simulation_clock_id": "synthetic_sim"
   },
   "code_revision": "fixture specification v1 (hand-authored)",
   "created_utc": "2027-01-01T06:53:33Z",

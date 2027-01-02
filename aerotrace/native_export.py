@@ -16,6 +16,19 @@ from aerotrace.run_manifest import ManifestError, validate_manifest, verify_run_
 from aerotrace.telemetry_stream import validate_record
 
 
+_KNOWN_LEGACY_SIMULATION_CLOCKS = {
+    "Gazebo simulation time, nanoseconds since simulation start": "gazebo_sim_time_ns",
+}
+
+
+def _simulation_clock(manifest):
+    clock = manifest.get("clock", {})
+    identity = clock.get("simulation_clock_id")
+    if identity is not None:
+        return identity if identity == "gazebo_sim_time_ns" else None
+    return _KNOWN_LEGACY_SIMULATION_CLOCKS.get(clock.get("simulation"))
+
+
 def _canonical(value):
     return (json.dumps(value, sort_keys=True, separators=(",", ":"),
                        ensure_ascii=True, allow_nan=False) + "\n").encode()
@@ -74,7 +87,9 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
     except (ManifestError, OSError, TypeError, AttributeError, KeyError) as exc:
         raise BundleError(f"native manifest verification failed: {exc}") from exc
     validate_manifest(manifest)
-    simulation_clock = manifest["clock"]["simulation"].split()[0]
+    simulation_clock = _simulation_clock(manifest)
+    if simulation_clock is None:
+        raise BundleError("manifest has no recognized machine-readable simulation clock identity")
     remaining = max_bytes
     manifest_bytes = manifest_path.read_bytes()
     remaining -= len(manifest_bytes)
@@ -85,6 +100,7 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
                  "native-source-manifest.json": manifest_bytes}
     camera_entries = []
     telemetry_records = []
+    native_telemetry = []
     policy_events = []
     for number, row in enumerate(rows, 1):
         kind = row["kind"]
@@ -118,13 +134,18 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
                                    "frame_id": row.get("frame_id"), "sha256": row["sha256"]})
         elif kind == "telemetry":
             clock = row.get("source_clock")
-            if clock != simulation_clock:
-                raise BundleError(f"telemetry event {number} clock {clock!r} does not match simulation clock {simulation_clock!r}")
             if type(row.get("source_time_ms")) is not int or row["source_time_ms"] < 0:
                 raise BundleError(f"telemetry event {number} has invalid source timestamp")
-            # The native telemetry adapter reports milliseconds; conversion preserves this clock domain.
             if not isinstance(row.get("position_m"), list) or not isinstance(row.get("velocity_m_s"), list):
                 raise BundleError(f"telemetry event {number} lacks recorded position or velocity")
+            native_telemetry.append({**row, "simulation_time_mapping":
+                ({"status": "identity", "clock": simulation_clock,
+                  "value_ns": row["source_time_ms"] * 1_000_000}
+                 if clock == simulation_clock else
+                 {"status": "unavailable", "excluded_from_simulation_seeks": True,
+                  "reason": "source clock has no verified mapping to simulation clock"})})
+            if clock != simulation_clock:
+                continue
             telemetry_records.append({"schema_version": 1, "kind": "pose",
                 "source_time": {"value": row["source_time_ms"] * 1_000_000, "unit": "ns", "clock": clock},
                 "arrival_utc": row.get("arrival_utc"), "source": row.get("provenance", "native_recorder"),
@@ -141,6 +162,7 @@ def export_native_recording(recording, output, *, max_bytes=64 * 1024 * 1024):
     # The legacy replay manifest has one camera slot; retain the full ordered camera index as an artifact.
     artifacts["camera-index.json"] = _canonical(camera_entries)
     artifacts["telemetry.jsonl"] = b"".join(_canonical(r) for r in telemetry_records)
+    artifacts["native-telemetry.jsonl"] = b"".join(_canonical(r) for r in native_telemetry)
     manifest = dict(manifest, artifacts={**manifest.get("artifacts", {}), "telemetry": "telemetry.jsonl"})
     artifacts["manifest.json"] = _canonical(manifest)
     if policy_events:

@@ -49,7 +49,8 @@ class BundleReplayProcessTests(unittest.TestCase):
         self.assertEqual(session.seek(500_000_000), middle)
 
     def test_incompatible_declared_clock_is_rejected(self):
-        bundle = {"manifest": {"clock": {"simulation": "sim_clock nanoseconds"},
+        bundle = {"manifest": {"clock": {"simulation": "Gazebo simulation time, nanoseconds since simulation start",
+                                           "simulation_clock_id": "gazebo_sim_time_ns"},
                                "camera": {"path": "frame.bin", "clock": "other_clock",
                                           "source_time_ns": 0}},
                   "artifacts": {"frame.bin": b"frame"}, "records": [], "errors": {}}

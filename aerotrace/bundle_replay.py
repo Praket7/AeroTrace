@@ -10,7 +10,12 @@ def open_bundle_replay(directory):
     """Return a replay only when each declared stream uses the run simulation clock."""
     bundle = replay_bundle(directory)
     manifest = bundle["manifest"]
-    simulation_clock = manifest["clock"]["simulation"].split()[0]
+    clock = manifest.get("clock", {})
+    simulation_clock = clock.get("simulation_clock_id")
+    if not isinstance(simulation_clock, str) or not simulation_clock.strip():
+        simulation_clock = {"Gazebo simulation time, nanoseconds since simulation start": "gazebo_sim_time_ns"}.get(clock.get("simulation"))
+    if simulation_clock is None:
+        raise BundleError("manifest has no recognized machine-readable simulation clock identity")
     if bundle["errors"]:
         raise BundleError("replay has unavailable referenced artifacts: " + "; ".join(
             f"{name}: {error}" for name, error in sorted(bundle["errors"].items())))
