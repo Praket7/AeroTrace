@@ -88,9 +88,9 @@
             <diffuse>0.57 0.57 0.53 1</diffuse>
             <pbr>
               <metal>
-                <albedo_map>../reference-materials/concrete_diffuse.jpg</albedo_map>
-                <normal_map type="tangent">../reference-materials/concrete_nor_gl.jpg</normal_map>
-                <roughness_map>../reference-materials/concrete_rough.jpg</roughness_map>
+                <albedo_map>../reference-materials/concrete_floor_diffuse.jpg</albedo_map>
+                <normal_map type="tangent">../reference-materials/concrete_floor_nor_gl.jpg</normal_map>
+                <roughness_map>../reference-materials/concrete_floor_rough.jpg</roughness_map>
                 <metalness>0</metalness>
                 <roughness>0.85</roughness>
               </metal>
@@ -136,6 +136,15 @@
           </geometry>
           <material>
             <diffuse>0.52 0.54 0.51 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>../reference-materials/concrete_floor_diffuse.jpg</albedo_map>
+                <normal_map type="tangent">../reference-materials/concrete_floor_nor_gl.jpg</normal_map>
+                <roughness_map>../reference-materials/concrete_floor_rough.jpg</roughness_map>
+                <metalness>0</metalness>
+                <roughness>0.85</roughness>
+              </metal>
+            </pbr>
           </material>
         </visual>
         <collision name="collision">
@@ -159,6 +168,15 @@
           </geometry>
           <material>
             <diffuse>0.31 0.33 0.32 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>../reference-materials/asphalt_01_diffuse.jpg</albedo_map>
+                <normal_map type="tangent">../reference-materials/asphalt_01_nor_gl.jpg</normal_map>
+                <roughness_map>../reference-materials/asphalt_01_rough.jpg</roughness_map>
+                <metalness>0</metalness>
+                <roughness>0.92</roughness>
+              </metal>
+            </pbr>
           </material>
         </visual>
         <collision name="collision">
@@ -198,6 +216,774 @@
           </geometry>
           <material>
             <diffuse>0.73 0.72 0.65 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_door_frame_left">
+      <static>true</static>
+      <pose>-0.82 5.94 1.15 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.12 0.1 2.3</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.38 0.4 0.39 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_door_frame_right">
+      <static>true</static>
+      <pose>0.82 5.94 1.15 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.12 0.1 2.3</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.38 0.4 0.39 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_door_header">
+      <static>true</static>
+      <pose>0 5.94 2.34 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.76 0.1 0.12</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.38 0.4 0.39 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_backing">
+      <static>true</static>
+      <pose>-2.55 5.96 2.25 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.2 0.08 1.45</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.29 0.32 0.32 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_slat_01">
+      <static>true</static>
+      <pose>-2.55 5.9 1.7 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.48 0.5 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_slat_02">
+      <static>true</static>
+      <pose>-2.55 5.9 1.88 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.48 0.5 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_slat_03">
+      <static>true</static>
+      <pose>-2.55 5.9 2.06 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.48 0.5 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_slat_04">
+      <static>true</static>
+      <pose>-2.55 5.9 2.24 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.48 0.5 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_slat_05">
+      <static>true</static>
+      <pose>-2.55 5.9 2.42 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.48 0.5 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_slat_06">
+      <static>true</static>
+      <pose>-2.55 5.9 2.6 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.48 0.5 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="service_louver_slat_07">
+      <static>true</static>
+      <pose>-2.55 5.9 2.78 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.48 0.5 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="electrical_box_primary">
+      <static>true</static>
+      <pose>2.05 5.88 1.48 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.62 0.2 0.92</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.32 0.36 0.35 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="electrical_box_secondary">
+      <static>true</static>
+      <pose>2.78 5.9 1.28 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.42 0.18 0.52</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.4 0.42 0.39 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="electrical_conduit_trunk">
+      <static>true</static>
+      <pose>1.8 5.82 2.63 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.07 0.12 2.3</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.2 0.23 0.23 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="electrical_conduit_branch">
+      <static>true</static>
+      <pose>2.38 5.82 1.93 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.62 0.12 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.2 0.23 0.23 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_parapet_front">
+      <static>true</static>
+      <pose>0 6.02 4.34 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>12.3 0.24 0.36</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.43 0.45 0.43 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_parapet_back">
+      <static>true</static>
+      <pose>0 13.98 4.34 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>12.3 0.24 0.36</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.43 0.45 0.43 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_parapet_left">
+      <static>true</static>
+      <pose>-6.02 10 4.34 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.24 7.7 0.36</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.43 0.45 0.43 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_parapet_right">
+      <static>true</static>
+      <pose>6.02 10 4.34 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.24 7.7 0.36</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.43 0.45 0.43 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_grille">
+      <static>true</static>
+      <pose>-4 10 4.815 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.16 0.78 0.05</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.24 0.27 0.27 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_x_1">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_x_2">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_x_3">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_x_4">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_x_5">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_y_1">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_y_2">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_y_3">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_y_4">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_n4_fan_bar_y_5">
+      <static>true</static>
+      <pose>-4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_grille">
+      <static>true</static>
+      <pose>4 10 4.815 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.16 0.78 0.05</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.24 0.27 0.27 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_x_1">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_x_2">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_x_3">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_x_4">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_x_5">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.12 0.035 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_y_1">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_y_2">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_y_3">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_y_4">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="roof_unit_4_fan_bar_y_5">
+      <static>true</static>
+      <pose>4 10 4.169 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.035 0.72 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.55 0.57 0.54 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pipe_support_west_0">
+      <static>true</static>
+      <pose>-17.3 -3.1 0.62 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.22</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.39 0.4 0.37 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pipe_support_west_1">
+      <static>true</static>
+      <pose>-17.3 -2.0 0.62 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.22</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.39 0.4 0.37 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pipe_support_west_2">
+      <static>true</static>
+      <pose>-17.3 -0.9 0.62 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.22</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.39 0.4 0.37 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pipe_support_west_3">
+      <static>true</static>
+      <pose>-17.3 0.2 0.62 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.22</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.39 0.4 0.37 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pipe_support_west_4">
+      <static>true</static>
+      <pose>-17.3 1.3 0.62 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.22</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.39 0.4 0.37 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="building_trim_south_low">
+      <static>true</static>
+      <pose>0 6.19 0.18 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>11.96 0.1 0.12</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.43 0.44 0.41 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="building_trim_south_high">
+      <static>true</static>
+      <pose>0 6.19 3.82 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>11.96 0.1 0.12</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.43 0.44 0.41 1</diffuse>
           </material>
         </visual>
       </link>
@@ -902,6 +1688,15 @@
           </geometry>
           <material>
             <diffuse>0.52 0.54 0.51 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>../reference-materials/concrete_floor_diffuse.jpg</albedo_map>
+                <normal_map type="tangent">../reference-materials/concrete_floor_nor_gl.jpg</normal_map>
+                <roughness_map>../reference-materials/concrete_floor_rough.jpg</roughness_map>
+                <metalness>0</metalness>
+                <roughness>0.85</roughness>
+              </metal>
+            </pbr>
           </material>
         </visual>
         <collision name="collision">
@@ -925,6 +1720,15 @@
           </geometry>
           <material>
             <diffuse>0.52 0.54 0.51 1</diffuse>
+            <pbr>
+              <metal>
+                <albedo_map>../reference-materials/concrete_floor_diffuse.jpg</albedo_map>
+                <normal_map type="tangent">../reference-materials/concrete_floor_nor_gl.jpg</normal_map>
+                <roughness_map>../reference-materials/concrete_floor_rough.jpg</roughness_map>
+                <metalness>0</metalness>
+                <roughness>0.85</roughness>
+              </metal>
+            </pbr>
           </material>
         </visual>
         <collision name="collision">
@@ -2933,6 +3737,22 @@
           </geometry>
           <material>
             <diffuse>0.34 0.35 0.32 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pipe_support_west_5">
+      <static>true</static>
+      <pose>-17.3 1.3 0.62 0 0 0</pose>
+      <link name="body">
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.1 0.1 0.22</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>0.39 0.4 0.37 1</diffuse>
           </material>
         </visual>
       </link>

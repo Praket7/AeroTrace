@@ -202,7 +202,7 @@ def material_map_paths(sdf_path):
     textures = ROOT / 'scene/reference-materials'
     assets = json.loads((textures / 'manifest.json').read_text(encoding='utf-8'))['assets']
     result = {}
-    for material, asset_name in (('concrete', 'concrete'), ('asphalt', 'asphalt_01')):
+    for material, asset_name in (('concrete', 'concrete_floor'), ('asphalt', 'asphalt_01')):
         maps = assets[asset_name]['maps']
         result[material] = {
             'albedo_map': 'file://' + PurePosixPath('scene/reference-materials', maps['Diffuse']['file']).as_posix(),
@@ -252,8 +252,16 @@ def resolve_sdf_texture_uri(uri, sdf_path):
 def generate(data, sdf_path=OUTPUT):
     validate(data)
     material_maps = material_map_paths(sdf_path)
-    ground_materials = {region['id']: region['material']
+    object_materials = {region['id']: region['material']
                         for region in data.get('ground_regions', [])}
+    # Keep this mapping explicit and stable: these structural surfaces use the
+    # same licensed material sets as the courtyard and service lane.
+    object_materials.update({
+        'building': 'concrete',
+        'facade_left': 'concrete',
+        'facade_right': 'concrete',
+        'roof': 'asphalt',
+    })
     sdf = ET.Element('sdf', version='1.8')
     world = ET.SubElement(sdf, 'world', name=data['scene_id'])
     coordinates = ET.SubElement(world, 'spherical_coordinates')
@@ -317,7 +325,7 @@ def generate(data, sdf_path=OUTPUT):
             if kind == 'visual':
                 material = ET.SubElement(part, 'material')
                 ET.SubElement(material, 'diffuse').text = ' '.join(map(_format_number, obj['color']))
-                surface = ground_materials.get(obj['id'])
+                surface = object_materials.get(obj['id'])
                 if surface in material_maps:
                     pbr = ET.SubElement(material, 'pbr')
                     metal = ET.SubElement(pbr, 'metal')

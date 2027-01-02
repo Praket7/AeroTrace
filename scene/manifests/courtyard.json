@@ -206,6 +206,1158 @@
       "collision_role": "decorative_only"
     },
     {
+      "id": "service_door_frame_left",
+      "center_m": [
+        -0.82,
+        5.94,
+        1.15
+      ],
+      "size_m": [
+        0.12,
+        0.1,
+        2.3
+      ],
+      "color": [
+        0.38,
+        0.4,
+        0.39,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_door_frame_right",
+      "center_m": [
+        0.82,
+        5.94,
+        1.15
+      ],
+      "size_m": [
+        0.12,
+        0.1,
+        2.3
+      ],
+      "color": [
+        0.38,
+        0.4,
+        0.39,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_door_header",
+      "center_m": [
+        0,
+        5.94,
+        2.34
+      ],
+      "size_m": [
+        1.76,
+        0.1,
+        0.12
+      ],
+      "color": [
+        0.38,
+        0.4,
+        0.39,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_backing",
+      "center_m": [
+        -2.55,
+        5.96,
+        2.25
+      ],
+      "size_m": [
+        1.2,
+        0.08,
+        1.45
+      ],
+      "color": [
+        0.29,
+        0.32,
+        0.32,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_slat_01",
+      "center_m": [
+        -2.55,
+        5.9,
+        1.7
+      ],
+      "size_m": [
+        1.12,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.48,
+        0.5,
+        0.48,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_slat_02",
+      "center_m": [
+        -2.55,
+        5.9,
+        1.88
+      ],
+      "size_m": [
+        1.12,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.48,
+        0.5,
+        0.48,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_slat_03",
+      "center_m": [
+        -2.55,
+        5.9,
+        2.06
+      ],
+      "size_m": [
+        1.12,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.48,
+        0.5,
+        0.48,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_slat_04",
+      "center_m": [
+        -2.55,
+        5.9,
+        2.24
+      ],
+      "size_m": [
+        1.12,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.48,
+        0.5,
+        0.48,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_slat_05",
+      "center_m": [
+        -2.55,
+        5.9,
+        2.42
+      ],
+      "size_m": [
+        1.12,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.48,
+        0.5,
+        0.48,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_slat_06",
+      "center_m": [
+        -2.55,
+        5.9,
+        2.6
+      ],
+      "size_m": [
+        1.12,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.48,
+        0.5,
+        0.48,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "service_louver_slat_07",
+      "center_m": [
+        -2.55,
+        5.9,
+        2.78
+      ],
+      "size_m": [
+        1.12,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.48,
+        0.5,
+        0.48,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "electrical_box_primary",
+      "center_m": [
+        2.05,
+        5.88,
+        1.48
+      ],
+      "size_m": [
+        0.62,
+        0.2,
+        0.92
+      ],
+      "color": [
+        0.32,
+        0.36,
+        0.35,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "electrical_box_secondary",
+      "center_m": [
+        2.78,
+        5.9,
+        1.28
+      ],
+      "size_m": [
+        0.42,
+        0.18,
+        0.52
+      ],
+      "color": [
+        0.4,
+        0.42,
+        0.39,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "electrical_conduit_trunk",
+      "center_m": [
+        1.8,
+        5.82,
+        2.63
+      ],
+      "size_m": [
+        0.07,
+        0.12,
+        2.3
+      ],
+      "color": [
+        0.2,
+        0.23,
+        0.23,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "electrical_conduit_branch",
+      "center_m": [
+        2.38,
+        5.82,
+        1.93
+      ],
+      "size_m": [
+        0.62,
+        0.12,
+        0.07
+      ],
+      "color": [
+        0.2,
+        0.23,
+        0.23,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_parapet_front",
+      "center_m": [
+        0,
+        6.02,
+        4.34
+      ],
+      "size_m": [
+        12.3,
+        0.24,
+        0.36
+      ],
+      "color": [
+        0.43,
+        0.45,
+        0.43,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_parapet_back",
+      "center_m": [
+        0,
+        13.98,
+        4.34
+      ],
+      "size_m": [
+        12.3,
+        0.24,
+        0.36
+      ],
+      "color": [
+        0.43,
+        0.45,
+        0.43,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_parapet_left",
+      "center_m": [
+        -6.02,
+        10,
+        4.34
+      ],
+      "size_m": [
+        0.24,
+        7.7,
+        0.36
+      ],
+      "color": [
+        0.43,
+        0.45,
+        0.43,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_parapet_right",
+      "center_m": [
+        6.02,
+        10,
+        4.34
+      ],
+      "size_m": [
+        0.24,
+        7.7,
+        0.36
+      ],
+      "color": [
+        0.43,
+        0.45,
+        0.43,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_grille",
+      "center_m": [
+        -4,
+        10,
+        4.815
+      ],
+      "size_m": [
+        1.16,
+        0.78,
+        0.05
+      ],
+      "color": [
+        0.24,
+        0.27,
+        0.27,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_x_1",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_x_2",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_x_3",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_x_4",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_x_5",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_y_1",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_y_2",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_y_3",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_y_4",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_n4_fan_bar_y_5",
+      "center_m": [
+        -4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_grille",
+      "center_m": [
+        4,
+        10,
+        4.815
+      ],
+      "size_m": [
+        1.16,
+        0.78,
+        0.05
+      ],
+      "color": [
+        0.24,
+        0.27,
+        0.27,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_x_1",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_x_2",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_x_3",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_x_4",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_x_5",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        1.12,
+        0.035,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_y_1",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_y_2",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_y_3",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_y_4",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "roof_unit_4_fan_bar_y_5",
+      "center_m": [
+        4,
+        10,
+        4.169
+      ],
+      "size_m": [
+        0.035,
+        0.72,
+        0.018
+      ],
+      "color": [
+        0.55,
+        0.57,
+        0.54,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "pipe_support_west_0",
+      "center_m": [
+        -17.3,
+        -3.1,
+        0.62
+      ],
+      "size_m": [
+        0.1,
+        0.1,
+        0.22
+      ],
+      "color": [
+        0.39,
+        0.4,
+        0.37,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "pipe_support_west_1",
+      "center_m": [
+        -17.3,
+        -2.0,
+        0.62
+      ],
+      "size_m": [
+        0.1,
+        0.1,
+        0.22
+      ],
+      "color": [
+        0.39,
+        0.4,
+        0.37,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "pipe_support_west_2",
+      "center_m": [
+        -17.3,
+        -0.9,
+        0.62
+      ],
+      "size_m": [
+        0.1,
+        0.1,
+        0.22
+      ],
+      "color": [
+        0.39,
+        0.4,
+        0.37,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "pipe_support_west_3",
+      "center_m": [
+        -17.3,
+        0.2,
+        0.62
+      ],
+      "size_m": [
+        0.1,
+        0.1,
+        0.22
+      ],
+      "color": [
+        0.39,
+        0.4,
+        0.37,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "pipe_support_west_4",
+      "center_m": [
+        -17.3,
+        1.3,
+        0.62
+      ],
+      "size_m": [
+        0.1,
+        0.1,
+        0.22
+      ],
+      "color": [
+        0.39,
+        0.4,
+        0.37,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "building_trim_south_low",
+      "center_m": [
+        0,
+        6.19,
+        0.18
+      ],
+      "size_m": [
+        11.96,
+        0.1,
+        0.12
+      ],
+      "color": [
+        0.43,
+        0.44,
+        0.41,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "building_trim_south_high",
+      "center_m": [
+        0,
+        6.19,
+        3.82
+      ],
+      "size_m": [
+        11.96,
+        0.1,
+        0.12
+      ],
+      "color": [
+        0.43,
+        0.44,
+        0.41,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
       "id": "roof_unit_n4",
       "center_m": [
         -4,
@@ -4037,6 +5189,30 @@
         0.34,
         0.35,
         0.32,
+        1
+      ],
+      "collision": false,
+      "asset": "original-box",
+      "visual_ref": "original-box",
+      "collision_ref": null,
+      "collision_role": "decorative_only"
+    },
+    {
+      "id": "pipe_support_west_5",
+      "center_m": [
+        -17.3,
+        1.3,
+        0.62
+      ],
+      "size_m": [
+        0.1,
+        0.1,
+        0.22
+      ],
+      "color": [
+        0.39,
+        0.4,
+        0.37,
         1
       ],
       "collision": false,

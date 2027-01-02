@@ -3,16 +3,16 @@
   "generator_version": "scenario-preset-v1",
   "layout": "courtyard-props-v1",
   "seed": 43,
-  "source_manifest_sha256": "d9e9995c1d5066ab10d99cf4ce09c37b1064e29a10f21f90361d9abbde9b09c2",
+  "source_manifest_sha256": "61550960c8eef772b8ba836d9d6579b4ed0321f8bbc99d861fe642c45db33514",
   "variation": {
     "object_id": "cabinet_3",
     "axis": "east",
     "offset_m": 0.1
   },
   "scene_sha256": {
-    "scene.json": "713cf73662e9d8b999baa83b06a0d510b47168569b4c06131e2458f2ab311b23",
-    "scene.sdf": "3c5183f764ce50562287ecb2a5e10b14d563e3b80fcaa7bc7da401f6a231eefa",
-    "browser-scene.json": "aee9edf3e6bad0e330b2295d1ed05087f91fc366562e607f67a9ca738f738188"
+    "scene.json": "494feade216769128a3b5129f814e878bcef7b13fbd96141ee4f8d9b7cf57fa7",
+    "scene.sdf": "293f2b8502dab10f36ba534e0ace87c28308e9ba7698b91f898cb3648d702f84",
+    "browser-scene.json": "f26e17058fa83a1dba6158c01e4c885ae26b03198c22022e5cd57efa347326d9"
   },
-  "identity_sha256": "f4c793cf9873e50bd75abe0dc4b879c295b76f822bad612716d8693ff9d898aa"
+  "identity_sha256": "b85acd19e6d75f3d6371f8cbf296864650b1387dadd4473a2ba25774b25d9fb9"
 }

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 from scripts.build_scene import (BROWSER_OUTPUT, LOW_SUN_BROWSER_OUTPUT, MANIFEST, OUTPUT,
                                  asset_provenance_hash, debug_report, generate, generate_browser,
                                  material_map_paths, resolve_material_uri, low_sun_variant,
-                                 resolve_sdf_texture_uri, seeded_variant, validate,
+                                 resolve_sdf_texture_uri, _sdf_texture_uri, seeded_variant, validate,
                                  _canonicalize_numbers, SPHERICAL_COORDINATES)
 from scripts.project_scene_landmarks import project
 
@@ -253,6 +253,29 @@ class SceneTests(unittest.TestCase):
             self.assertGreater(top(name), top('pad'))
         self.assertFalse(self.objects['gravel_border']['collision'])
 
+    def test_structural_surfaces_use_expected_pbr_maps_without_changing_collisions(self):
+        root = ET.fromstring(generate(self.data))
+        concrete = material_map_paths(OUTPUT)['concrete']
+        asphalt = material_map_paths(OUTPUT)['asphalt']
+        expected = {
+            'building': concrete,
+            'facade_left': concrete,
+            'facade_right': concrete,
+            'roof': asphalt,
+        }
+        for object_id, maps in expected.items():
+            with self.subTest(object_id=object_id):
+                model = root.find(f"./world/model[@name='{object_id}']")
+                pbr = model.find('./link/visual/material/pbr/metal')
+                self.assertIsNotNone(pbr)
+                self.assertEqual(pbr.findtext('albedo_map'), _sdf_texture_uri(maps['albedo_map'], OUTPUT))
+                self.assertEqual(pbr.findtext('normal_map'), _sdf_texture_uri(maps['normal_map'], OUTPUT))
+                self.assertEqual(pbr.findtext('roughness_map'), _sdf_texture_uri(maps['roughness_map'], OUTPUT))
+                self.assertEqual(pbr.find('normal_map').attrib, {'type': 'tangent'})
+                self.assertEqual(pbr.findtext('metalness'), '0')
+                self.assertEqual(model.find('./link/collision/geometry/box/size').text,
+                                 ' '.join(str(value) for value in self.objects[object_id]['size_m']))
+
     def test_facade_assembly_geometry(self):
         def bounds(name, axis):
             obj = self.objects[name]
@@ -273,6 +296,43 @@ class SceneTests(unittest.TestCase):
                 self.assertLessEqual(bounds(part, 1)[0], bounds(conduit, 1)[1])
                 self.assertGreaterEqual(bounds(part, 1)[1], bounds('facade_left', 1)[0])
             self.assertAlmostEqual(bounds(conduit + '_elbow', 2)[0], bounds(conduit, 2)[1] - .08)
+
+    def test_industrial_facade_and_roof_details_are_scaled_decorative_boxes(self):
+        # The envelope remains the same collision-bearing building and roof.
+        self.assertEqual(self.objects['building']['center_m'], [0, 10.15, 2])
+        self.assertEqual(self.objects['building']['size_m'], [12, 7.7, 4])
+        self.assertEqual(self.objects['roof']['center_m'], [0, 10, 4.08])
+        self.assertEqual(self.objects['roof']['size_m'], [12.3, 8.3, .16])
+        expected = {
+            'service_door_frame_left', 'service_door_frame_right', 'service_door_header',
+            'service_louver_backing', 'electrical_box_primary', 'electrical_box_secondary',
+            'electrical_conduit_trunk', 'electrical_conduit_branch',
+            'roof_parapet_front', 'roof_parapet_back', 'roof_parapet_left', 'roof_parapet_right',
+            'roof_unit_n4_fan_grille', 'roof_unit_4_fan_grille',
+            'pipe_support_west_0', 'pipe_support_west_1', 'pipe_support_west_2',
+            'pipe_support_west_3', 'pipe_support_west_4',
+            'building_trim_south_low', 'building_trim_south_high',
+        }
+        expected.update(f'service_louver_slat_{index:02d}' for index in range(1, 8))
+        for unit in ('roof_unit_n4', 'roof_unit_4'):
+            expected.update(f'{unit}_fan_bar_{axis}_{index}'
+                            for axis in ('x', 'y') for index in range(1, 6))
+        self.assertTrue(expected <= self.objects.keys())
+        for name in expected:
+            self.assertFalse(self.objects[name]['collision'], name)
+            self.assertEqual(self.objects[name]['collision_role'], 'decorative_only')
+        self.assertEqual(len(self.data['objects']), 216)
+        slats = [self.objects[f'service_louver_slat_{index:02d}'] for index in range(1, 8)]
+        self.assertEqual([round(obj['center_m'][2], 2) for obj in slats],
+                         [1.70, 1.88, 2.06, 2.24, 2.42, 2.60, 2.78])
+        for unit in ('roof_unit_n4', 'roof_unit_4'):
+            grille = self.objects[f'{unit}_fan_grille']
+            self.assertGreater(grille['size_m'][0], 1.0)
+            self.assertGreater(grille['size_m'][1], 0.7)
+            self.assertAlmostEqual(grille['center_m'][2], 4.815)
+        sdf = ET.fromstring(generate(self.data))
+        for name in expected:
+            self.assertEqual(sdf.find(f"./world/model[@name='{name}']/link/collision"), None)
 
     def test_roof_and_rooftop_detail_attachment_regressions(self):
         def bounds(name, axis):
@@ -295,7 +355,8 @@ class SceneTests(unittest.TestCase):
             self.assertLess(bounds(lip, 0)[0], bounds('roof', 0)[1])
             self.assertGreater(bounds(lip, 2)[1], roof_top)
 
-        roof_units = [o for o in self.data['objects'] if o['id'].startswith('roof_unit_')]
+        roof_units = [o for o in self.data['objects'] if o['id'].startswith('roof_unit_')
+                      and '_fan_' not in o['id']]
         self.assertTrue(roof_units)
         for unit in roof_units:
             with self.subTest(unit=unit['id']):
