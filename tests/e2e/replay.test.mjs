@@ -128,6 +128,7 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       assert.equal(await page.locator('#native-replay-import').inputValue(), '', 'cancel clears the selected folder before retry');
       await page.locator('#native-replay-import').setInputFiles(localBundle);
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
+      assert.equal(await page.locator('#native-replay-import').inputValue(), '', 'successful import clears picker for same-folder selection');
       await page.waitForFunction(() => document.querySelector('#native-camera-id').textContent === 'native-cam-a' &&
         document.querySelector('#native-camera-status').textContent === 'Displayed verified replay frame');
       assert.match(await page.locator('#native-camera-id').innerText(), /native-cam-a/);
@@ -160,7 +161,13 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       await writeFile(`${localBundle}/bundle.json`, JSON.stringify({schema_version:1,artifacts:inventory}));
       await page.locator('#native-replay-import').setInputFiles(localBundle);
       await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Invalid JSONL in policy-events.jsonl'));
+      assert.equal(await page.locator('#native-replay-import').inputValue(), '', 'failed import clears picker for same-folder selection');
       await writeFile(policyPath, policyGood);
+      inventory.find(item => item.path === 'policy-events.jsonl').sha256 = createHash('sha256').update(policyGood).digest('hex');
+      await writeFile(`${localBundle}/bundle.json`, JSON.stringify({schema_version:1,artifacts:inventory}));
+      await page.locator('#native-replay-import').setInputFiles(localBundle);
+      await page.waitForFunction(() => document.querySelector('#native-replay-status').textContent.includes('Verified 2 native camera frames'));
+      assert.equal(await page.locator('#native-replay-import').inputValue(), '', 'same folder can be selected successfully after failure');
     } finally { await rm(localBundle,{recursive:true,force:true}); }
     assert.deepEqual(errors, [], `Browser errors: ${errors.join('\n')}`);
   } catch (error) {

@@ -195,13 +195,15 @@ if (typeof document !== 'undefined') {
   };
   if (window.aerotracePlayback) window.aerotracePlayback.onCursor = selectAtTimeline;
   picker.addEventListener('change', async () => {
+    const selectedFiles = [...picker.files];
+    picker.value = '';
     importController?.abort();
     importController = new AbortController();
     const controller = importController;
     frames = []; lastSelectedFrame = null; generation++;
     try {
       const budgetMiB = Math.min(MAX_IMPORT_BYTES / 1024 / 1024, Math.max(1, Number(document.getElementById('native-replay-budget').value) || DEFAULT_IMPORT_BYTES / 1024 / 1024));
-      frames = await validateReplayFiles(picker.files, {maxBytes: Math.round(budgetMiB * 1024 * 1024), signal: controller.signal,
+      frames = await validateReplayFiles(selectedFiles, {maxBytes: Math.round(budgetMiB * 1024 * 1024), signal: controller.signal,
         onProgress: ({verifiedBytes, totalBytes, path}) => { if (controller === importController) status.textContent = `Verifying ${path} · ${(verifiedBytes / 1024 / 1024).toFixed(1)} / ${(totalBytes / 1024 / 1024).toFixed(1)} MiB`; }});
       if (controller !== importController || controller.signal.aborted) return;
       const spanMs = (frames.at(-1).source_time_ns - frames[0].source_time_ns) / 1e6;
