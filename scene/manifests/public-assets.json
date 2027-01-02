@@ -558,7 +558,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "e31b86d559d08a7f4974c6fd3bbe0fe383606db8f87cb84694304960246e7db0"
+      "sha256": "8a0aaea04f092a417ec2c6e9345028ede211f2ddd8d8ce8e649479ba02344f96"
     },
     {
       "path": "web/styles.css",

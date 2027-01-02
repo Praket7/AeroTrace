@@ -1,6 +1,13 @@
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {buildReferenceCourtyard} from './reference-courtyard.mjs';
+const nativeModule = document.querySelector('script[src*="native-workstation.mjs"]');
+const nativeEntry = Boolean(nativeModule && new URL(nativeModule.src, document.baseURI).searchParams.get('native') === 'enabled');
+let previewStarted = false;
+
+async function startPreview() {
+  if (previewStarted) return;
+  previewStarted = true;
+  const [THREE, {OrbitControls}, {buildReferenceCourtyard}] = await Promise.all([
+    import('three'), import('three/addons/controls/OrbitControls.js'), import('./reference-courtyard.mjs')
+  ]);
 
 const icons = {
   play:'<path d="m8 5 11 7-11 7z"/>', pause:'<path d="M8 5v14M16 5v14"/>',
@@ -176,3 +183,14 @@ document.querySelectorAll('[data-track]').forEach(x=>x.addEventListener('change'
 document.getElementById('studio-ticks').innerHTML=Array.from({length:13},(_,i)=>'<span>00:'+String(i).padStart(2,'0')+':00</span>').join('');
 new ResizeObserver(drawPlot).observe(document.getElementById('studio-plot'));
 update();
+}
+
+if (nativeEntry) {
+  document.getElementById('native-preview-toggle')?.addEventListener('click', () => {
+    queueMicrotask(() => {
+      if (document.body.classList.contains('native-show-preview')) startPreview();
+    });
+  });
+} else {
+  startPreview();
+}

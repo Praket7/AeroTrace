@@ -101,3 +101,13 @@ test('main workstation has one viewport and advanced tools preserve existing con
   assert.match(tools, /id="native-replay-entry"/);
   assert.match(tools, /camera-calibration-values/);
 });
+
+test('native workstation defers synthetic preview imports until the preview toggle', async () => {
+  const studio = await readFile(new URL('../../web/studio.mjs', import.meta.url), 'utf8');
+  assert.match(studio, /native-workstation\.mjs/);
+  assert.match(studio, /searchParams\.get\('native'\) === 'enabled'/);
+  assert.match(studio, /import\('three'\)/);
+  assert.match(studio, /if \(nativeEntry\)[\s\S]*native-preview-toggle[\s\S]*startPreview\(\)/);
+  assert.match(studio, /else \{\s*startPreview\(\);/);
+  assert.doesNotMatch(studio.slice(0, studio.indexOf('async function startPreview')), /from ['"](?:three|\.\/reference-courtyard)/);
+});
