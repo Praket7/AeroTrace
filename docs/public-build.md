@@ -29,6 +29,16 @@ The build checks the actual Node and npm versions before asset validation. The
 hashes identify bytes; they do not authenticate the source, dependencies, or
 build host.
 
+Each build now creates a unique staging directory beside `dist/public`. Asset
+generation, the unchanged provenance gate, the privacy scan and build-manifest
+creation all finish there before publication. A per-output exclusive lock
+serializes builds. After validation, the builder moves the previous output to
+a uniquely named sibling backup and promotes the staged directory; if promotion
+fails, it restores the backup. Generation or validation failures leave the
+previous `dist/public` untouched. Staging, backup and lock cleanup is limited to
+paths created for this output, and a symlink at `dist/public` is rejected.
+Regression coverage is in `tests/web/transactional-public-output.test.mjs`.
+
 ## Evidence and limits
 
 ### AT-183 asset provenance repair (2027-01-01)
@@ -212,6 +222,16 @@ after the output has been copied, so a failed scan may leave an unapproved
 `dist/public`; do not publish it. No real distributable was produced or scanned
 in this increment because the existing asset-provenance gate reports 27
 findings. Evidence: `node --test tests/web/public-privacy.test.mjs`.
+
+### ATOMIC-PUBLIC-BUILD-OUTPUT (2027-01-01)
+
+The privacy scan now runs against the complete sibling staging tree, together
+with manifest generation, before replacing `dist/public`. The previous
+successful output remains available when provenance, generation or privacy
+validation fails. Builds are serialized with an exclusive sibling lock; a
+symlink at the owned publication path is rejected. The transaction regression
+tests use isolated temporary directories and cover generation and validation
+failures, successful replacement and cleanup, and symlink protection.
 
 On 2027-01-01 UTC, with Node v24.19.0 and npm 11.17.0, `npm ci --cache
 /tmp/aerotrace-at076-npm`, `npm run build`, and `node --test
