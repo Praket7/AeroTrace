@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from aerotrace import gazebo_camera
-from aerotrace.gazebo_camera import CameraStream, parse_image, read_once
+from aerotrace.gazebo_camera import CameraStream, parse_camera_info, parse_image, read_once
 from aerotrace.schema import ValidationError
 
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/gazebo-camera-synthetic.json').read_text())
@@ -19,6 +19,18 @@ def parse(message):
     return parse_image(message, topic=FIXTURE['topic'], arrival_utc=FIXTURE['arrival_utc'], provenance=FIXTURE['evidence_type'])
 
 class CameraAdapterTest(unittest.TestCase):
+    def test_actual_gazebo_camera_info_json_distortion_k(self):
+        message = {
+            'width': 640, 'height': 480,
+            'header': {'data': [{'key': 'frame_id', 'value': ['camera_link']}]},
+            'k': [500, 0, 320, 0, 500, 240, 0, 0, 1],
+            'distortion': {'k': [0.1, -0.02, 0.001, -0.001, 0.003]},
+        }
+        info = parse_camera_info(message, topic='/camera/info',
+                                 arrival_utc='2027-01-01T00:00:00Z')
+        self.assertEqual(info.distortion, (0.1, -0.02, 0.001, -0.001, 0.003))
+        self.assertEqual(info.intrinsic_matrix[0], 500.0)
+
     def test_stream_retries_delayed_advertisement_and_checks_publisher_type(self):
         valid = subprocess.CompletedProcess([], 0,
             'Publishers [Address, Message Type]:\n  tcp://localhost:1, gz.msgs.Image\n', '')

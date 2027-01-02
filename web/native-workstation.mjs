@@ -1,6 +1,8 @@
 function node(id) { return document.getElementById(id); }
 function text(id, value) { const el = node(id); if (el) el.textContent = value ?? '—'; }
-let positionView, positionEnabled = false;
+const worldCalibration = node('world-calibration-status');
+if (worldCalibration) worldCalibration.textContent = 'World ↔ PX4 registration: uncalibrated · explicit origins and measured registration required';
+let positionView, positionEnabled = false, activeRegistration = null;
 
 function decodeFrame(frame) {
   const channels = frame?.encoding === 'mono8' ? 1 : 3;
@@ -83,7 +85,8 @@ export function showTelemetry(sample, status) {
   }
   text('telemetry-clock', 'Unmapped; simulation clock unavailable');
   const position = Array.isArray(sample.position_m) && sample.position_m.length === 3 && sample.position_m.every(Number.isFinite) ? sample.position_m : null;
-  positionView?.update(position, state);
+  if (activeRegistration?.status === 'valid' && position) positionView?.updateRegistered(position, activeRegistration);
+  else positionView?.update(position, state);
   const velocity = Array.isArray(sample.velocity_m_s) && sample.velocity_m_s.length === 3 && sample.velocity_m_s.every(Number.isFinite) ? sample.velocity_m_s : null;
   const tuple = v => v ? v.map(x => x.toFixed(3)).join(', ') : '—';
   const arrival = new Date().toISOString(), speed = velocity ? Math.hypot(...velocity).toFixed(3) : '—';
@@ -103,6 +106,58 @@ export function showTelemetry(sample, status) {
     row.textContent = `${arrival} · position [m] ${tuple(position)} · velocity [m/s] ${tuple(velocity)} · speed [m/s] ${speed}`;
     list.prepend(row); while (list.children.length > 120) list.lastElementChild.remove();
   }
+}
+
+export function cameraInfoState(info, frame, status = {status: 'unavailable'}) {
+  if (!info || !frame || status.status !== 'live') return {status: 'unavailable', reason: status.status || 'no matching camera info'};
+  if (typeof info.topic !== 'string' || !info.topic.startsWith('/') || info.image_topic !== frame.topic ||
+      info.frame_id !== frame.coordinate_frame_id ||
+      info.width_px !== frame.width_px || info.height_px !== frame.height_px ||
+      !Array.isArray(info.k) || info.k.length !== 9 || !info.k.every(Number.isFinite) ||
+      info.k[0] <= 0 || info.k[4] <= 0 || !Array.isArray(info.distortion) ||
+      !info.distortion.every(Number.isFinite)) return {status: 'unavailable', reason: 'topic, frame, or image size mismatch'};
+  return {status: 'available', info};
+}
+
+function showCameraInfo(info, frame, status) {
+  const state = cameraInfoState(info, frame, status);
+  const label = node('camera-calibration-status');
+  const values = node('camera-calibration-values');
+  if (!label || !values) return;
+  if (state.status !== 'available') {
+    label.textContent = `Camera intrinsics: unavailable · ${state.reason}`;
+    values.textContent = 'Waiting for camera info that matches the configured image topic, frame ID and dimensions.';
+    return;
+  }
+  const camera = state.info;
+  label.textContent = 'Camera intrinsics: live Gazebo camera_info · matched';
+  values.textContent = `Camera info topic ${camera.topic} · image topic ${camera.image_topic} · frame ${camera.frame_id} · ${camera.width_px} × ${camera.height_px} px · fx ${camera.k[0]} px · fy ${camera.k[4]} px · cx ${camera.k[2]} px · cy ${camera.k[5]} px · distortion [${camera.distortion.join(', ')}] · received ${camera.arrival_utc} · Gazebo transport`;
+}
+
+function showRegistration(registration) {
+  const label = node('world-calibration-status');
+  if (!registration || registration.status !== 'valid') {
+    activeRegistration = null;
+    const frame = node('native-position-frame-label');
+    if (frame) frame.textContent = 'PX4 local frame · unregistered';
+    if (label) label.textContent = `World ↔ PX4 registration: unavailable · ${registration?.reason || 'no validated registration supplied'}`;
+    return;
+  }
+  const transform = registration.transform;
+  if (!transform || transform.source_frame !== 'world_enu' || transform.target_frame !== 'local_ned' ||
+      typeof transform.world_origin_id !== 'string' || typeof transform.px4_origin_id !== 'string' ||
+      !Array.isArray(transform.rotation_ned_from_enu) || transform.rotation_ned_from_enu.length !== 3 ||
+      !transform.rotation_ned_from_enu.flat().every(Number.isFinite) ||
+      !Array.isArray(transform.translation_ned_m) || transform.translation_ned_m.length !== 3 ||
+      !transform.translation_ned_m.every(Number.isFinite)) {
+    activeRegistration = null;
+    if (label) label.textContent = 'World ↔ PX4 registration: unavailable · invalid transform';
+    return;
+  }
+  activeRegistration = registration;
+  const frame = node('native-position-frame-label');
+  if (frame) frame.textContent = `Registered world ENU · origin ${transform.world_origin_id}`;
+  if (label) label.textContent = `World ↔ PX4 registration: valid · ${transform.world_origin_id} → ${transform.px4_origin_id} · valid from ${registration.valid_from_utc}${registration.valid_until_utc ? ` until ${registration.valid_until_utc}` : ''}`;
 }
 
 function setLiveMode() {
@@ -145,7 +200,7 @@ function markUnverifiedInputs() {
   text('sim-clock', '—');
 }
 
-let cameraGeneration, active = false;
+let cameraGeneration, latestCamera, active = false;
 async function refresh() {
   if (active) return;
   active = true; markUnverifiedInputs();
@@ -158,10 +213,14 @@ async function refresh() {
     const changed = cameraGeneration !== data.camera_generation;
     cameraGeneration = data.camera_generation;
     if (Object.hasOwn(data, 'camera')) {
+      if (data.camera) latestCamera = data.camera;
       if (data.camera) showFrame(data.camera, data.camera_status);
-      else if (data.camera_status.status !== 'live') showFrame(null, data.camera_status);
-    } else if (data.camera_status.status !== 'live') showFrame(null, data.camera_status);
-    else if (changed) showFrame(null, {status: 'waiting'});
+      else if (data.camera_status.status !== 'live') { latestCamera = null; showFrame(null, data.camera_status); }
+    } else if (data.camera_status.status !== 'live') { latestCamera = null; showFrame(null, data.camera_status); }
+    else if (changed) { latestCamera = null; showFrame(null, {status: 'waiting'}); }
+    showCameraInfo(data.camera_info, latestCamera,
+      data.camera_status.status === 'live' ? data.camera_info_status : data.camera_status);
+    showRegistration(data.coordinate_calibration);
     if (data.camera_status.status !== 'live') { text('native-live-badge', data.camera_status.status); if (data.camera_status.status !== 'live') { const c = node('native-live-image'); if (c) c.hidden = true; const m = node('native-live-message'); if (m) { m.hidden = false; m.textContent = data.camera_status.status === 'stale' ? 'Camera data is stale; waiting for a new frame' : data.camera_status.status === 'disconnected' ? 'Native transport disconnected' : 'Waiting for native Gazebo camera frame'; } } }
     showTelemetry(data.telemetry, data.telemetry_status);
     if (positionEnabled) { const image = node('native-live-image'); if (image) image.hidden = true; const message = node('native-live-message'); if (message) message.hidden = true; }
@@ -171,6 +230,10 @@ async function refresh() {
   } finally { active = false; }
 }
 
-if (typeof document !== 'undefined' && new URL(import.meta.url).searchParams.get('native') === 'enabled') {
+const nativeEnabled = typeof document !== 'undefined' && (
+  new URL(document.location.href).searchParams.get('native') === 'enabled' ||
+  new URL(import.meta.url).searchParams.get('native') === 'enabled'
+);
+if (nativeEnabled) {
   setLiveMode(); refresh(); setInterval(refresh, 500);
 }

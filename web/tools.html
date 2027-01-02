@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AeroTrace Lab — Advanced tools</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="native-replay.css">
+  <link rel="stylesheet" href="studio.css">
+  <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+  <script type="module" src="workstation-entry.mjs"></script>
+</head>
+<body class="tools-page">
+  <header class="studio-top">
+    <a class="studio-brand" href="./" aria-label="AeroTrace Lab main simulation"><strong>AeroTrace Lab</strong></a>
+    <nav class="studio-topnav" aria-label="Workstation sections"><a href="./">Simulation</a><a class="is-active" href="./tools.html" aria-current="page">Advanced tools</a><a href="#calibration-title">Settings</a></nav>
+    <button type="button" id="native-replay-entry">Import replay</button>
+  </header>
+  <header class="tools-intro"><div><a href="./">← Back to simulation</a><h1>Advanced tools</h1><p>Camera and flight data, recorded runs, comparisons, notes, and log review.</p></div><span class="tools-live-note">Live data appears only when a local native session is connected. Other panels are labeled preview or recorded data.</span></header>
+  <span id="sim-clock" hidden></span>
+  <main class="workspace">
+    <div class="mobile-tabs" role="group" aria-label="Workspace panels">
+      <button type="button" data-panel="scene" aria-expanded="false" aria-controls="scene-panel">Scene</button>
+      <button type="button" data-panel="inspector" aria-expanded="false" aria-controls="inspector-panel">Inspector</button>
+    </div>
+    <aside class="panel scene-panel" id="scene-panel" aria-label="Scene navigation">
+      <div class="panel-heading"><h2>Scene</h2><span>HIERARCHY</span></div>
+      <div class="scene-content">
+        <p class="section-label">WORKSPACE</p>
+        <details open><summary>Courtyard objects</summary>
+          <p id="scene-hierarchy-status" role="status">Loading scene objects…</p>
+          <table class="scene-table"><caption>Select an object by stable ID</caption><thead><tr><th scope="col">Object ID</th></tr></thead><tbody id="scene-objects"></tbody></table>
+        </details>
+        <section class="scene-properties" aria-labelledby="scene-properties-title"><h3 id="scene-properties-title">Selected object</h3><div id="scene-properties" aria-live="polite">No object selected.</div></section>
+        <div class="scene-note"><span class="note-icon">i</span><p>Canonical scene with a synthetic vehicle pose. No simulator is connected.</p></div>
+      </div>
+      <div class="panel-footer"><span>SCENE SOURCE</span><strong>industrial-courtyard-v1</strong></div>
+    </aside>
+    <section class="viewport panel" aria-labelledby="viewport-title">
+      <div class="panel-heading viewport-heading"><div><h2 id="viewport-title">Observer view</h2><span class="heading-subtitle">EXTERNAL VIEW</span></div><label>Reference view <select id="observer-reference-view" aria-label="Select authored reference camera"><option value="">Free orbit</option></select></label><label>Scene <select id="observer-scene-choice" aria-label="Select observer scene"><option value="default">Default courtyard</option><option value="preset">Seeded courtyard preset</option></select></label><label>Seed <select id="observer-scene-seed" aria-label="Available courtyard preset seeds"><option value="42">42</option></select></label><button id="observer-scene-load" type="button">Load scene</button><label class="observer-quality">Observer quality <select id="observer-quality"><option value="standard">Standard</option><option value="low">Low</option><option value="high">High</option></select></label><button id="observer-benchmark" type="button">Measure frame cost</button><span class="outlined-label">SYNTHETIC</span></div>
+      <output id="observer-cost" aria-live="polite">Frame cost not measured</output><div class="viewport-canvas" id="observer-host" role="img" aria-label="Simplified 3D observer view of the courtyard with a synthetic vehicle pose">
+
+      </div>
+      <div class="observer-message" id="observer-message" role="status">Loading simplified observer scene…</div>
+      <div class="viewport-status"><span><i aria-hidden="true"></i> Disconnected</span><span>Frame <strong>—</strong></span><span>Simulation time <strong>—</strong></span></div>
+    </section>
+    <aside class="panel inspector-panel" id="inspector-panel" aria-label="Sensor and flight data inspector">
+      <div class="panel-heading"><h2>Inspector</h2><span>NO SOURCE</span></div>
+      <div class="inspector-content">
+        <p><a href="./flow.html">Open synthetic optical flow viewer</a></p>
+        <div class="section-heading"><h3>Native captured camera</h3><span class="small-status" id="native-camera-status">Disconnected</span></div>
+        <section class="calibration-summary" aria-labelledby="calibration-title"><h3 id="calibration-title">Coordinate and camera calibration</h3><p id="world-calibration-status">World ↔ PX4 registration: uncalibrated</p><p id="camera-calibration-status">Camera intrinsics: unavailable · waiting for camera info</p><details><summary>Calibration details</summary><p>World ENU to PX4 local NED needs an explicit origin, rotation, translation, evidence source and validity interval. No registration residual is available without measured correspondences. SDF camera values describe the authored sensor only and do not establish alignment with the vehicle or PX4.</p><p id="camera-calibration-values">Native camera intrinsics appear only when topic, frame and image size match the configured camera.</p><p id="calibration-values">Supply a strict registration JSON to the native recorder with --registration. Camera extrinsics and projection residual remain unverified.</p></details></section>
+        <p>Gazebo transport capture · source clock shown below · not asserted as policy input</p>
+        <label class="native-replay-picker">Import verified native replay folder <input id="native-replay-import" type="file" webkitdirectory multiple></label>
+        <label class="native-replay-budget">Import budget [MiB] <select id="native-replay-budget"><option value="256">256 MiB · conservative</option><option value="1024" selected>1,024 MiB · large recordings</option><option value="2048">2,048 MiB · maximum</option></select></label>
+        <button id="native-replay-cancel" type="button">Cancel import</button>
+        <p id="native-replay-status" role="status">Choose a local exported replay bundle folder. The browser checks its inventory and SHA-256 files before display.</p>
+        <div class="camera-empty"><canvas id="native-camera-image" hidden aria-label="Native captured Gazebo camera frame"></canvas><span id="native-camera-message">No native capture connected</span></div>
+        <div class="metadata"><div><span>Topic</span><strong id="native-camera-topic">—</strong></div><div><span>Frame ID</span><strong id="native-camera-id">—</strong></div><div><span>Source time · ns</span><strong id="native-camera-clock">—</strong></div><div><span>Host arrival · UTC</span><strong id="native-camera-arrival">—</strong></div><div><span>Recorder queue accepted</span><strong id="native-camera-recorded">—</strong></div></div>
+        <div class="section-heading"><h3>Policy camera</h3><span class="small-status" id="camera-status">Unavailable</span></div>
+        <div class="camera-empty" id="camera-container"><canvas id="camera-image" hidden aria-label="Delivered policy frame"></canvas><span id="camera-message">No delivered policy frame</span></div>
+        <div class="metadata"><div><span>Source</span><strong id="camera-source">—</strong></div><div><span>Delivery ID</span><strong id="camera-id">—</strong></div><div><span>Capture time</span><strong id="camera-capture">—</strong></div><div><span>Frame age</span><strong id="camera-age">—</strong></div></div>
+        <button type="button" id="frame-inspect" disabled aria-describedby="frame-inspect-help">Inspect displayed frame</button><p id="frame-inspect-help">Available when a delivered frame has provenance.</p>
+        <div id="frame-provenance" class="metadata" aria-live="polite" hidden><div><span>Capture ID</span><strong id="provenance-capture-id">—</strong></div><div><span>Capture time</span><strong id="provenance-capture-time">—</strong></div><div><span>Delivery time</span><strong id="provenance-delivery-time">—</strong></div><div><span>Age at delivery</span><strong id="provenance-delivery-age">—</strong></div><div><span>Transform chain</span><strong id="provenance-operations">—</strong></div></div>
+        <div class="section-heading telemetry-heading"><h3>Flight data</h3><span class="small-status" id="telemetry-status">Unavailable</span></div>
+        <div class="metadata telemetry" aria-live="polite">
+          <div><span>Native clock</span><strong id="native-telemetry-clock">—</strong></div>
+          <div><span>Received on this computer · UTC</span><strong id="native-telemetry-arrival">—</strong></div>
+          <div><span>Recorder queue accepted</span><strong id="native-telemetry-recorded">—</strong></div>
+          <div><span>Native position · north, east, down [m]</span><strong id="native-telemetry-position">—</strong></div>
+          <div><span>Native velocity · north, east, down [m/s]</span><strong id="native-telemetry-velocity">—</strong></div>
+          <div><span>Source</span><strong id="telemetry-source">—</strong></div>
+          <div><span>Simulation clock</span><strong id="telemetry-clock">—</strong></div>
+          <div><span>Clock mapping evidence</span><strong id="telemetry-clock-mapping">—</strong></div>
+          <div><span>Position · local NED (N, E, D)</span><strong id="telemetry-position">—</strong></div>
+          <div><span>Velocity · local NED (N, E, D)</span><strong id="telemetry-velocity">—</strong></div>
+          <div><span>Attitude · body FRD relative to local NED (roll, pitch, yaw)</span><strong id="telemetry-attitude">—</strong></div>
+          <div><span>Simulated envelope · 3D speed</span><strong id="telemetry-envelope-status">Unavailable</strong></div>
+          <div><span>Envelope detail</span><strong id="telemetry-envelope-detail">Threshold unavailable</strong></div>
+          <div><span>Mission phase</span><strong>—</strong></div><div><span>Mode</span><strong>—</strong></div><div><span>Data age</span><strong>—</strong></div>
+        </div>
+      </div>
+    </aside>
+    <section class="timeline panel" aria-labelledby="timeline-title">
+      <div class="timeline-header"><div><h2 id="timeline-title">Timeline</h2><span id="replay-source-label">SYNTHETIC FIXTURE</span></div><span class="timeline-state" id="playback-status">Paused synthetic fixture</span></div>
+      <div class="timeline-body"><div class="transport" role="group" aria-label="Playback controls"><button type="button" id="playback-play">Play</button><button type="button" id="playback-step">Step</button><button type="button" id="native-replay-return">Return to simulation view</button><label>Speed <select id="playback-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div><div class="timeline-track"><label for="playback-seek">Preview time · <output id="playback-time">0.00 / 10.00 s</output></label><input id="playback-seek" type="range" min="0" max="10000" step="100" value="0" aria-label="Seek fixture simulation time"><div id="timeline-recorded-views" aria-live="off"></div><div class="timeline-plot-label">Down position · local NED (m), simulation time (s)</div><svg id="timeline-plot" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Synthetic down position samples. Missing sample at 4 seconds; gaps are not interpolated. Amber ticks mark events."><line id="timeline-cursor" y1="0" y2="100" class="plot-cursor" /></svg><div class="plot-axis"><span>0 s</span><span>10 s</span></div><div id="timeline-selected" aria-live="off"></div><div id="timeline-choices" class="timeline-choices" aria-label="Select synthetic samples and events"></div><div id="timeline-native-data" class="timeline-help" aria-live="polite"></div><h3>Events · synthetic fixture</h3><p class="timeline-help">Failure bookmarks are illustrative labels only. They are not detected outcomes and have no linked cause or run data.</p><div class="event-filters" role="group" aria-label="Filter replay events"><label><input type="checkbox" data-event-filter value="failure" checked> Failures</label><label><input type="checkbox" data-event-filter value="drop" checked> Drops</label><label><input type="checkbox" data-event-filter value="decision" checked> Policy decisions</label></div><div class="transport" role="group" aria-label="Replay event navigation"><button type="button" id="event-previous">Previous event</button><button type="button" id="event-next">Next event</button></div><div id="failure-bookmarks" class="timeline-choices" aria-label="Filtered replay events"></div></div></div>
+      <p class="timeline-help">Synthetic timeline only; observer, camera and inspector telemetry do not follow it. Select a sample or event to seek. No interpolation between samples. Space: play/pause · Right arrow: step 0.1 s · Home/End: seek bounds.</p>
+    </section>
+    <section class="fidelity panel" aria-labelledby="fidelity-title">
+      <div class="panel-heading"><h2 id="fidelity-title">Fidelity status</h2><span>PROJECT EVIDENCE · NOT LIVE STATUS</span></div>
+      <p class="fidelity-intro">These are current project evidence boundaries, not a validation of the displayed fixture or a connected run.</p>
+      <div class="fidelity-content">
+        <section><h3>Scene</h3><p><strong>Partial · authored geometry</strong></p><p>The observer uses simplified geometry. Rendered motion, shimmer, clipping and shadow stability remain unsupported.</p><a href="../docs/motion-regression.md">Motion regression evidence and open checks</a></section>
+        <section><h3>Sensor</h3><p><strong>Unsupported · measured camera fidelity</strong></p><p>Camera and projection examples are synthetic; actual sensor images, calibration residuals and delivery timing have not established the camera gate.</p><a href="../docs/projection-calibration.md">Projection and calibration evidence</a></section>
+        <section><h3>Dynamics</h3><p><strong>Unsupported · simulated flight</strong></p><p>The baseline is a prescribed fixture; it does not establish closed-loop flight or vehicle dynamics.</p><a href="../docs/baseline-mission.md">Baseline mission evidence</a></section>
+        <section><h3>Physical validation</h3><p><strong>Unsupported · no physical comparison</strong></p><p>No matched real-world imagery or physical flight validation is established. Simulation and fixtures cannot demonstrate physical fidelity.</p><a href="../docs/PRD.md#265-real-world-comparison">Real-world comparison protocol</a></section>
+      </div>
+    </section>
+    <section class="comparison panel" aria-labelledby="comparison-title">
+      <div class="panel-heading"><h2 id="comparison-title">Run comparison</h2><span>SYNTHETIC FIXTURE · NOT A RECORDING</span></div>
+      <div class="comparison-content">
+        <p>Positions in local NED (north, east, down), metres. Shared time does not imply identical poses or viewpoints.</p>
+        <label>Alignment <select id="comparison-mode"><option value="shared">Shared simulation time</option><option value="independent">Independent cursors</option></select></label>
+        <p id="comparison-method"></p><p>Alignment uncertainty: unknown; fixture timestamps are assumed comparable, not validated clock mappings.</p>
+        <div class="comparison-runs">
+          <section><h3>Baseline</h3><p id="comparison-baseline-clock"></p><p id="comparison-baseline-config"></p><label>Cursor · elapsed milliseconds <input id="comparison-baseline-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-baseline-position"></p></section>
+          <section><h3>Perturbed</h3><p id="comparison-perturbed-clock"></p><p id="comparison-perturbed-config"></p><label>Cursor · elapsed milliseconds <input id="comparison-perturbed-time" type="range" min="0" max="3000" step="1000" value="0"></label><p id="comparison-perturbed-position"></p></section>
+        </div>
+        <div class="comparison-table"><table>
+          <caption>Fixture metrics · inclusive simulation-time window 0–3 s for each run; independent of cursors</caption>
+          <thead><tr><th scope="col">Metric definition</th><th scope="col">Baseline</th><th scope="col">Perturbed</th><th scope="col">Relative change</th></tr></thead>
+          <tbody><tr><th scope="row">Mean north position · arithmetic sample mean (m)</th><td id="comparison-north-baseline"></td><td id="comparison-north-perturbed"></td><td id="comparison-north-relative"></td></tr>
+          <tr><th scope="row">Mean east position · arithmetic sample mean (m)</th><td id="comparison-east-baseline"></td><td id="comparison-east-perturbed"></td><td id="comparison-east-relative"></td></tr></tbody>
+        </table></div>
+        <p>Available finite samples only, equally weighted; no interpolation. Relative change = (perturbed − baseline) / |baseline| × 100. No available samples in either run or a zero baseline makes relative change undefined.</p>
+      </div>
+    </section>
+    <section class="investigation panel" aria-labelledby="investigation-title">
+      <div class="panel-heading"><h2 id="investigation-title">Investigation</h2><span>SYNTHETIC FIXTURE · NOT A RECORDING</span></div>
+      <div class="investigation-content"><p>Exact cursor matches only; no interpolation or carry-forward. <strong id="investigation-time">0.00 s simulation time</strong></p>
+        <section class="bookmark-tools" aria-labelledby="investigation-bookmarks-title"><h3 id="investigation-bookmarks-title">Local investigation bookmarks</h3>
+          <label for="investigation-bookmark-note">Note for current cursor time</label><textarea id="investigation-bookmark-note" maxlength="2000" rows="2"></textarea>
+          <div class="bookmark-actions"><button type="button" id="investigation-bookmark-add">Save bookmark</button><button type="button" id="investigation-bookmark-export">Export JSON</button><label class="bookmark-file">Import JSON <input id="investigation-bookmark-import" type="file" accept="application/json,.json"></label></div>
+          <p id="investigation-bookmark-status" role="status">Bookmarks stay in this browser until exported.</p><div id="investigation-bookmarks" aria-label="Saved investigation bookmarks"></div>
+          <p>Stored in this browser’s local storage for this site. Exports contain only notes, fixture cursor times, UTC timestamps, and app/source provenance. Import merges by bookmark ID; no server upload occurs.</p>
+        </section>
+        <div class="investigation-frames"><figure><figcaption>Original capture</figcaption><canvas id="investigation-original" width="2" height="2" hidden aria-label="Synthetic original capture"></canvas><p id="investigation-original-missing">No original frame at this exact time.</p></figure><figure><figcaption>Delivered frame</figcaption><canvas id="investigation-delivered" width="2" height="2" hidden aria-label="Synthetic delivered frame"></canvas><p id="investigation-delivered-missing">No delivered frame at this exact time.</p></figure></div>
+        <p id="investigation-frames"></p><dl><dt>Policy decision</dt><dd id="investigation-decision"></dd><dt>Decision trace · source / confidence / timing / reason</dt><dd id="investigation-trace"></dd><dt>True position · local NED (N, E, D)</dt><dd id="investigation-true"></dd><dt>Estimated position · local NED (N, E, D)</dt><dd id="investigation-estimated"></dd><dt>Event</dt><dd id="investigation-event"></dd><dt>Clock alignment · source / mapped / uncertainty</dt><dd id="investigation-alignment" role="status" aria-live="polite"></dd></dl><p id="investigation-relationship"></p>
+      </div>
+    </section>
+    <section class="ulog-inspector panel" aria-labelledby="ulog-title">
+      <div class="panel-heading"><h2 id="ulog-title">Recorded ULog inspection</h2><span>LOCAL FILE · RECORDED DATA</span></div>
+      <div class="investigation-content">
+        <p>Choose the privacy-filtered JSON created by <code>scripts/import_ulog.py</code>. This browser summarizes the export; it does not decode ULog bytes or align the PX4 boot clock to simulation or UTC.</p>
+        <label for="ulog-file">Imported summary JSON</label> <input id="ulog-file" type="file" accept="application/json,.json">
+        <p id="ulog-status" role="status">No imported summary.</p>
+        <div id="ulog-summary" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

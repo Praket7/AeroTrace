@@ -1,9 +1,90 @@
 """Strict clock and frame calibration from native observations."""
 import math
+import hashlib
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from pathlib import Path
+
+from aerotrace.frame_transform import FrameTransform
 
 
 class PreparationError(ValueError):
     pass
+
+
+def world_registration(*, world_origin_id, px4_origin_id, rotation_ned_from_enu,
+                       translation_ned_m, provenance, valid_from_utc,
+                       valid_until_utc=None, reprojection_residual_px=None):
+    """Validate an explicit, auditable world ENU to PX4 local NED registration."""
+    if not isinstance(provenance, dict) or set(provenance) != {'method', 'source', 'evidence_sha256'}:
+        raise PreparationError('registration provenance requires method, source, and evidence_sha256')
+    if any(not isinstance(provenance[k], str) or not provenance[k].strip() for k in provenance):
+        raise PreparationError('registration provenance values must be nonempty strings')
+    digest = provenance['evidence_sha256']
+    if len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest):
+        raise PreparationError('evidence_sha256 must be lowercase SHA-256')
+    try:
+        start = datetime.fromisoformat(valid_from_utc.replace('Z', '+00:00'))
+        end = datetime.fromisoformat(valid_until_utc.replace('Z', '+00:00')) if valid_until_utc else None
+        if start.tzinfo is None or (end and (end.tzinfo is None or end <= start)):
+            raise ValueError
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise PreparationError('validity timestamps must be ordered ISO 8601 UTC values') from exc
+    if reprojection_residual_px is not None and (
+            isinstance(reprojection_residual_px, bool) or
+            not isinstance(reprojection_residual_px, (int, float)) or
+            not math.isfinite(reprojection_residual_px) or reprojection_residual_px < 0):
+        raise PreparationError('reprojection residual must be a finite nonnegative pixel value')
+    try:
+        transform = FrameTransform('world_enu', 'local_ned', world_origin_id, px4_origin_id,
+                                   rotation_ned_from_enu, translation_ned_m)
+    except ValueError as exc:
+        raise PreparationError(str(exc)) from exc
+    return {'status': 'calibrated', 'transform': {
+        'source_frame': transform.source_frame, 'target_frame': transform.target_frame,
+        'world_origin_id': transform.source_origin, 'px4_origin_id': transform.target_origin,
+        'rotation_ned_from_enu': [list(row) for row in transform.rotation],
+        'translation_ned_m': list(transform.translation_m)},
+        'provenance': dict(provenance), 'valid_from_utc': valid_from_utc,
+        'valid_until_utc': valid_until_utc,
+        'reprojection_residual_px': reprojection_residual_px,
+        'limitations': 'valid only for the named origins, evidence, and validity interval'}
+
+
+def sdf_camera_intrinsics(path, *, camera_name):
+    """Read explicit pinhole parameters from an SDF camera; do not infer extrinsics."""
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError) as exc:
+        raise PreparationError(f'cannot read SDF camera configuration: {exc}') from exc
+    matches = []
+    for sensor in root.iter('sensor'):
+        camera = sensor.find('camera')
+        if sensor.get('name') == camera_name and camera is not None:
+            matches.append((sensor, camera))
+    if len(matches) != 1:
+        raise PreparationError('camera name must identify exactly one SDF camera sensor')
+    sensor, camera = matches[0]
+    try:
+        width = int(camera.findtext('image/width'))
+        height = int(camera.findtext('image/height'))
+        hfov = float(camera.findtext('horizontal_fov'))
+        pose = [float(v) for v in (sensor.findtext('pose') or '').split()]
+    except (TypeError, ValueError) as exc:
+        raise PreparationError('SDF camera needs numeric image size, horizontal FOV, and explicit pose') from exc
+    if width <= 0 or height <= 0 or not math.isfinite(hfov) or not 0 < hfov < math.pi or len(pose) != 6 or not all(map(math.isfinite, pose)):
+        raise PreparationError('SDF camera dimensions, FOV, or six-value pose are invalid')
+    fx = width / (2 * math.tan(hfov / 2))
+    # Square-pixel assumption and centered principal point are explicit derived assumptions.
+    return {'status': 'derived_from_sdf', 'camera_name': camera_name,
+            'frame_id': sensor.findtext('camera/optical_frame_id') or sensor.get('name'),
+            'image': {'width_px': width, 'height_px': height},
+            'intrinsics': {'fx_px': fx, 'fy_px': fx, 'cx_px': width / 2, 'cy_px': height / 2},
+            'distortion': {'model': 'none_declared'}, 'sensor_pose_xyz_rpy_m_rad': pose,
+            'provenance': {'source': 'SDF', 'path': str(path), 'method': 'horizontal FOV pinhole derivation',
+                           'assumptions': ['square pixels', 'centered principal point'],
+                           'sha256': hashlib.sha256(Path(path).read_bytes()).hexdigest()},
+            'limitations': 'SDF camera pose is relative to its declared model/link semantics; no frame registration or projection residual is established'}
 
 
 def shared_gazebo_clock(data):

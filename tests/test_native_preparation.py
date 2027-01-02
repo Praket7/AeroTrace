@@ -4,7 +4,8 @@ import tempfile
 from pathlib import Path
 
 from aerotrace.native_preparation import (PreparationError, calibration_snapshot,
-                                          fit_clock, paired_gazebo_clock, quaternion_rotation_wxyz, shared_gazebo_clock)
+                                          fit_clock, paired_gazebo_clock, quaternion_rotation_wxyz, shared_gazebo_clock,
+                                          sdf_camera_intrinsics, world_registration)
 from scripts.prepare_native_calibration import main as prepare_main
 from scripts.build_native_manifest import build_manifest
 from aerotrace.native_mission import load_calibration
@@ -56,6 +57,33 @@ class NativePreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(PreparationError, 'origin definitions'):
             calibration_snapshot(attitude_wxyz=[1, 0, 0, 0], position_ned_m=[0, 0, 0],
                 body_origin='', ned_origin='origin', clock_source='clock', clock=clock)
+
+    def test_world_registration_requires_auditable_origins_provenance_and_validity(self):
+        registration = world_registration(world_origin_id='gazebo-origin', px4_origin_id='ekf-origin',
+            rotation_ned_from_enu=((0, 1, 0), (1, 0, 0), (0, 0, -1)),
+            translation_ned_m=(1, 2, 3),
+            provenance={'method': 'surveyed fiducials', 'source': 'fixture observations', 'evidence_sha256': 'a' * 64},
+            valid_from_utc='2027-01-01T00:00:00Z', reprojection_residual_px=0.42)
+        self.assertEqual(registration['status'], 'calibrated')
+        self.assertEqual(registration['reprojection_residual_px'], 0.42)
+        with self.assertRaisesRegex(PreparationError, 'provenance'):
+            world_registration(world_origin_id='a', px4_origin_id='b',
+                rotation_ned_from_enu=((0, 1, 0), (1, 0, 0), (0, 0, -1)), translation_ned_m=(0, 0, 0),
+                provenance={'method': 'single pose'}, valid_from_utc='2027-01-01T00:00:00Z')
+        with self.assertRaisesRegex(PreparationError, 'finite nonnegative'):
+            world_registration(world_origin_id='a', px4_origin_id='b',
+                rotation_ned_from_enu=((0, 1, 0), (1, 0, 0), (0, 0, -1)), translation_ned_m=(0, 0, 0),
+                provenance={'method': 'survey', 'source': 'evidence', 'evidence_sha256': 'a' * 64},
+                valid_from_utc='2027-01-01T00:00:00Z', reprojection_residual_px=-1)
+
+    def test_sdf_intrinsics_are_explicitly_derived_and_keep_camera_pose(self):
+        result = sdf_camera_intrinsics('scene/worlds/courtyard.sdf', camera_name='camera')
+        self.assertEqual(result['image'], {'width_px': 640, 'height_px': 480})
+        self.assertAlmostEqual(result['intrinsics']['fx_px'], 554.256, places=2)
+        self.assertEqual(result['status'], 'derived_from_sdf')
+        self.assertIn('no frame registration', result['limitations'])
+        with self.assertRaisesRegex(PreparationError, 'exactly one'):
+            sdf_camera_intrinsics('scene/worlds/courtyard.sdf', camera_name='missing')
 
     def test_shared_gazebo_clock_uses_observed_bounds_and_camera_acquisition_stamps(self):
         clocks = [i * 100 for i in range(8)]

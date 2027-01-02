@@ -26,8 +26,8 @@ class NativeWorkstation:
                     body = page.read_bytes().replace(
                         b'<head>', b'<head>\n  <base href="/web/">', 1
                     ).replace(
-                        b'./native-workstation.mjs',
-                        b'./native-workstation.mjs?native=enabled',
+                        b'<script type="module" src="./native-workstation.mjs"></script>',
+                        b'<script type="module" src="./native-workstation.mjs?native=enabled"></script>',
                     )
                     self.send_response(200)
                     self.send_header('Content-Type', 'text/html; charset=utf-8')

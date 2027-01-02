@@ -118,6 +118,8 @@ export function drawRgb8(canvas, frame) {
 
 if (typeof document !== 'undefined') {
   const picker = document.getElementById('native-replay-import');
+  const entry = document.getElementById('native-replay-entry');
+  entry?.addEventListener('click', () => { picker?.scrollIntoView({behavior:'smooth', block:'center'}); picker?.focus({preventScroll:true}); });
   const status = document.getElementById('native-replay-status');
   const canvas = document.getElementById('native-camera-image');
   const seek = document.getElementById('playback-seek');

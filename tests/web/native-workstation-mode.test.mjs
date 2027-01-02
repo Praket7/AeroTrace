@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {readFile} from 'node:fs/promises';
 
 async function loadMode(url, response) {
   const calls = {fetch: 0, intervals: [], intervalFn: null, queries: []}, nodes = new Map();
   const makeCanvas = () => { const canvas = {textContent:'', hidden:true, style:{}, draws:0}; canvas.getContext=()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){canvas.draws++;}}); return canvas; };
-  globalThis.document = {body: {classList: {add() {}, toggle() {}}}, createElement: () => ({className:'', textContent:'', remove(){}}), querySelectorAll: () => [], getElementById: id => {
+  globalThis.document = {location: {href: new URL(url, import.meta.url).href}, baseURI: new URL(url, import.meta.url).href, body: {classList: {add() {}, toggle() {}}}, createElement: () => ({className:'', textContent:'', remove(){}}), querySelectorAll: () => [], getElementById: id => {
     if (!nodes.has(id)) nodes.set(id, id.endsWith('-image') ? makeCanvas() : {textContent: '', hidden: false, children: [], prepend() {}, addEventListener() {}, setAttribute() {}, getAttribute() { return 'false'; }});
     return nodes.get(id);
   }};
@@ -27,6 +28,13 @@ test('explicit native mode reports disconnected and clears main live values on n
   assert.equal(nodes.get('native-telemetry-status').textContent, 'disconnected');
   assert.equal(nodes.get('native-position-main').textContent, '—');
   assert.equal(nodes.get('native-live-stage').hidden, false);
+});
+
+test('native activation follows the module entrypoint query when the page URL is static', async () => {
+  const {calls, nodes} = await loadMode('../../web/native-workstation.mjs?native=enabled&case=server-entry', new Error('offline'));
+  assert.equal(calls.fetch, 1);
+  assert.deepEqual(calls.intervals, [500]);
+  assert.equal(nodes.get('native-camera-status').textContent, 'disconnected');
 });
 
 test('live snapshot drives only native camera and NED values; unchanged camera generation is retained', async () => {
@@ -63,4 +71,33 @@ test('invalid camera frame clears previous live image and badge', async () => {
   assert.equal(nodes.get('native-live-badge').textContent,'invalid frame');
   assert.equal(nodes.get('native-live-image').hidden,true);
   assert.match(nodes.get('native-live-message').textContent,/Invalid native camera frame/);
+});
+
+test('camera intrinsics require fresh matching topic, frame, and dimensions', async () => {
+  await loadMode('../../web/native-workstation.mjs?case=intrinsics');
+  const module = await import('../../web/native-workstation.mjs?case=intrinsics-api');
+  const info = {topic:'/camera/info', image_topic:'/camera/image', frame_id:'optical', width_px:1280, height_px:960,
+    k:[539.93633,0,640,0,539.93637,480,0,0,1], distortion:[0,0,0,0,0]};
+  const frame = {topic:'/camera/image', coordinate_frame_id:'optical', width_px:1280, height_px:960};
+  assert.equal(module.cameraInfoState(info, frame, {status:'live'}).status, 'available');
+  assert.equal(module.cameraInfoState(info, frame, {status:'stale'}).status, 'unavailable');
+  assert.equal(module.cameraInfoState({...info, frame_id:'wrong'}, frame, {status:'live'}).status, 'unavailable');
+  assert.equal(module.cameraInfoState({...info, width_px:640}, frame, {status:'live'}).status, 'unavailable');
+  assert.equal(module.cameraInfoState({...info, image_topic:'/other'}, frame, {status:'live'}).status, 'unavailable');
+});
+
+test('main workstation has one viewport and advanced tools preserve existing controls', async () => {
+  const main = await readFile(new URL('../../web/index.html', import.meta.url), 'utf8');
+  const tools = await readFile(new URL('../../web/tools.html', import.meta.url), 'utf8');
+  assert.equal((main.match(/class="studio-stage"/g) || []).length, 1);
+  assert.doesNotMatch(main, /Open detailed tools and evidence|class="studio-legacy"/);
+  assert.match(main, /href="\.\/tools\.html"/);
+  for (const id of ['scene-objects', 'native-camera-image', 'playback-seek', 'comparison-mode', 'investigation-bookmark-add', 'ulog-file']) {
+    assert.ok(tools.includes(`id="${id}"`), `advanced tools retain ${id}`);
+  }
+  assert.match(tools, /World ↔ PX4 registration: uncalibrated/);
+  assert.match(tools, /Back to simulation/);
+  assert.match(main, /href="\.\/tools\.html#native-replay-import"/);
+  assert.match(tools, /id="native-replay-entry"/);
+  assert.match(tools, /camera-calibration-values/);
 });

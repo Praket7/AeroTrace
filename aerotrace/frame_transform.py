@@ -100,3 +100,14 @@ def ned_to_enu(origin_id: str) -> FrameTransform:
     # rotation about the (1,1,0)/sqrt(2) axis, so both frames stay right-handed.
     return FrameTransform("local_ned", "world_enu", origin_id, origin_id,
                           ((0, 1, 0), (1, 0, 0), (0, 0, -1)), (0, 0, 0))
+
+
+def world_enu_to_px4_local_ned(*, world_origin_id, px4_origin_id,
+                               rotation_ned_from_enu, translation_ned_m):
+    """Build explicit world ENU → PX4 local NED registration.
+
+    Rotation and translation must come from a documented registration. The
+    identity-orientation NED/ENU axis conversion is not a world-origin match.
+    """
+    return FrameTransform("world_enu", "local_ned", world_origin_id, px4_origin_id,
+                          rotation_ned_from_enu, translation_ned_m)

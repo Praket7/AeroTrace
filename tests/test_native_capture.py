@@ -11,7 +11,8 @@ from unittest.mock import patch
 
 from aerotrace.native_capture import NativeCaptureSession
 from aerotrace.native_workstation import NativeWorkstation
-from aerotrace.gazebo_camera import CameraStream
+from aerotrace.gazebo_camera import CameraStream, parse_camera_info
+from aerotrace.schema import ValidationError
 from aerotrace.live_recorder import LiveRecorder, recover
 from aerotrace.recording_lifecycle import inspect
 from test_run_manifest import example
@@ -117,12 +118,47 @@ class NativeCaptureTests(unittest.TestCase):
         self.assertNotIn('camera', cached)
         self.assertEqual(cached['camera_status']['status'], 'live')
 
+    def test_camera_info_is_nonblocking_and_preserves_matching_metadata(self):
+        info_source = FakeCamera()
+        info = SimpleNamespace(topic='/camera/info', width_px=1280, height_px=960,
+            frame_id='x500_mono_cam_0::camera_link::imager',
+            intrinsic_matrix=(539.93633, 0, 640, 0, 539.93637, 480, 0, 0, 1),
+            distortion=(0, 0, 0, 0, 0), arrival_utc='2027-01-02T00:00:00Z', provenance='gazebo_transport')
+        info_source.frame = info
+        self.camera.topic = '/camera/image'
+        self.session.camera_info = info_source
+        self.session._latest_camera_info = None
+        image = SimpleNamespace(data=b'123', topic='/camera/image', frame_id='f1', coordinate_frame_id=info.frame_id,
+            source_time_ns=1, source_clock='gazebo_sim_time_ns', arrival_utc='2027-01-02T00:00:00Z',
+            provenance='gazebo_transport', width_px=1280, height_px=960, step_bytes=3840, encoding='rgb8')
+        self.camera.frame = image
+        self.session.poll()
+        snapshot = self.session.workstation_snapshot()
+        self.assertEqual(snapshot['camera_info']['k'][0], 539.93633)
+        self.assertEqual(snapshot['camera_info']['image_topic'], image.topic)
+        self.now += 1.1
+        self.assertEqual(self.session.status()['camera_info']['status'], 'stale')
+
+    def test_camera_info_parser_rejects_invalid_intrinsics_and_frame(self):
+        message = {'width': 1280, 'height': 960, 'k': [539.93633, 0, 640, 0, 539.93637, 480, 0, 0, 1],
+                   'distortion': {'k': [0, 0, 0, 0, 0]},
+                   'header': {'data': [{'key': 'frame_id', 'value': ['x500_mono_cam_0::camera_link::imager']}]}}
+        parsed = parse_camera_info(message, topic='/camera/info', arrival_utc='2027-01-02T00:00:00Z')
+        self.assertEqual(parsed.intrinsic_matrix[0], 539.93633)
+        self.assertEqual(parsed.frame_id, 'x500_mono_cam_0::camera_link::imager')
+        message['k'][0] = float('nan')
+        with self.assertRaises(ValidationError):
+            parse_camera_info(message, topic='/camera/info', arrival_utc='2027-01-02T00:00:00Z')
+
     def test_loopback_endpoint_serves_snapshot(self):
         server = NativeWorkstation(self.session, port=0).start()
         try:
-            with urlopen(f'http://127.0.0.1:{server.address[1]}/') as response:
-                page = response.read().decode()
-            self.assertIn('native-workstation.mjs?native=enabled', page)
+            for entrypoint in ('/', '/index.html'):
+                with urlopen(f'http://127.0.0.1:{server.address[1]}{entrypoint}') as response:
+                    page = response.read().decode()
+                self.assertIn('native-workstation.mjs?native=enabled', page)
+                self.assertIn('<base href="/web/">', page)
+                self.assertEqual(page.count('native-workstation.mjs?native=enabled'), 1)
             self.assertIn('<base href="/web/">', page)
             for path in ('/web/styles.css', '/web/studio.mjs',
                          '/node_modules/three/build/three.module.js',

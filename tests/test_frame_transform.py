@@ -1,6 +1,7 @@
 import unittest
 
-from aerotrace.frame_transform import FrameTransform, ned_to_enu
+from aerotrace.frame_transform import (FrameTransform, ned_to_enu,
+                                       world_enu_to_px4_local_ned)
 
 
 class FrameTransformTests(unittest.TestCase):
@@ -37,6 +38,15 @@ class FrameTransformTests(unittest.TestCase):
             FrameTransform("a", "b", "oa", "ob",
                            ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0, 0, 0),
                            source_handedness="left-handed")
+
+    def test_explicit_world_enu_to_px4_ned_registration(self):
+        transform = world_enu_to_px4_local_ned(world_origin_id='gazebo-origin-A',
+            px4_origin_id='ekf-origin-B',
+            rotation_ned_from_enu=((0, 1, 0), (1, 0, 0), (0, 0, -1)),
+            translation_ned_m=(10, 20, -3))
+        self.assertEqual(transform.transform_point((1, 2, 4)), (12, 21, -7))
+        self.assertEqual(transform.source_origin, 'gazebo-origin-A')
+        self.assertEqual(transform.target_origin, 'ekf-origin-B')
 
 
 if __name__ == "__main__":

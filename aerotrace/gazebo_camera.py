@@ -34,6 +34,47 @@ class CameraFrame:
     coordinate_frame_id: str | None = None
 
 @dataclass(frozen=True)
+class CameraInfo:
+    topic: str
+    width_px: int
+    height_px: int
+    frame_id: str
+    intrinsic_matrix: tuple
+    distortion: tuple
+    arrival_utc: str
+    provenance: str
+
+
+def parse_camera_info(message, *, topic, arrival_utc, provenance='gazebo_transport'):
+    """Validate the bounded protobuf JSON subset used by gz.msgs.CameraInfo."""
+    if not isinstance(message, dict) or not isinstance(topic, str) or not topic.startswith('/'):
+        raise ValidationError('expected CameraInfo object and absolute topic')
+    if provenance != 'gazebo_transport':
+        raise ValidationError('camera info must come from Gazebo transport')
+    try:
+        parsed = datetime.fromisoformat(arrival_utc.replace('Z', '+00:00'))
+        width, height = message.get('width'), message.get('height')
+        frame = message.get('header', {}).get('data', [])
+        frame_id = next((item.get('value', [None])[0] if isinstance(item.get('value'), list) else item.get('value')
+                         for item in frame if isinstance(item, dict) and item.get('key') == 'frame_id'), None)
+        matrix = message.get('k', message.get('intrinsics', {}).get('k'))
+        distortion_block = message.get('distortion', {})
+        distortion = distortion_block.get('k', distortion_block.get('coefficients', [])) if isinstance(distortion_block, dict) else []
+        if (not arrival_utc.endswith('Z') or parsed.utcoffset() is None or
+                type(width) is not int or type(height) is not int or width < 1 or height < 1 or
+                not isinstance(frame_id, str) or not frame_id.strip() or
+                not isinstance(matrix, list) or len(matrix) != 9 or
+                any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__('math').isfinite(x) for x in matrix) or
+                matrix[0] <= 0 or matrix[4] <= 0 or
+                not isinstance(distortion, list) or len(distortion) > 32 or
+                any(isinstance(x, bool) or not isinstance(x, (int, float)) or not __import__('math').isfinite(x) for x in distortion)):
+            raise ValueError
+    except (AttributeError, TypeError, ValueError, StopIteration):
+        raise ValidationError('malformed or unsupported Gazebo camera info') from None
+    return CameraInfo(topic, width, height, frame_id, tuple(float(x) for x in matrix),
+                      tuple(float(x) for x in distortion), arrival_utc, provenance)
+
+@dataclass(frozen=True)
 class CameraResult:
     status: str
     frame: CameraFrame | None = None
@@ -180,7 +221,7 @@ class CameraStreamStats:
 class CameraStream:
     """Continuous local `gz topic` receiver with a bounded drop-newest queue."""
 
-    def __init__(self, topic, *, capacity=2, timeout_s=5, popen=subprocess.Popen,
+    def __init__(self, topic, *, capacity=2, timeout_s=5, message_type='gz.msgs.Image', popen=subprocess.Popen,
                  run=None, monotonic=__import__('time').monotonic,
                  sleep=__import__('time').sleep, process_alive=None):
         if not isinstance(topic, str) or not topic.startswith('/') or any(c.isspace() for c in topic):
@@ -189,7 +230,9 @@ class CameraStream:
             raise ValueError('capacity must be a positive integer')
         if not isinstance(timeout_s, (int, float)) or isinstance(timeout_s, bool) or not 0 < timeout_s <= 60:
             raise ValueError('timeout must be between 0 and 60 seconds')
-        self.topic, self.capacity, self.timeout_s = topic, capacity, timeout_s
+        if message_type not in ('gz.msgs.Image', 'gz.msgs.CameraInfo'):
+            raise ValueError('unsupported Gazebo camera message type')
+        self.topic, self.capacity, self.timeout_s, self.message_type = topic, capacity, timeout_s, message_type
         self._popen, self._run = popen, run or subprocess.run
         self._monotonic, self._sleep = monotonic, sleep
         self._process_alive = process_alive
@@ -222,7 +265,7 @@ class CameraStream:
                 section = info.stdout.split('Publishers [Address, Message Type]:', 1)
                 section = section[1].split('Subscribers [Address, Message Type]:', 1)[0] if len(section) == 2 else ''
                 types = set(re.findall(r'^\s*\S+,\s*(gz\.msgs\.[A-Za-z0-9_]+)\s*$', section, re.MULTILINE))
-                if info.returncode == 0 and types == {'gz.msgs.Image'}:
+                if info.returncode == 0 and types == {self.message_type}:
                     break
                 if types:
                     last = 'advertised type(s): ' + ', '.join(sorted(types))
@@ -230,7 +273,7 @@ class CameraStream:
                     last = (info.stderr or info.stdout or f'gz topic exited {info.returncode}').strip()
                 self._sleep(min(.1, max(0, deadline - self._monotonic())))
             else:
-                raise TimeoutError(f'timed out after {self.timeout_s:g}s waiting for {self.topic} as gz.msgs.Image; {last}')
+                raise TimeoutError(f'timed out after {self.timeout_s:g}s waiting for {self.topic} as {self.message_type}; {last}')
             if self._process_alive is not None:
                 self._process_alive()
             self._process = self._popen(['gz', 'topic', '-e', '-t', self.topic, '--json-output'],
@@ -261,13 +304,16 @@ class CameraStream:
                 try:
                     message = json.loads(line)
                     arrival = datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
-                    frame = parse_image(message, topic=self.topic, arrival_utc=arrival, provenance='gazebo_transport')
+                    frame = (parse_image(message, topic=self.topic, arrival_utc=arrival, provenance='gazebo_transport')
+                             if self.message_type == 'gz.msgs.Image' else
+                             parse_camera_info(message, topic=self.topic, arrival_utc=arrival))
                 except (json.JSONDecodeError, ValidationError, ValueError, RecursionError, TypeError) as exc:
                     self._record_malformed(str(exc) or type(exc).__name__)
                     continue
                 with self._lock:
                     self._received += 1
-                    frame = CameraFrame(**{**vars(frame), 'frame_id': f'{self.topic}@sample-{self._received}'})
+                    if isinstance(frame, CameraFrame):
+                        frame = CameraFrame(**{**vars(frame), 'frame_id': f'{self.topic}@sample-{self._received}'})
                     try:
                         self._queue.put_nowait(frame)
                         self._enqueued += 1

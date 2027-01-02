@@ -206,4 +206,4 @@ Pinned external test inputs and their cache procedure are documented in [referen
 
 ## Industrial workstation visual study
 
-The browser opens a reference-inspired interactive courtyard preview. Its synthetic data and native integration limitations are described in [the workstation guide](docs/reference-workstation.md).
+The browser opens a reference-inspired interactive courtyard preview. The primary page contains one viewport; [Advanced tools](web/tools.html) keeps scene inspection, camera and telemetry provenance, replay, comparisons, bookmarks and ULog review in a dedicated surface. Live camera and telemetry appear only when a local native session is connected. Preview data stays labeled as synthetic. World ENU ↔ PX4 local NED remains uncalibrated until explicit registration evidence is supplied. See [the workstation guide](docs/reference-workstation.md) and [calibration requirements](docs/PRD.md#372-coordinate-calibration-and-tool-navigation).

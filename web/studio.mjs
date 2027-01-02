@@ -32,6 +32,7 @@ document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.i
 
 const stage=document.getElementById('studio-stage'), canvas=document.getElementById('studio-scene');
 const cameraCanvas=document.getElementById('studio-camera'), status=document.getElementById('studio-scene-status');
+if (!stage || !canvas || !cameraCanvas || !status) throw new Error('Studio entrypoint requires the simulation page');
 let world,renderer,camera,controls,downCamera,downRenderer;
 try {
   world=buildReferenceCourtyard();
@@ -75,8 +76,6 @@ try {
   }));
   const focus={building:[2,4.4,2],ground:[0,0,0],pad:[0,.1,0],drone:[0,.15,2.8]};
   let selectedPoint=focus.pad;
-  const environmentDialog=document.getElementById('studio-environment');
-  function showEnvironment(){if(!environmentDialog.open)environmentDialog.showModal();}
   const lightSelect=document.getElementById('studio-lighting'),windInput=document.getElementById('studio-wind');
   function applyEnvironment(){
     const mode=lightSelect.value;
@@ -90,8 +89,6 @@ try {
   document.getElementById('studio-environment-reset').addEventListener('click',()=>{
     lightSelect.value='daylight';windInput.value='2';applyEnvironment();
   });
-  document.querySelectorAll('[data-focus="lighting"],[data-focus="wind"]').forEach(b=>b.addEventListener('click',showEnvironment));
-  document.querySelectorAll('[data-studio-nav="settings"]').forEach(b=>b.addEventListener('click',showEnvironment));
   document.querySelectorAll('[data-focus]').forEach(b=>b.addEventListener('click',()=>{
     const key=b.dataset.focus, p=focus[key];
     document.querySelectorAll('[data-focus]').forEach(x=>x.classList.toggle('is-selected',x===b));
@@ -121,7 +118,7 @@ function drawPlot(){
   const c=document.getElementById('studio-plot'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
   if(!r.width||!r.height)return;
   c.width=r.width*d;c.height=r.height*d;
-  const ctx=c.getContext('2d');ctx.scale(d,d);
+  const ctx=c.getContext('2d');if(!ctx)return;ctx.scale(d,d);
   const w=r.width,h=r.height;
   ctx.strokeStyle='#263034';ctx.lineWidth=1;
   for(let x=0;x<=12;x++){ctx.beginPath();ctx.moveTo(x*w/12,0);ctx.lineTo(x*w/12,h);ctx.stroke();}
@@ -179,38 +176,3 @@ document.querySelectorAll('[data-track]').forEach(x=>x.addEventListener('change'
 document.getElementById('studio-ticks').innerHTML=Array.from({length:13},(_,i)=>'<span>00:'+String(i).padStart(2,'0')+':00</span>').join('');
 new ResizeObserver(drawPlot).observe(document.getElementById('studio-plot'));
 update();
-
-const destinations={overview:'.fidelity',scenes:'#scene-panel',drones:'#telemetry-status',missions:'.investigation',policies:'.investigation',logs:'.ulog-inspector',analysis:'.comparison',settings:'.fidelity'};
-const scrollBehavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
-document.querySelectorAll('[data-studio-nav]').forEach(b=>b.addEventListener('click',()=>{
-  const toolsMenu=b.closest('.studio-tools-menu');if(toolsMenu)toolsMenu.open=false;
-  const key=b.dataset.studioNav;
-  if(key==='settings')return;
-  if(key==='simulation'){document.getElementById('studio').scrollIntoView({behavior:scrollBehavior});return;}
-  if(key==='scenes'){
-    const hierarchy=document.querySelector('.studio-tree');hierarchy.open=true;
-    hierarchy.scrollIntoView({behavior:scrollBehavior,block:'nearest'});return;
-  }
-  if(key==='drones'){
-    document.querySelector('.studio-inspector').scrollIntoView({behavior:scrollBehavior,block:'nearest'});return;
-  }
-  const legacy=document.getElementById('studio-legacy');legacy.open=true;
-  const target=legacy.querySelector(destinations[key]||'.workspace')||legacy.querySelector('main');
-  target?.scrollIntoView({behavior:scrollBehavior,block:'start'});
-}));
-if(new URLSearchParams(location.search).has('tools'))document.getElementById('studio-legacy').open=true;
-
-// The detailed observer starts only when its tools are opened.
-const legacyPanel=document.getElementById('studio-legacy');
-let observerStarted=false;
-function startObserver(){
-  if(!legacyPanel.open||observerStarted)return;
-  observerStarted=true;
-  import('./observer.mjs').catch(error=>{
-    observerStarted=false;
-    const message=document.getElementById('observer-message');
-    if(message)message.textContent='Observer unavailable: '+error.message;
-  });
-}
-legacyPanel.addEventListener('toggle',startObserver);
-startObserver();

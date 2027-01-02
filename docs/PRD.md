@@ -1310,6 +1310,14 @@ The following generated reference boards establish art direction and interface h
 
 Use a restrained graphite workspace with a large central 3D viewport, a narrow scene hierarchy, a right-hand sensor and telemetry inspector, and a bottom timeline. Keep the viewport visually dominant. At a 1440 × 900 desktop viewport, target approximately 55–65% of usable width for the main view, 15–20% for navigation and 20–25% for the inspector. Adjust these proportions to accommodate readable content. The timeline spans the workspace below the main panels.
 
+### 37.2 Coordinate calibration and tool navigation
+
+The primary workstation presents one viewport and keeps the live camera primary when a local native source is connected. Preview values remain marked as preview. Scene selection, camera provenance, PX4 telemetry, replay, comparison, bookmarks and ULog inspection live on the Advanced tools page so they retain their existing modules without creating a second viewport in the main experience.
+
+World ENU to PX4 local NED registration requires explicit world and estimator origin IDs, a right-handed rotation, translation in metres, evidence provenance, and validity timestamps. Camera intrinsics may be imported from explicit CameraInfo or derived from an SDF camera's resolution and horizontal FOV under stated square-pixel and centered-principal-point assumptions. An SDF sensor pose does not establish vehicle camera extrinsics or world registration. Projection residuals remain unavailable until measured point correspondences are supplied.
+
+Primary references: [ROS CameraInfo](https://docs.ros.org/en/rolling/p/sensor_msgs/msg/CameraInfo.html) defines camera calibration and frame identity fields; [SDFormat sensor specification](https://sdformat.org/spec/1.12/sensor) defines camera image, FOV and pose configuration. The implemented SDF derivation uses the documented pinhole relation only for the scene's explicit camera configuration.
+
 Use cyan for the selected state and primary trace, amber for warnings or comparison conditions, red for failures and neutral gray for inactive elements. Pair status colors with text or icons. Keep panel borders subtle and typography compact but legible. Use tabular numerals for telemetry, explicit units and a visible simulation clock.
 
 Show actual camera data in the sensor pane. Label observer and policy views separately. Provide pause, resume, single-step and scrub controls where supported. Disabled controls explain why they are unavailable. At narrower widths, collapse the hierarchy and inspector into tabs while preserving the main view and transport controls. Support keyboard operation, visible focus, reduced motion and screen-reader names.

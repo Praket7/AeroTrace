@@ -15,6 +15,7 @@ from aerotrace.native_capture import NativeCaptureSession
 from aerotrace.native_workstation import NativeWorkstation
 from aerotrace.telemetry import MavlinkTelemetryReceiver
 from aerotrace.native_mission import validate_telemetry_port
+from aerotrace.native_preparation import PreparationError, world_registration
 
 
 def utc_now():
@@ -26,6 +27,8 @@ def main():
     parser.add_argument('--manifest', required=True, help='observed, validated run manifest JSON')
     parser.add_argument('--output-root', required=True)
     parser.add_argument('--camera-topic', required=True)
+    parser.add_argument('--camera-info-topic', help='optional gz.msgs.CameraInfo topic for verified matching intrinsics')
+    parser.add_argument('--registration', type=Path, help='optional JSON with documented measured world-to-PX4 registration fields')
     parser.add_argument('--mavlink-port', type=int, default=14550)
     parser.add_argument('--dialect', required=True, help='explicit pymavlink v2 dialect')
     parser.add_argument('--system', type=int)
@@ -42,12 +45,20 @@ def main():
         parser.error('--duration must be nonnegative, --stale-after positive, and --http-port in 0..65535')
     with open(args.manifest, encoding='utf-8') as stream:
         manifest = json.load(stream)
+    registration = None
+    if args.registration:
+        try:
+            raw_registration = json.loads(args.registration.read_text(encoding='utf-8'))
+            registration = world_registration(**raw_registration)
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            parser.error(f'--registration must contain a valid world_registration document: {exc}')
     camera = CameraStream(args.camera_topic)
+    camera_info = CameraStream(args.camera_info_topic, message_type='gz.msgs.CameraInfo') if args.camera_info_topic else None
     telemetry = MavlinkTelemetryReceiver(args.mavlink_port, dialect=args.dialect,
                                           source_system=args.system,
                                           source_component=args.component)
     recorder = LiveRecorder(args.output_root, manifest, utc_now())
-    session = NativeCaptureSession(camera, telemetry, recorder, stale_after_s=args.stale_after)
+    session = NativeCaptureSession(camera, telemetry, recorder, camera_info=camera_info, registration=registration, stale_after_s=args.stale_after)
     workstation = None
     try:
         session.start()
@@ -71,6 +82,8 @@ def main():
         if workstation is not None:
             workstation.close()
         session.close()
+        if camera_info is not None:
+            camera_info.close()
         telemetry.close()
         recorder.close(utc_now())
     print(json.dumps({'run_directory': str(recorder.path), 'final_streams': session.status(),

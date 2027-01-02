@@ -14,6 +14,20 @@ export function appendTrail(trail, position, limit = 240) {
   return next.length > limit ? next.slice(next.length - limit) : next;
 }
 
+export function registeredWorldPosition(positionNed, registration) {
+  const transform = registration?.transform;
+  if (!Array.isArray(positionNed) || positionNed.length !== 3 || !positionNed.every(Number.isFinite) ||
+      registration?.status !== 'valid' || transform?.source_frame !== 'world_enu' || transform?.target_frame !== 'local_ned' ||
+      !Array.isArray(transform.rotation_ned_from_enu) || transform.rotation_ned_from_enu.length !== 3 ||
+      transform.rotation_ned_from_enu.some(row => !Array.isArray(row) || row.length !== 3 || !row.every(Number.isFinite)) ||
+      !Array.isArray(transform.translation_ned_m) || transform.translation_ned_m.length !== 3 || !transform.translation_ned_m.every(Number.isFinite) ||
+      typeof transform.world_origin_id !== 'string' || !transform.world_origin_id.trim() ||
+      typeof transform.px4_origin_id !== 'string' || !transform.px4_origin_id.trim()) return null;
+  const shifted = positionNed.map((value, i) => value - transform.translation_ned_m[i]);
+  const enu = [0, 1, 2].map(column => transform.rotation_ned_from_enu.reduce((sum, row, i) => sum + row[column] * shifted[i], 0));
+  return enu.every(Number.isFinite) ? enu : null;
+}
+
 export function createPositionView(canvas, wrap) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#101416');
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1000); camera.up.set(0, 0, 1); camera.position.set(10, -10, 8);
@@ -39,6 +53,14 @@ export function createPositionView(canvas, wrap) {
     lineGeometry.setFromPoints(trail.map(p => new THREE.Vector3(...p))); lineGeometry.computeBoundingSphere();
     textStatus(`Live · N ${position[0].toFixed(2)} m · E ${position[1].toFixed(2)} m · D ${position[2].toFixed(2)} m`);
   }
+  function updateRegistered(positionNed, registration) {
+    const transform = registration?.transform, enu = registeredWorldPosition(positionNed, registration);
+    if (!enu) { update(null, 'registration unavailable'); return; }
+    trail = [...trail, enu]; if (trail.length > 240) trail = trail.slice(-240);
+    marker.position.set(...enu); marker.visible = true;
+    lineGeometry.setFromPoints(trail.map(p => new THREE.Vector3(...p))); lineGeometry.computeBoundingSphere();
+    textStatus(`Registered world ENU · E ${enu[0].toFixed(2)} m · N ${enu[1].toFixed(2)} m · Up ${enu[2].toFixed(2)} m · ${transform.world_origin_id} → ${transform.px4_origin_id}`);
+  }
   function textStatus(value) { const message = wrap.querySelector('#native-position-message'); if (message) message.textContent = value; }
-  return {setActive, update, destroy() { setActive(false); observer.disconnect(); controls.dispose(); renderer.dispose(); }};
+  return {setActive, update, updateRegistered, destroy() { setActive(false); observer.disconnect(); controls.dispose(); renderer.dispose(); }};
 }
