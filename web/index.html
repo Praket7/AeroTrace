@@ -22,58 +22,46 @@
 <body>
   <header class="studio-top">
     <a class="studio-brand" href="#studio" aria-label="AeroTrace Lab simulation preview"><span class="studio-mark" aria-hidden="true"><svg viewBox="0 0 32 26"><path fill="currentColor" d="M1 15 31 1 12 23 16 13 1 15Zm13 9 4-11L31 1 22 23Z"/></svg></span><strong>AeroTrace Lab</strong></a>
-    <span class="studio-tagline">Drone Simulation &amp; AI Flight Debugging Workstation</span>
     <nav class="studio-topnav" aria-label="Workstation sections">
-      <button class="is-active" data-studio-nav="simulation"><i data-icon="play"></i> Simulation preview</button>
-      <button data-studio-nav="missions"><i data-icon="target"></i> Missions</button>
-      <button data-studio-nav="policies"><i data-icon="policy"></i> Policies (AI)</button>
-      <button data-studio-nav="logs"><i data-icon="file"></i> Logs</button>
-      <button data-studio-nav="analysis"><i data-icon="chart"></i> Analysis</button>
+      <button class="is-active" data-studio-nav="simulation"><i data-icon="play"></i> Simulation</button>
+      <details class="studio-tools-menu"><summary><i data-icon="layers"></i> Tools</summary><div class="studio-tools-popover">
+        <button data-studio-nav="scenes">Scene hierarchy</button><button data-studio-nav="drones">Drone inspector</button><button data-studio-nav="missions">Mission details</button>
+        <button data-studio-nav="policies">Policy details</button><button data-studio-nav="logs">Recorded logs</button>
+        <button data-studio-nav="analysis">Run analysis</button>
+      </div></details>
       <button data-studio-nav="settings"><i data-icon="settings"></i> Settings</button>
     </nav>
-    <button type="button" id="native-replay-entry">Import native replay</button>
-    <label class="studio-scenario">Scenario
-      <select id="studio-scenario" aria-label="Scenario"><option value="courtyard">Industrial Inspection</option></select>
-    </label>
-    <span class="studio-tagline" id="workspace-provenance">Workspace source: synthetic fixture</span>
+    <button type="button" id="native-replay-entry">Import replay</button>
+    <span id="workspace-provenance" hidden>Workspace source: synthetic fixture</span>
   </header>
   <main class="studio-shell" id="studio">
-    <nav class="studio-rail" aria-label="Workspace navigation">
-      <button data-studio-nav="overview"><i data-icon="home"></i><span>Overview</span></button>
-      <button class="is-active" data-studio-nav="simulation"><i data-icon="play"></i><span>Sim</span></button>
-      <button data-studio-nav="scenes"><i data-icon="layers"></i><span>Scenes</span></button>
-      <button data-studio-nav="drones"><i data-icon="drone"></i><span>Drones</span></button>
-      <button data-studio-nav="policies"><i data-icon="policy"></i><span>AI Policy</span></button>
-      <button data-studio-nav="analysis"><i data-icon="chart"></i><span>Analysis</span></button>
-      <button data-studio-nav="logs"><i data-icon="file"></i><span>Logs</span></button>
-    </nav>
-    <aside class="studio-tree studio-card" aria-label="Scene and mission">
-      <div class="studio-bar"><strong>Scene / Mission</strong><button class="studio-icon-btn" data-studio-nav="scenes" title="Open scene tools" aria-label="Open scene tools"><i data-icon="more"></i></button></div>
-      <div class="studio-tree-content">
-        <div class="tree-root"><i data-icon="folder"></i> Industrial_Inspection</div>
-        <details open><summary><i data-icon="folder"></i> Scene</summary>
-          <button data-focus="building"><i data-icon="cube"></i> plant_courtyard</button>
-          <button data-focus="ground"><i data-icon="terrain"></i> environment</button>
-          <button data-studio-nav="scenes"><i data-icon="layers"></i> assets <span class="tree-count">154</span></button>
-          <button data-focus="lighting"><i data-icon="sun"></i> lighting (daylight)</button>
-          <button data-focus="wind"><i data-icon="wind"></i> wind (preview)</button>
-        </details>
-        <details open><summary><i data-icon="target"></i> Mission</summary>
-          <button class="is-selected" data-focus="pad"><i data-icon="target"></i> inspect_pad</button>
-          <button data-studio-nav="missions"><i data-icon="route"></i> waypoints</button>
-          <button data-focus="pad"><i data-icon="check"></i> inspection area</button>
-          <button data-focus="pad"><i data-icon="landing"></i> landing (pad_01)</button>
-          <button data-studio-nav="analysis"><i data-icon="settings"></i> constraints</button>
-        </details>
-        <button class="tree-root-button" data-focus="drone"><i data-icon="drone"></i> Drone: AT-Q4</button>
-        <button class="tree-root-button" data-studio-nav="policies"><i data-icon="policy"></i> Policy: inspect_v3</button>
-      </div>
-    </aside>
     <section class="studio-view studio-card" aria-label="Interactive 3D simulation preview">
-      <div class="studio-bar studio-view-bar"><strong><span class="studio-ring"></span> Live simulation</strong>
+      <div class="studio-bar studio-view-bar"><strong><span class="studio-ring"></span> Industrial inspection</strong>
+        <details class="studio-tree">
+          <summary class="studio-tree-trigger" aria-label="Scene and mission hierarchy" title="Scene and mission hierarchy"><i data-icon="layers" aria-hidden="true"></i></summary>
+          <div class="studio-tree-content">
+            <div class="tree-root"><i data-icon="folder"></i> Industrial_Inspection</div>
+            <details open><summary><i data-icon="folder"></i> Scene</summary>
+              <button data-focus="building"><i data-icon="cube"></i> plant_courtyard</button>
+              <button data-focus="ground"><i data-icon="terrain"></i> environment</button>
+              <button data-studio-nav="scenes"><i data-icon="layers"></i> assets</button>
+              <button data-focus="lighting"><i data-icon="sun"></i> lighting (daylight)</button>
+              <button data-focus="wind"><i data-icon="wind"></i> wind (preview)</button>
+            </details>
+            <details open><summary><i data-icon="target"></i> Mission</summary>
+              <button class="is-selected" data-focus="pad"><i data-icon="target"></i> inspect_pad</button>
+              <button data-studio-nav="missions"><i data-icon="route"></i> waypoints</button>
+              <button data-focus="pad"><i data-icon="check"></i> inspection area</button>
+              <button data-focus="pad"><i data-icon="landing"></i> landing (pad_01)</button>
+              <button data-studio-nav="analysis"><i data-icon="settings"></i> constraints</button>
+            </details>
+            <button class="tree-root-button" data-focus="drone"><i data-icon="drone"></i> Drone: AT-Q4</button>
+            <button class="tree-root-button" data-studio-nav="policies"><i data-icon="policy"></i> Policy: inspect_v3</button>
+          </div>
+        </details>
         <span class="studio-separator"></span><span id="studio-time">t = 00:07:28.350</span>
         <label class="studio-speed"> <select id="studio-speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option><option value="4">4.0×</option></select></label>
-        <span class="studio-bar-spacer"></span><span class="studio-preview-label">Preview · paused</span>
+        <span class="studio-bar-spacer"></span><span class="studio-preview-label">Synthetic preview · paused</span>
       </div>
       <div class="studio-stage" id="studio-stage">
         <canvas id="studio-scene" aria-label="Interactive industrial courtyard preview"></canvas>
@@ -102,12 +90,12 @@
           <div><small>Attitude (roll, pitch, yaw) [°]</small><b id="st-att">—</b></div><div><small>Link</small><b>Local</b></div>
         </div>
       </section>
-      <section class="studio-card studio-policy">
-        <div class="studio-bar"><strong><i data-icon="policy"></i> AI Policy</strong><span>inspect_v3</span></div>
+      <details class="studio-card studio-policy">
+        <summary class="studio-bar"><strong><i data-icon="policy"></i> Policy details</strong><span>inspect_v3</span></summary>
         <div class="studio-policy-body"><p class="policy-state"><span></span> Preview · no model connected</p>
           <dl><dt>Task</dt><dd>Industrial inspection (pad)</dd><dt>Phase</dt><dd>Illustrative hover</dd><dt>Action</dt><dd>—</dd><dt>Confidence</dt><dd>Unavailable</dd></dl>
         </div>
-      </section>
+      </details>
     </aside>
     <section class="studio-timeline studio-card" aria-label="Synthetic preview timeline">
       <div class="studio-bar"><strong><i data-icon="activity"></i> Timeline</strong><span>Run: inspect_pad_preview · 00:12:00</span><span class="studio-bar-spacer"></span><span>Synthetic preview</span></div>

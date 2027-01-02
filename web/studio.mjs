@@ -103,9 +103,6 @@ try {
     world.vehicle.position.set(.12*wind*Math.sin(t*.09),.15+.08*wind*Math.sin(t*.07),2.8+.06*Math.sin(t*.11));
     world.vehicle.rotation.z=.08*Math.sin(t*.04);render();
   });
-  let meshCount=0;world.world.traverse(o=>{if(o.isMesh)meshCount++;});
-  document.querySelector('.tree-count').textContent=String(meshCount);
-  document.querySelector('.tree-count').title='Rendered scene meshes';
   status.textContent='Visual study · synthetic preview';
   render();
   // Redraw once all PBR maps have loaded.
@@ -184,13 +181,21 @@ new ResizeObserver(drawPlot).observe(document.getElementById('studio-plot'));
 update();
 
 const destinations={overview:'.fidelity',scenes:'#scene-panel',drones:'#telemetry-status',missions:'.investigation',policies:'.investigation',logs:'.ulog-inspector',analysis:'.comparison',settings:'.fidelity'};
+const scrollBehavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 document.querySelectorAll('[data-studio-nav]').forEach(b=>b.addEventListener('click',()=>{
   const key=b.dataset.studioNav;
   if(key==='settings')return;
-  if(key==='simulation'){document.getElementById('studio').scrollIntoView({behavior:'smooth'});return;}
+  if(key==='simulation'){document.getElementById('studio').scrollIntoView({behavior:scrollBehavior});return;}
+  if(key==='scenes'){
+    const hierarchy=document.querySelector('.studio-tree');hierarchy.open=true;
+    hierarchy.scrollIntoView({behavior:scrollBehavior,block:'nearest'});return;
+  }
+  if(key==='drones'){
+    document.querySelector('.studio-inspector').scrollIntoView({behavior:scrollBehavior,block:'nearest'});return;
+  }
   const legacy=document.getElementById('studio-legacy');legacy.open=true;
   const target=legacy.querySelector(destinations[key]||'.workspace')||legacy.querySelector('main');
-  target?.scrollIntoView({behavior:'smooth',block:'start'});
+  target?.scrollIntoView({behavior:scrollBehavior,block:'start'});
 }));
 if(new URLSearchParams(location.search).has('tools'))document.getElementById('studio-legacy').open=true;
 

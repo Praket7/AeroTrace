@@ -42,7 +42,12 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       '3D qualification requires a working WebGL2 renderer; a reported unsupported renderer is a failed 3D gate');
     assert.equal(await page.locator('#studio-scene').evaluate(canvas => Boolean(canvas.getContext('webgl2'))), true,
       'the visible workstation scene must have a live WebGL2 context');
-    assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
+    assert.match(await page.locator('.studio-preview-label').innerText(), /synthetic preview/i);
+    assert.equal(await page.locator('.studio-tree').evaluate(el => el.open), false, 'scene hierarchy starts collapsed');
+    await page.locator('.studio-tree > summary').click();
+    assert.equal(await page.locator('.studio-tree').evaluate(el => el.open), true, 'scene hierarchy opens from its accessible summary');
+    await page.locator('.studio-tree > summary').click();
+    await page.locator('.studio-tools-menu > summary').click();
     await page.locator('[data-studio-nav="logs"]').first().click();
     assert.equal(await page.locator('#studio-legacy').evaluate(el => el.open), true,
       'visible Logs navigation opens the detailed workspace');
@@ -50,7 +55,7 @@ test('synthetic workstation seek, frame states and comparison', async () => {
       'the detailed timeline must be visible before its contents are inspected');
     assert.equal(await page.locator('.ulog-inspector').isVisible(), true,
       'the Logs destination must be visible');
-    assert.equal(await page.locator('#workspace-provenance').innerText(), 'Workspace source: synthetic fixture');
+    assert.match(await page.locator('.studio-preview-label').innerText(), /synthetic preview/i);
     assert.equal(await page.locator('#playback-status').innerText(), 'Paused synthetic fixture');
     // Enter Logs before reading or activating detailed timeline evidence.
     // Usability task: inspect a failed mission bookmark without treating its
