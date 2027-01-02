@@ -281,6 +281,14 @@
       "sha256": "a0c0c9ac7479d5225c65a84e7e6b0e0b5a0f11aa15a15c635be72a3131f34362"
     },
     {
+      "path": "web/demo-mission.mjs",
+      "origin": "repository-authored",
+      "source": "AeroTrace repository; project license in LICENSE",
+      "license": "MIT",
+      "redistribution": "permitted",
+      "sha256": "95825e335847d9420a7756a3541e4135d1c94d5d7d25eee6df4a18cc34e1e677"
+    },
+    {
       "path": "web/demo.html",
       "origin": "repository-authored",
       "source": "AeroTrace repository; project license in LICENSE",
@@ -326,7 +334,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "969851401c08cd5d9a58eaad89ae5fd3ccb5fc8ecc060d6760a6272fa1faf6af"
+      "sha256": "5b41d5a381f926c0123525449e25312345d2825a01554430131a6f3931150c7e"
     },
     {
       "path": "web/index.html",
@@ -334,7 +342,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "ed6b320625a1ada23a858457bd728a8acecf36cf5b6185e7cc3f0f24c9814553"
+      "sha256": "436531a4141418e696ef203da111bcf4e90f1f268084a8c38a6dfa5c846ec973"
     },
     {
       "path": "web/investigation.mjs",
@@ -558,7 +566,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "f54e520e34d4aa019eddbcf666201fe6b389b46192ad4fa5dd355a7678d050db"
+      "sha256": "89e9565dd7c7b7dc548ff5b23887bbd971d4ae6d52f9f7ba9175de5144f15c72"
     },
     {
       "path": "web/studio.mjs",
@@ -566,7 +574,7 @@
       "source": "AeroTrace repository; project license in LICENSE",
       "license": "MIT",
       "redistribution": "permitted",
-      "sha256": "8a0aaea04f092a417ec2c6e9345028ede211f2ddd8d8ce8e649479ba02344f96"
+      "sha256": "ff982c0513957f69fe963f32ca97b0ecd2baeef3b63afec97910c78b8cf50468"
     },
     {
       "path": "web/styles.css",

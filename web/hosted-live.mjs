@@ -87,10 +87,11 @@ function startHostedLive() {
   poll(); setInterval(poll, 2000);
 }
 const mode = new URL(location.href).searchParams.get('live');
+const experience = new URL(location.href).searchParams.get('mode');
 if (mode === 'preview') {
   const cta = el('studio-preview-cta');
   const links = el('studio-preview-links');
   if (cta) cta.hidden = true;
   if (links) links.hidden = false;
 }
-if (mode === 'enabled' || (mode !== 'preview' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && location.hostname !== '::1' && location.protocol === 'https:')) startHostedLive();
+if (mode === 'enabled' || (mode !== 'preview' && experience !== 'demo' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' && location.hostname !== '::1' && location.protocol === 'https:')) startHostedLive();

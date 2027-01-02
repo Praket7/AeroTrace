@@ -327,3 +327,20 @@ exited before launch with macOS `MachPortRendezvousServer` permission denied.
 No browser interaction result is claimed. Hosted GitHub Checks run
 [53245543748](https://github.com/Praket7/AeroTrace/actions/runs/53245543748)
 remained queued at the final check and are not yet verified.
+
+### SYNTHETIC-MISSION-DEMO (2027-01-02)
+
+The landing CTA opens a deterministic 36 second synthetic mission in the
+existing courtyard workstation. Its authored trajectory drives the observer
+vehicle, downward camera pose, displayed position and velocity, phase label
+and plot. The URL mode does not start the hosted live poller. The mission is
+not PX4, Gazebo or policy execution. Reduced motion leaves the mission paused
+until the user starts it.
+
+`node --test tests/web/demo-mission.test.mjs tests/web/hosted-live.test.mjs
+tests/web/demo.test.mjs` passed (7 tests). `npm run build` passed with 0 public
+asset provenance issues. The courtyard, demo-run and advanced-tools screenshots
+were captured and are included in `docs/screenshots/`. The Playwright Chromium
+binary was absent, and launching the installed system Chrome through Playwright
+failed before page load; no browser interaction or rendered-page check is
+claimed from that attempt.

@@ -24,7 +24,7 @@
     </nav>
     <a id="native-replay-entry" href="./tools.html#native-replay-import">Import replay</a>
     <span id="workspace-provenance" hidden>Workspace source: synthetic fixture</span>
-    <a id="studio-preview-cta" class="studio-demo-cta" href="./index.html?live=preview">Try simulation</a>
+    <a id="studio-preview-cta" class="studio-demo-cta" href="./index.html?mode=demo">▶ Run demo</a>
     <nav id="studio-preview-links" class="studio-preview-links" aria-label="Preview destinations" hidden>
       <a href="./index.html">Live view</a>
       <a href="./demo.html">Guided comparison</a>
@@ -58,6 +58,7 @@
         <span class="studio-separator"></span><span id="studio-time">t = 00:07:28.350</span>
         <label class="studio-speed"> <select id="studio-speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option><option value="4">4.0×</option></select></label>
         <span class="studio-bar-spacer"></span><span class="studio-preview-label">Synthetic mode · authored scene and fixture · paused</span>
+        <button id="demo-restart" class="demo-control" type="button" hidden>Restart demo</button>
       </div>
       <div class="studio-stage" id="studio-stage">
         <section id="native-live-stage" class="native-live-stage" hidden aria-label="Live Gazebo camera">
@@ -85,11 +86,11 @@
         <canvas id="studio-camera" aria-label="Synthetic downward camera preview"></canvas>
       </section>
       <section class="studio-card studio-telemetry">
-        <div class="studio-bar"><strong><i data-icon="chart"></i> Flight data</strong><span>AT-Q4</span></div>
+        <div class="studio-bar"><strong><i data-icon="chart"></i> Flight data</strong><span id="demo-phase">AT-Q4</span></div>
         <div class="telemetry-grid">
           <div><small>Preview time</small><b id="st-time">—</b></div><div><small>Height above ground [m]</small><b id="st-alt">—</b></div>
           <div><small>Position · east, north, up [m]</small><b id="st-pos">—</b></div><div><small>Speed [m/s]</small><b id="st-speed">—</b></div>
-          <div><small>Velocity · east, north, up [m/s]</small><b id="st-vel">—</b></div><div><small>Data source</small><b>Preview</b></div>
+          <div><small>Velocity · east, north, up [m/s]</small><b id="st-vel">—</b></div><div><small>Data source</small><b id="st-source">Preview</b></div>
           <div><small>Roll, pitch, heading [°]</small><b id="st-att">—</b></div><div><small>Connection</small><b>Local preview</b></div>
         </div>
       </section>
@@ -106,7 +107,7 @@
       </details>
     </aside>
     <section class="studio-timeline studio-card" aria-label="Example flight over time">
-      <div class="studio-bar"><strong><i data-icon="activity"></i> Flight timeline</strong><span>Example run · 12 minutes</span><span class="studio-bar-spacer"></span><span id="studio-timeline-source">Synthetic mode · authored fixture</span></div>
+      <div class="studio-bar"><strong><i data-icon="activity"></i> Flight timeline</strong><span id="demo-timeline-title">Example run · 12 minutes</span><span class="studio-bar-spacer"></span><span id="studio-timeline-source">Synthetic mode · authored fixture</span></div>
       <div class="studio-chart-row">
         <div class="studio-tracks">
           <label><input type="checkbox" data-track="alt" checked> Height [m]</label>
